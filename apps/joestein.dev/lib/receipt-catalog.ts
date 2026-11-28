@@ -1,8 +1,9 @@
+import type { DiagnosticRecorder } from "./turn-diagnostics";
 import type { PortfolioData } from "./portfolio-topics";
 
 // A selectable receipt is a project or an individual achievement, never a role.
 // Keep source evidence separate from the metadata returned by server hydration.
-export function getReceiptCatalog(context: PortfolioData) {
+export function getReceiptCatalog(context: PortfolioData, record: DiagnosticRecorder = () => {}) {
   const records = [
     ...context.projects.map((project) => ({
       id: project._id,
@@ -25,7 +26,11 @@ export function getReceiptCatalog(context: PortfolioData) {
   ];
   const counts = new Map<string, number>();
   for (const record of records) counts.set(record.id, (counts.get(record.id) ?? 0) + 1);
-  return records.filter((record) => counts.get(record.id) === 1);
+  const excluded = records.filter(item => counts.get(item.id) !== 1);
+  if (excluded.length) record("catalog.excluded", "Excluded ambiguous evidence identities", {
+    rule: "unique-receipt-identity", action: "omit-from-model-catalog-and-hydration", excluded,
+  }, "notice");
+  return records.filter(item => counts.get(item.id) === 1);
 }
 
 export function getPortfolioPromptData(context: PortfolioData) {

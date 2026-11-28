@@ -5,10 +5,11 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, generateId } from "ai";
 import type { PortfolioContext } from "@/lib/sanity-context";
 import type { PortfolioMessage } from "@/lib/portfolio-tools";
+import { textOnlyHistory } from "@/lib/portfolio-history";
 import { getPromptSuggestions, type PromptSuggestion } from "@/lib/portfolio-navigation";
 import { promptInputSchema } from "@/lib/prompt-input";
 import { followConversation } from "@/lib/conversation-follow";
-import { rateLimitMessage, recoveryMessage } from "@/lib/chat-stream";
+import { recoveryMessage } from "@/lib/chat-stream";
 import { Overview } from "./portfolio-content";
 import { PortfolioResponse, ResponseProgress } from "./portfolio-response";
 import { PortfolioHeader } from "./portfolio-header";
@@ -18,8 +19,11 @@ import { ExamplePrompts } from "./example-prompts";
 import { observePromptViewport } from "@/lib/prompt-viewport";
 import { getSitePresentation, type PortfolioMode } from "@/lib/site-presentation";
 
-const transport = new DefaultChatTransport<PortfolioMessage>({ api: "/api/chat" });
+const transport = new DefaultChatTransport<PortfolioMessage>({ api: "/api/chat",
+  prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: textOnlyHistory(messages) } }),
+});
 export function PortfolioPrototype({ context, loadError, initialMode = "prompt" }: { context: PortfolioContext; loadError?: boolean; initialMode?: PortfolioMode }) {
+  const requestStarted = useRef(0);
   const shellRef = useRef<HTMLElement>(null);
   const releasedAttempt = useRef<string | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
@@ -31,14 +35,36 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const [suggestionTyping, setSuggestionTyping] = useState(false);
   const [visibleCharacters, setVisibleCharacters] = useState(0);
   const [starterTurns, setStarterTurns] = useState<Record<string, string>>({});
-  const [retryAttempt, setRetryAttempt] = useState(0);
-  const { messages, sendMessage, status, error, setMessages, clearError, regenerate } = useChat<PortfolioMessage>({ transport });
+  const { messages, sendMessage, status, error, setMessages, clearError } = useChat<PortfolioMessage>({ transport });
   const busy = status === "submitted" || status === "streaming";
   const pending = status === "submitted";
   const conversationState = messages.length === 0 ? "idle" : "active";
   const presentation = getSitePresentation(context.siteSettings);
   const suggestions = getPromptSuggestions(context.starterTopics ?? [], messages, starterTurns);
   const questionId = messages.findLast((message) => message.role === "user")?.id;
+
+  // A failed network response cannot be normalized by the server. Preserve
+  // its status as prose in this assistant turn instead of a separate retry UI.
+  useEffect(() => {
+    if (!error || busy) return;
+    setMessages(current => {
+      const last = current.at(-1);
+      const statusPart = { type: "text" as const, text: recoveryMessage };
+      const previousEvents = last?.parts.filter(part => part.type === "data-trace") ?? [];
+      const notice = { type: "data-trace" as const, data: {
+        id: `client:${generateId()}`, sequence: previousEvents.length, event: "transport.failed", label: "The response connection failed",
+        state: "notice" as const, at: new Date().toISOString(), elapsedMs: Date.now() - requestStarted.current,
+        details: { question: current.findLast(message => message.role === "user")?.parts.filter(part => part.type === "text").map(part => part.text).join("\n"),
+          error: { name: error.name, message: "The HTTP response or streaming connection did not complete. Raw HTTP error bodies are not exposed." }, classification: "browser-transport-error", rule: "honest-operational-prose", action: "preserve-this-turn-and-append-status", note: "The browser cannot determine whether processing continued on the server." },
+      } };
+      if (last?.role === "assistant") {
+        if (last.parts.some(part => part.type === "text" && part.text === recoveryMessage)) return current;
+        return [...current.slice(0, -1), { ...last, parts: [...last.parts, statusPart, notice] }];
+      }
+      return [...current, { id: generateId(), role: "assistant" as const, parts: [statusPart, notice] }];
+    });
+    clearError();
+  }, [error, busy, setMessages, clearError]);
 
   useEffect(() => {
     if (mode === "prompt" && shellRef.current) return observePromptViewport(shellRef.current);
@@ -54,11 +80,11 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
       focusQuestionId.current = null;
       question.focus({ preventScroll: true });
     }
-  }, [questionId, retryAttempt, mode]);
+  }, [questionId, mode]);
 
   useEffect(() => {
     if (!questionId || mode !== "prompt") return;
-    const attempt = `${questionId}:${retryAttempt}`;
+    const attempt = questionId;
     if (releasedAttempt.current === attempt) return;
     const shell = shellRef.current;
     const questions = shell?.querySelectorAll<HTMLElement>('[data-slot="user-query"]');
@@ -71,7 +97,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
         onRelease: () => { releasedAttempt.current = attempt; },
       });
     }
-  }, [questionId, retryAttempt, mode]);
+  }, [questionId, mode]);
 
   const submitRevealedSuggestion = useEffectEvent(() => send(input));
   // Both suggestion controls reveal then submit through the same path. Editing,
@@ -105,6 +131,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     if (busy || !promptInputSchema.safeParse(text).success) return;
     const topic = selectedTopic ?? suggestions.find((item) => item.id === selectedSuggestionId && item.prompt === text);
     const turnId = generateId();
+    requestStarted.current = Date.now();
     focusQuestionId.current = turnId;
     if (topic?.tier === "starter") setStarterTurns((turns) => ({ ...turns, [topic.id]: turnId }));
     clearError();
@@ -115,13 +142,6 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
       setSuggestionTyping(false);
       setInput((current) => current === text ? "" : current);
     });
-  }
-  function retry() {
-    focusQuestionId.current = questionId ?? null;
-    setRetryAttempt((attempt) => attempt + 1); clearError();
-    const text = messages.findLast((message) => message.role === "user")?.parts.filter((part) => part.type === "text").map((part) => part.text).join("\n") ?? "";
-    setInput(text);
-    void regenerate().finally(() => setInput((current) => current === text ? "" : current));
   }
   function changeMode(next: PortfolioMode) { focusQuestionId.current = null; setSuggestionTyping(false); setSelectedSuggestionId(null); setMode(next); }
   function resetConversation() {
@@ -142,8 +162,6 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
           </article>)}
           {busy && messages.at(-1)?.role !== "assistant" && <ResponseProgress />}
         </section>
-        {error && <section data-slot="error-banner" role="alert"><p>{error.message === rateLimitMessage ? rateLimitMessage : recoveryMessage}</p>
-          <button type="button" disabled={busy} onClick={retry}>Try that question again</button></section>}
         {messages.length > 0 && <footer data-slot="conversation-actions"><button type="button" disabled={busy} onClick={resetConversation}>Start a new conversation</button></footer>}
       </section>
       <section aria-label="Prompt composer and example prompts" data-slot="prompt-dock" data-surface="paper" data-conversation-state={conversationState}>

@@ -38,7 +38,7 @@ test("real SDK streaming preserves hydrated receipts when optional suggestions a
     assert.equal(receipts[0].company, "Booker");
     assert.equal(receipts[0].matchReason, undefined);
     assert.equal(model.doStreamCalls.length, 1, "no extra model call to obtain or repair suggestions");
-    assert.equal(chunks.some((chunk) => chunk.type === "tool-input-error"), invalidSuggestions);
+    assert.equal(chunks.some((chunk) => chunk.type === "tool-input-error"), false, "invalid tool parts are withheld");
 
     // Failed optional calls must also remain loadable on the next conversation turn.
     const snapshots = await Array.fromAsync(readUIMessageStream({ stream: ReadableStream.from(chunks) }));
@@ -82,28 +82,25 @@ test("receipts-first turns complete their missing summary without repeating tool
   assert.equal(message.parts.filter(part => part.type === "text").map(part => part.text).join(""), summaryChunks[1].delta);
 });
 
-test("prose-only turns get one forced core call, preserving summary and single message identity", async () => {
-  const { model, chunks, message } = await runTurn([response(summaryChunks), response([receiptChunk], "tool-calls")]);
-  assert.equal(model.doStreamCalls.length, 2);
-  assert.deepEqual(model.doStreamCalls[1].toolChoice, { type: "required" });
-  assert.equal(model.doStreamCalls[1].tools.some(tool => tool.name === "suggestFollowUps"), false);
+test("prose-only turns complete in one call without forced receipts", async () => {
+  const { model, chunks, message } = await runTurn([response(summaryChunks)]);
+  assert.equal(model.doStreamCalls.length, 1);
   assert.equal(chunks.filter(chunk => chunk.type === "start").length, 1);
   assert.equal(chunks.filter(chunk => chunk.type === "finish").length, 1);
   assert.equal(chunks.some(chunk => chunk.type === "error"), false);
   assert.equal(message.parts.filter(part => part.type === "text").length, 1);
-  assert.equal(message.parts.find(part => part.type === "tool-showReceipts").output[0].company, "Booker");
 });
-
-test("a still-incomplete recovery stops at two calls and exposes failure", async () => {
-  const { model, chunks } = await runTurn([response(summaryChunks), response([])]);
+test("empty recovery stops at two calls with an operational summary", async () => {
+  const { model, chunks, message } = await runTurn([response([]), response([])]);
   assert.equal(model.doStreamCalls.length, 2);
-  assert.equal(chunks.filter(chunk => chunk.type === "error").length, 1);
+  assert.equal(chunks.some(chunk => chunk.type === "error"), false);
+  assert.match(message.parts.find(part => part.type === "text").text, /couldn’t complete/);
 });
-
-test("truncation is disclosed without spending a recovery call", async () => {
-  const { model, chunks } = await runTurn([response(summaryChunks, "length")]);
+test("truncation is explained in prose without a recovery call", async () => {
+  const { model, chunks, message } = await runTurn([response(summaryChunks, "length")]);
   assert.equal(model.doStreamCalls.length, 1);
-  assert.equal(chunks.filter(chunk => chunk.type === "error").length, 1);
+  assert.equal(chunks.some(chunk => chunk.type === "error"), false);
+  assert.match(message.parts.filter(part => part.type === "text").map(part => part.text).join(""), /may be incomplete/);
 });
 
 test("live tool parts replace only their originating starter with three contextual prompts", async () => {

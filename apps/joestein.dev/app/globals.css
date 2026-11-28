@@ -321,3 +321,14 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
   [data-slot="example-select"]:focus-visible { outline: var(--stroke-focus) solid var(--color-focus-ring); box-shadow: none; }
   [data-slot="example-picker-icon"] { display: none; }
 }
+
+/* First-pass execution trail. Details stay in document flow and use the same
+   quiet type hierarchy as request progress; themes own all presentation. */
+[data-slot="processing-trail"] { font-family: var(--font-mono), monospace; font-size: var(--font-size-small); color: var(--color-ink-tech); margin-block: var(--space-xl); }
+[data-slot="processing-steps"] { list-style: none; margin: 0; padding: 0; }
+[data-slot="processing-step"] { padding-block: var(--space-chip); }
+[data-slot="processing-label"] { cursor: pointer; overflow-wrap: anywhere; }
+[data-slot="processing-json"] { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--color-ink-secondary); background: var(--color-card-inset); padding: var(--space-md); margin-block: var(--space-md); }
+[data-slot="processing-actions"] { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; margin-block: var(--space-md); }
+[data-slot="copy-diagnostics"] { font: inherit; color: inherit; background: transparent; border: var(--stroke) solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-chip) var(--space-md); min-block-size: var(--touch-target-small); }
+[data-slot="processing-export"] { margin-block: var(--space-md); }

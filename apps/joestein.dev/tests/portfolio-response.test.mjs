@@ -47,7 +47,7 @@ test("request progress stays visible during prose, tool hydration, and recovery 
   const tools = renderToStaticMarkup(React.createElement(PortfolioResponse, { message, streaming: true }));
   assert.equal(tools.includes('data-slot="stream-cursor"'), false);
   assert.ok(tools.includes("Pulling receipts…"));
-  assert.ok(tools.indexOf("Pulling receipts…") < tools.indexOf('data-slot="receipt-list"'));
+  assert.equal(tools.includes('data-slot="receipt-list"'), false, "unfinished receipts have no empty section");
   // A recovery step can begin after a tool finishes, before any text arrives.
   message.parts = [{ type: "tool-showReceipts", toolCallId: "done", state: "output-available", input: { receipts: [] }, output: [] }];
   const recovery = renderToStaticMarkup(React.createElement(PortfolioResponse, { message, streaming: true }));

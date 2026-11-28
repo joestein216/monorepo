@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import * as React from "react";
-import { rateLimitMessage } from "../lib/chat-stream.ts";
+import { rateLimitMessage, recoveryMessage } from "../lib/chat-stream.ts";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -26,6 +26,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     const suggestions = Array.from({ length: 3 }, (_, index) => ({ question: `What is turn ${count} detail ${index}?` }));
     const chunks = [
       { type: "start", messageId: `answer-${count}` },
+      { type: "data-trace", id: `trace-${count}`, data: { id: `trace-${count}`, sequence: 0, event: "delivery.completed", label: "Completed response", state: "complete", at: new Date().toISOString(), elapsedMs: 100, details: { marker: "diagnostic-only-do-not-send-back" } } },
       { type: "start-step" },
       { type: "text-start", id: `text-${count}` },
       { type: "text-delta", id: `text-${count}`, delta: "Joe has relevant experience." },
@@ -92,7 +93,10 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.deepEqual([...nav.querySelector("ul").children].slice(0, 4).map((item) => item.textContent), [
       "What is turn 1 detail 0?", "What is turn 1 detail 1?", "What is turn 1 detail 2?", "What is chapter 1?",
     ]);
+    assert.ok(container.querySelector('[data-slot="processing-trail"]'));
     await chooseAndSend("What is turn 1 detail 0?");
+    assert.ok(requests.at(-1).messages.every(message => message.parts.every(part => part.type === "text")));
+    assert.equal(JSON.stringify(requests.at(-1)).includes("diagnostic-only-do-not-send-back"), false);
     assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "What is turn 1 detail 0?");
     assert.equal(nav.querySelectorAll("ul").length, 1);
     assert.ok(findButton("What is turn 1 detail 0?"));
@@ -150,8 +154,9 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
       textarea.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
     });
     await React.act(async () => { textarea.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await tick(); });
-    assert.ok(container.querySelector('[role="alert"]').textContent.includes(rateLimitMessage));
-    assert.ok(findButton("Try that question again"));
+    assert.equal(container.querySelector('[role="alert"]'), null);
+    assert.ok([...container.querySelectorAll('[data-slot="summary-block"]')].at(-1).textContent.includes(recoveryMessage));
+    assert.equal(findButton("Try that question again"), undefined);
     quotaFailure = false;
     assert.equal(container.querySelector('[data-slot="conversation-canvas"]').hasAttribute("aria-live"), false);
     assert.ok(container.querySelector('[data-slot="summary-block"]'));
@@ -161,15 +166,20 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
       textarea.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
     });
     await React.act(async () => { textarea.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await tick(); });
-    assert.match(container.querySelector('[role="alert"]').textContent, /Try again or ask another question/);
+    assert.equal(container.querySelector('[role="alert"]'), null);
+    assert.match([...container.querySelectorAll('[data-slot="summary-block"]')].at(-1).textContent, /couldn’t complete/);
     assert.equal(container.textContent.includes("internal detail"), false);
     assert.equal(textarea.matches(":disabled"), false);
     assert.ok(container.textContent.includes("Joe has relevant experience."), "previous live answer survives later failure");
     responseFailure = false;
     const previousCount = requests.length;
-    await click(findButton("Try that question again"));
-    assert.equal(requests.length, previousCount + 1, "retry makes a new provider request");
-    assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "What about ERP?");
+    await React.act(async () => {
+      Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, "value").set.call(textarea, "How does Joe approach ERP integration?");
+      textarea.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    });
+    await React.act(async () => { textarea.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await tick(); });
+    assert.equal(requests.length, previousCount + 1, "a new question works after a failed transport");
+    assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "How does Joe approach ERP integration?");
     assert.equal(container.querySelector('[role="alert"]'), null);
   } finally {
     await React.act(async () => root.unmount());

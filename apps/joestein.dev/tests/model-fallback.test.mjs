@@ -5,7 +5,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { portfolioModelIds, isRateLimitError, ModelsRateLimitedError, rateLimitFallbackModel } from "../lib/model-fallback.ts";
 import { streamPortfolioTurn } from "../lib/portfolio-generation.ts";
 import { createPortfolioTools } from "../lib/portfolio-tools.ts";
-import { guardPortfolioStream, rateLimitMessage } from "../lib/chat-stream.ts";
+import { guardPortfolioStream, rateLimitMessage, recoveryMessage } from "../lib/chat-stream.ts";
 
 const params = { prompt: [] };
 const limited = () => Object.assign(new Error("Quota exceeded"), { statusCode: 429 });
@@ -67,14 +67,15 @@ test("quota after text starts never restarts the answer or switches a completion
   assert.equal(unused.model.doStreamCalls.length, 0);
 });
 
-test("all-model exhaustion produces exactly one capacity error in the real UI stream", async () => {
+test("all-model exhaustion becomes an operational summary instead of an error banner", async () => {
   const candidates = portfolioModelIds().map(id => candidate(id, () => { throw limited(); }));
   const fallback = rateLimitFallbackModel(candidates);
   const stream = streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "Test portfolio rendering." }],
     tools: createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] }), maxRetries: 0, onError: () => {},
   }, { getModelId: fallback.getModelId, onError: error => error instanceof ModelsRateLimitedError ? rateLimitMessage : "Unexpected error" });
   const chunks = await Array.fromAsync(stream.pipeThrough(guardPortfolioStream(new AbortController().signal)));
-  assert.deepEqual(chunks.filter(chunk => chunk.type === "error").map(chunk => chunk.errorText), [rateLimitMessage]);
+  assert.equal(chunks.some(chunk => chunk.type === "error"), false);
+  assert.equal(chunks.filter(chunk => chunk.type === "text-delta").map(chunk => chunk.delta).join(""), recoveryMessage);
   for (const item of candidates) assert.equal(item.model.doStreamCalls.length, 1);
 });
 

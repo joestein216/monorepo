@@ -179,17 +179,19 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 650)); });
     assert.equal(requestCount, beforeSelection + 1, "native selection also reveals then auto-submits");
     assert.equal(document.activeElement, document.querySelectorAll('[data-slot="user-query"]')[1]);
-    assert.ok(document.querySelector('[data-slot="error-banner"][role="alert"]'));
-    assert.ok(button("Try that question again"));
+    assert.equal(document.querySelector('[data-slot="error-banner"][role="alert"]'), null);
+    assert.match([...document.querySelectorAll('[data-slot="summary-block"]')].at(-1).textContent, /couldn’t complete/);
+    assert.equal(button("Try that question again"), undefined);
     failNext = false;
-    await act(() => button("Try that question again").click());
-    const retryQuestion = [...document.querySelectorAll('[data-slot="user-query"]')].at(-1);
-    assert.equal(document.activeElement, retryQuestion, "retry focuses the existing question");
-    assert.ok(document.querySelector('[data-slot="receipts-status"]'), "manual retries show progress before any response arrives");
+    await fill(textarea, "How does Joe build payment systems?");
+    await act(() => textarea.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    const nextQuestion = [...document.querySelectorAll('[data-slot="user-query"]')].at(-1);
+    assert.equal(document.activeElement, nextQuestion, "a new submission focuses its question");
+    assert.ok(document.querySelector('[data-slot="receipts-status"]'), "new questions show progress before any response arrives");
     assert.equal(document.querySelector('[data-slot="submit-button"]').dataset.pending, "true");
     assert.equal(document.querySelector('[data-slot="stop-button"]'), null);
     assert.equal(textarea.disabled, true);
-    assert.equal(textarea.value, context.starterTopics[1].question, "retry restores the submitted question while loading");
+    assert.equal(textarea.value, "How does Joe build payment systems?", "submitted question stays visible while loading");
     await act(() => {
       const chunks = [
         { type: "start", messageId: "retried-answer" }, { type: "start-step" },
@@ -205,7 +207,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     });
     assert.equal(document.querySelector('[data-slot="receipts-status"]'), null);
     assert.equal(document.querySelector('[data-slot="submit-button"]').dataset.pending, "false");
-    assert.equal(document.activeElement, retryQuestion, "retry completion leaves focus in the content");
+    assert.equal(document.activeElement, nextQuestion, "completion leaves focus in the content");
     await act(() => button("Read the overview").click());
     assert.ok(document.querySelector('[data-slot="overview-canvas"]'));
     assert.equal(document.querySelectorAll('[data-slot="portfolio-footer"]').length, 1);

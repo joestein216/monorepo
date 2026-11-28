@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { PortfolioData } from "./portfolio-topics";
 import { followUpsSchema } from "./portfolio-topics";
 import { getReceiptCatalog } from "./receipt-catalog";
+import type { DiagnosticRecorder, TurnDiagnostic } from "./turn-diagnostics";
 
 export const receiptsInputSchema = z.object({
   receipts: z.array(z.object({
@@ -23,26 +24,32 @@ export const receiptsInputSchema = z.object({
   ),
 });
 
-export function createPortfolioTools(context: PortfolioData) {
-  const catalog = new Map(getReceiptCatalog(context).map((record) => [record.id, record]));
+export function createPortfolioTools(context: PortfolioData, record: DiagnosticRecorder = () => {}) {
+  const catalog = new Map(getReceiptCatalog(context, record).map((record) => [record.id, record]));
   return {
     suggestFollowUps: tool({
-      description: "Call alongside the core rendering tool in the same step to render three contextual question buttons. Omit only when the portfolio cannot support three useful grounded questions. Suggest three short questions that go deeper into the current question using the prose summary just written and its supporting evidence. Each question is the exact visible button text and submitted prompt: one focus, usually 5–10 words, at most 65 characters. Explore a documented mechanism, decision, or outcome within the current subject, rather than unrelated adjacent topics. Prefer questions beyond what the summary already fully answered. Older conversation is background, not the current topic. Suggestions are first-class prompts with contextual origin, not a navigation hierarchy.",
+      description: "Optional follow-up questions, alongside a summary-only answer or supporting receipts in the same step to render three contextual question buttons. Omit only when the portfolio cannot support three useful grounded questions. Suggest three short questions that go deeper into the current question using the prose summary just written and its supporting evidence. Each question is the exact visible button text and submitted prompt: one focus, usually 5–10 words, at most 65 characters. Explore a documented mechanism, decision, or outcome within the current subject, rather than unrelated adjacent topics. Prefer questions beyond what the summary already fully answered. Older conversation is background, not the current topic. Suggestions are first-class prompts with contextual origin, not a navigation hierarchy.",
       inputSchema: followUpsSchema,
-      execute: async ({ suggestions }) => suggestions,
+      execute: async ({ suggestions }) => {
+        record("suggestions.checked", "Prepared 3 follow-up questions", { input: suggestions, rule: "three-questions-at-most-65-characters-each", action: "deliver-contextual-prompts", output: suggestions });
+        return suggestions;
+      },
     }),
     showReceipts: tool({
-      description: "Required evidence-card renderer for experience, project, technology, and engineering answers, even when the supplied JSON already answers the question. After a concise third-person prose summary, call once with at most three of the strongest genuinely relevant achievements/projects. Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the outcome and engineering implementation into a self-contained vignette. Use fewer than three when the evidence is limited; never pad with unrelated work. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
+      description: "Optional supporting evidence for experience, project, technology, and engineering answers. General factual answers need no receipt call. After a concise third-person prose summary, call once with at most three of the strongest genuinely relevant achievements/projects. Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the outcome and engineering implementation into a self-contained vignette. Use fewer than three when the evidence is limited; never pad with unrelated work. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
       inputSchema: receiptsInputSchema,
       execute: async ({ receipts }) => {
         const hydrated = [];
         const seen = new Set<string>();
+        const excluded: Array<{ id: string; reason: string }> = [];
 
         // Rank before deduplication so a repeated ID keeps its strongest match.
         const ranked = [...receipts].sort((a, b) => b.relevanceScore - a.relevanceScore);
         for (const receipt of ranked) {
           const record = catalog.get(receipt.id);
-          if (!record || seen.has(record.id)) continue;
+          const reason = !record ? "unknown-or-ambiguous-id" : seen.has(record.id) ? "duplicate-lower-ranked" : hydrated.length >= 3 ? "three-receipt-limit" : undefined;
+          if (reason) { excluded.push({ id: receipt.id, reason }); continue; }
+          if (!record) continue;
           seen.add(record.id);
           const generated = {
             id: record.id, relevanceScore: receipt.relevanceScore,
@@ -55,7 +62,13 @@ export function createPortfolioTools(context: PortfolioData) {
             hydrated.push({ ...record.metadata, ...generated, type: "achievement" as const });
           }
         }
-        return hydrated.slice(0, 3);
+        record("receipts.checked", `Checked supporting work · ${hydrated.length} accepted, ${excluded.length} excluded`, {
+          input: receipts, classification: { accepted: hydrated.map(item => item.id), excluded },
+          rule: "exact-catalog-id-server-hydration", action: "rank-deduplicate-and-hydrate", output: hydrated,
+          notProposed: [...catalog.keys()].filter(id => !receipts.some(item => item.id === id)),
+          note: "Not proposed is not a relevance judgment. Narrative accuracy is not established by ID validation.",
+        });
+        return hydrated;
       },
     }),
     showDownloads: tool({
@@ -74,4 +87,4 @@ export function createPortfolioTools(context: PortfolioData) {
 }
 
 export type PortfolioReceipt = InferUITools<ReturnType<typeof createPortfolioTools>>["showReceipts"]["output"][number];
-export type PortfolioMessage = UIMessage<unknown, never, InferUITools<ReturnType<typeof createPortfolioTools>>>;
+export type PortfolioMessage = UIMessage<unknown, { trace: TurnDiagnostic }, InferUITools<ReturnType<typeof createPortfolioTools>>>;

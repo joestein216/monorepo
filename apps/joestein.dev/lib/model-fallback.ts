@@ -1,4 +1,5 @@
 import { wrapLanguageModel } from "ai";
+import { diagnosticError, type DiagnosticRecorder } from "./turn-diagnostics";
 
 type Model = ReturnType<typeof wrapLanguageModel>;
 type StreamPart = Awaited<ReturnType<Model["doStream"]>>["stream"] extends ReadableStream<infer Part> ? Part : never;
@@ -35,7 +36,7 @@ export class ModelsRateLimitedError extends Error {
 // One request-scoped wrapper is shared by the initial and completion steps.
 // Buffer only provider bookkeeping. Once answer/tool chunks escape, switching
 // models is unsafe and the existing partial-answer recovery UI takes over.
-export function rateLimitFallbackModel(candidates: Candidate[]) {
+export function rateLimitFallbackModel(candidates: Candidate[], record: DiagnosticRecorder = () => {}) {
   if (!candidates.length) throw new Error("At least one portfolio model is required.");
   let selected = 0;
   let committed = false;
@@ -46,33 +47,59 @@ export function rateLimitFallbackModel(candidates: Candidate[]) {
         for (; selected < candidates.length; selected++) {
           params.abortSignal?.throwIfAborted();
           const candidate = candidates[selected];
+          const started = Date.now();
+          record("model.attempt", `Trying ${candidate.id}`, { model: candidate.id, attemptIndex: selected, maxRetries: 0 }, "running");
           let reader: ReadableStreamDefaultReader<StreamPart> | undefined;
           try {
             const result = await candidate.model.doStream(params);
             reader = result.stream.getReader();
             const prefix: StreamPart[] = [];
+            const returned: unknown[] = [];
+            let recorded = false;
+            function capture(part: StreamPart) {
+              // Explicit fields only: no provider metadata, reasoning, headers,
+              // request bodies, or credential-bearing SDK objects.
+              if (part.type === "text-delta") returned.push({ type: part.type, id: part.id, delta: part.delta });
+              if (part.type === "tool-call") returned.push({ type: part.type, toolCallId: part.toolCallId, toolName: part.toolName, input: part.input });
+              if (part.type === "error") returned.push({ type: part.type, error: diagnosticError(part.error) });
+              if (part.type === "finish") returned.push({ type: part.type, finishReason: part.finishReason, usage: part.usage });
+            }
+            function complete(reason: string) {
+              if (recorded) return; recorded = true;
+              record("model.returned", "Inspected the provider response", { model: candidate.id, elapsedMs: Date.now() - started,
+                reason, output: returned, note: "Text and original tool-call JSON before application validation. Hidden reasoning and transport metadata excluded." });
+            }
             while (true) {
               const chunk = await reader.read();
               if (chunk.done) break;
               if (chunk.value.type === "error") throw chunk.value.error;
+              capture(chunk.value);
               prefix.push(chunk.value);
               if (chunk.value.type !== "stream-start" && chunk.value.type !== "response-metadata") break;
             }
             committed = true;
+            record("model.selected", `Receiving output from ${candidate.id}`, { model: candidate.id, elapsedMs: Date.now() - started, action: "commit-stream-no-later-model-switch" });
             const source = reader;
             return { ...result, stream: new ReadableStream({
               start(controller) { for (const chunk of prefix) controller.enqueue(chunk); },
               async pull(controller) {
-                const chunk = await source.read();
-                if (chunk.done) { source.releaseLock(); controller.close(); }
-                else controller.enqueue(chunk.value);
+                try {
+                  const chunk = await source.read();
+                  if (chunk.done) { complete("provider-stream-ended"); source.releaseLock(); controller.close(); }
+                  else { capture(chunk.value); controller.enqueue(chunk.value); }
+                } catch (error) {
+                  record("model.stream-error", "Provider stream stopped unexpectedly", { model: candidate.id, error: diagnosticError(error), action: "preserve-partial-output-no-model-switch" }, "notice");
+                  complete("stream-read-error"); source.releaseLock(); controller.error(error);
+                }
               },
-              async cancel(reason) { await source.cancel(reason); source.releaseLock(); },
+              async cancel(reason) { complete("stream-cancelled"); await source.cancel(reason); source.releaseLock(); },
             }) };
           } catch (error) {
+            record("model.failure", "Classified a model failure", { model: candidate.id, error: diagnosticError(error), classification: { rateLimited: isRateLimitError(error), outputCommitted: committed, aborted: params.abortSignal?.aborted ?? false }, rule: "fallback-only-on-quota-before-output", action: params.abortSignal?.aborted || committed || !isRateLimitError(error) ? "stop-model-attempts" : selected === candidates.length - 1 ? "all-models-exhausted" : "try-next-model" }, "notice");
             await reader?.cancel().catch(() => {});
             reader?.releaseLock();
             if (params.abortSignal?.aborted || committed || !isRateLimitError(error)) throw error;
+            record("model.fallback", candidates[selected + 1] ? "Switched model after rate limiting" : "All available models were rate limited", { previousModel: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, rule: "quota-fallback-before-output", reason: "rate-limit" }, "notice");
             console.warn("[Portfolio Model Fallback]:", { model: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, reason: "rate-limit" });
             if (selected === candidates.length - 1) throw new ModelsRateLimitedError();
           }

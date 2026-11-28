@@ -1,81 +1,89 @@
 import type { UIMessageChunk } from "ai";
+import type { DiagnosticRecorder, TurnDiagnostic } from "./turn-diagnostics";
 
-export const recoveryMessage = "That response didn’t quite come together. Try again or ask another question.";
-export const rateLimitMessage = "The portfolio assistant is at capacity across its available models. Please wait a moment, then try again.";
-const primaryTools = new Set(["showReceipts", "showDownloads", "showOverview"]);
+type PortfolioChunk = UIMessageChunk<unknown, { trace: TurnDiagnostic }>;
 
-type PortfolioStep = { text?: string; toolResults: readonly { toolName: string }[] };
-export function hasCoreResult(steps: readonly PortfolioStep[]) {
-  return steps.some((step) => step.toolResults.some((result) => primaryTools.has(result.toolName)));
-}
-export function hasSummary(steps: readonly PortfolioStep[]) {
-  return steps.some((step) => Boolean(step.text?.trim()));
-}
+export const recoveryMessage = "Joe’s portfolio assistant couldn’t complete this response. Please ask another way, or use Overview Mode for Joe’s career highlights, projects, and contact information.";
+export const rateLimitMessage = "The portfolio assistant is at capacity across its available models.";
+const partialMessage = "This response may be incomplete. Please ask another way, or use Overview Mode for Joe’s career highlights, projects, and contact information.";
+export function hasSummary(steps: readonly { text?: string }[]) { return steps.some(step => Boolean(step.text?.trim())); }
+export type PortfolioStreamDiagnostic = { reason: string; hasSummary: boolean; tools: string[]; completedTools: string[]; finishReason?: string };
+export type DeliveredTurn = { summary: string; status: "answered" | "partial" | "unavailable" | "cancelled"; completedTools: string[]; receipts: unknown[]; suggestions: unknown[] };
 
-export type PortfolioStreamDiagnostic = {
-  reason: string;
-  hasSummary: boolean;
-  tools: string[];
-  completedTools: string[];
-  finishReason?: string;
-};
-
-// Preserve every live chunk and partial answer. Surface silent provider aborts,
-// truncated core output, empty streams, and incomplete evidence as honest failures.
-// Optional suggestions can fail independently without replacing a valid answer.
-export function guardPortfolioStream(signal: AbortSignal, onFailure?: (diagnostic: PortfolioStreamDiagnostic) => void) {
+// Prose completes a turn. Withhold tool parts until their result is valid so
+// failed/incomplete supplementary output cannot poison this or later turns.
+export function guardPortfolioStream(signal: AbortSignal, onFailure?: (diagnostic: PortfolioStreamDiagnostic) => void,
+  options: { record?: DiagnosticRecorder; onComplete?: (result: DeliveredTurn) => void } = {}) {
   const calls = new Map<string, string>();
+  const buffers = new Map<string, PortfolioChunk[]>();
   const completed = new Set<string>();
-  let hasText = false;
-  let failed = false;
-  let finished = false;
+  const openText = new Set<string>();
+  const text: string[] = [];
+  const receipts: unknown[] = [], suggestions: unknown[] = [];
+  let fault: string | undefined, finished = false;
+  const record = options.record ?? (() => {});
   function report(reason: string, finishReason?: string) {
-    onFailure?.({ reason, hasSummary: hasText, tools: [...calls.values()],
-      completedTools: [...completed].map((id) => calls.get(id) ?? "unknown"), finishReason });
+    onFailure?.({ reason, hasSummary: Boolean(text.join("").trim()), tools: [...calls.values()], completedTools: [...completed].map(id => calls.get(id) ?? "unknown"), finishReason });
   }
-  function incomplete() {
-    return !hasText || ![...completed].some((id) => primaryTools.has(calls.get(id) ?? "")) || [...calls].some(([id, name]) => primaryTools.has(name) && !completed.has(id));
+  function finish(controller: TransformStreamDefaultController<PortfolioChunk>, finishReason?: string) {
+    if (finished) return;
+    finished = true;
+    for (const id of openText) controller.enqueue({ type: "text-end", id });
+    for (const [id] of buffers) record("tool.withheld", "Withheld unfinished supporting output", { toolCallId: id, toolName: calls.get(id), classification: "no-completed-output", rule: "only-completed-tools-reach-ui", action: "discard-tool-parts" }, "notice");
+    buffers.clear();
+    const hasText = Boolean(text.join("").trim());
+    let status: DeliveredTurn["status"] = "answered";
+    if (!signal.aborted && (!hasText || fault)) {
+      const notice = hasText ? partialMessage : recoveryMessage;
+      controller.enqueue({ type: "text-start", id: "operational-status" });
+      controller.enqueue({ type: "text-delta", id: "operational-status", delta: notice });
+      controller.enqueue({ type: "text-end", id: "operational-status" });
+      text.push(`${hasText ? "\n\n" : ""}${notice}`);
+      status = hasText ? "partial" : "unavailable";
+      record("summary.status", "Explained the interruption in the summary", { classification: fault ?? "missing-summary", rule: "honest-operational-prose", action: hasText ? "preserve-prose-and-append-notice" : "deliver-operational-notice", output: notice }, "notice");
+    } else if (signal.aborted) status = "cancelled";
+    const result = { summary: text.join(""), status, completedTools: [...completed].map(id => calls.get(id) ?? "unknown"), receipts, suggestions };
+    const receiptCalls = [...calls].filter(([, name]) => name === "showReceipts");
+    const receiptFlow = receiptCalls.length === 0 ? "not-called" : receiptCalls.every(([id]) => !completed.has(id)) ? "invalid-or-unfinished" : receipts.length ? "completed-with-receipts" : "completed-empty";
+    record("delivery.completed", "Completed response", { providerFinishReason: finishReason, receiptFlow, rule: "summary-required-supporting-tools-optional", output: result }, status === "answered" ? "complete" : "notice");
+    options.onComplete?.(result);
+    controller.enqueue({ type: "finish", finishReason: "stop" });
   }
-  function onlyOptionalWorkRemains() {
-    return hasText && !incomplete() && [...completed].some((id) => primaryTools.has(calls.get(id) ?? "")) &&
-      [...calls].some(([id, name]) => name === "suggestFollowUps" && !completed.has(id));
-  }
-  return new TransformStream<UIMessageChunk, UIMessageChunk>({
+  return new TransformStream<PortfolioChunk, PortfolioChunk>({
     transform(chunk, controller) {
-      if (chunk.type === "text-delta" && chunk.delta.trim()) hasText = true;
-      if (chunk.type === "tool-input-start" || chunk.type === "tool-input-available" || chunk.type === "tool-input-error") calls.set(chunk.toolCallId, chunk.toolName);
-      if (chunk.type === "tool-output-available" && !chunk.preliminary) completed.add(chunk.toolCallId);
-      if (chunk.type === "error") failed = true;
-      if (["tool-input-error", "tool-output-error", "tool-output-denied"].includes(chunk.type)) {
-        controller.enqueue(chunk);
-        if (calls.get("toolCallId" in chunk ? chunk.toolCallId : "") !== "suggestFollowUps") {
-          if (!failed) { report("core-tool-error"); controller.enqueue({ type: "error", errorText: recoveryMessage }); }
-          failed = true;
+      if (finished) return;
+      if (chunk.type.startsWith("tool-") && "toolCallId" in chunk) {
+        const id = chunk.toolCallId;
+        if ("toolName" in chunk && typeof chunk.toolName === "string") calls.set(id, chunk.toolName);
+        if (["tool-input-error", "tool-output-error", "tool-output-denied"].includes(chunk.type)) {
+          buffers.delete(id);
+          record("tool.withheld", "Excluded invalid supporting output", { input: chunk, classification: chunk.type, rule: "invalid-tools-do-not-invalidate-prose", action: "withhold-tool-parts", toolName: calls.get(id) }, "notice"); return;
         }
-        return;
+        if (chunk.type === "tool-output-available" && !chunk.preliminary) {
+          for (const buffered of buffers.get(id) ?? []) controller.enqueue(buffered);
+          buffers.delete(id); completed.add(id);
+          if (Array.isArray(chunk.output)) {
+            if (calls.get(id) === "showReceipts") receipts.push(...chunk.output);
+            if (calls.get(id) === "suggestFollowUps") suggestions.push(...chunk.output);
+          }
+          controller.enqueue(chunk); return;
+        }
+        buffers.set(id, [...(buffers.get(id) ?? []), chunk]); return;
       }
-      if (chunk.type === "abort" && !signal.aborted) {
-        if (onlyOptionalWorkRemains()) return;
-        failed = true;
-        report("provider-abort");
-        controller.enqueue({ type: "error", errorText: recoveryMessage });
-        return;
+      if (chunk.type === "text-start") openText.add(chunk.id);
+      if (chunk.type === "text-delta") text.push(chunk.delta);
+      if (chunk.type === "text-end") openText.delete(chunk.id);
+      if (chunk.type === "error" || chunk.type === "abort") {
+        fault = chunk.type === "error" ? "provider-error" : "provider-abort";
+        report(fault); record("stream.interrupted", "Generation was interrupted", { classification: fault, action: "preserve-useful-output" }, "notice"); return;
       }
       if (chunk.type === "finish") {
-        finished = true;
-        if (!failed && !signal.aborted && (incomplete() || (["error", "content-filter", "interrupted"].includes(chunk.finishReason ?? "") || (chunk.finishReason === "length" && !onlyOptionalWorkRemains())))) {
-          failed = true;
-          report(!hasText ? "missing-summary" : incomplete() ? "incomplete-evidence" : "generation-incomplete", chunk.finishReason);
-          controller.enqueue({ type: "error", errorText: recoveryMessage });
-        }
+        if (["error", "content-filter", "interrupted"].includes(chunk.finishReason ?? "") ||
+          (chunk.finishReason === "length" && (openText.size > 0 || buffers.size === 0))) { fault = "generation-incomplete"; report(fault, chunk.finishReason); }
+        finish(controller, chunk.finishReason); return;
       }
       controller.enqueue(chunk);
     },
-    flush(controller) {
-      if (!finished && !failed && !signal.aborted && !onlyOptionalWorkRemains()) {
-        report("unexpected-stream-end");
-        controller.enqueue({ type: "error", errorText: recoveryMessage });
-      }
-    },
+    flush(controller) { if (!finished) { fault ??= "unexpected-stream-end"; report(fault); finish(controller); } },
   });
 }

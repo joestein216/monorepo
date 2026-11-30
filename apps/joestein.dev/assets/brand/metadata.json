@@ -1,0 +1,12 @@
+{
+  "light": {
+    "src": "/brand/logo-light.png",
+    "width": 371,
+    "height": 512
+  },
+  "dark": {
+    "src": "/brand/logo-dark.png",
+    "width": 371,
+    "height": 512
+  }
+}

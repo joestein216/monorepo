@@ -8,7 +8,7 @@ export const portfolioModes = [
 export type PortfolioMode = (typeof portfolioModes)[number]["id"];
 
 export const defaultSitePresentation = {
-  brandName: "JOESTEIN.DEV",
+  brandName: "joestein.dev",
   modes: {
     prompt: { label: "Prompt", navigationLabel: "prompt mode" },
     overview: { label: "Overview", navigationLabel: "overview mode" },

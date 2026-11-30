@@ -70,7 +70,7 @@ images.forEach((image, index) => {
 });
 await writeFile(path.join(root, "app/favicon.ico"), Buffer.concat([directory, ...images]));
 await writeFile(path.join(root, "app/manifest.webmanifest"), JSON.stringify({
-  id: "/", name: "Joe Stein — Engineering Portfolio", short_name: "JOESTEIN.DEV",
+  id: "/", name: "Joe Stein — Engineering Portfolio", short_name: "joestein.dev",
   description: "Joe Stein’s engineering experience, projects, and conversational portfolio.",
   lang: "en", start_url: "/", scope: "/", display: "standalone", background_color: paper, theme_color: token("--color-cover-surface"),
   icons: [

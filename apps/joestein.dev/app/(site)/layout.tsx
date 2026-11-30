@@ -14,7 +14,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export const metadata: Metadata = {
   title: "Joe Stein | Engineering Portfolio",
   description: "Joe Stein’s engineering experience, projects, and resume.",
-  applicationName: "JOESTEIN.DEV",
+  applicationName: "joestein.dev",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

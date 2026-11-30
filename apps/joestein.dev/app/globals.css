@@ -2,6 +2,7 @@
 :root {
   --color-cover-surface: #1c1b18;
   --color-cover-surface-elevated: #262420;
+  --color-cover-surface-glass: color-mix(in srgb, var(--color-cover-surface) 92%, transparent);
   --color-cover-ink: #f4f1ea;
   --color-cover-muted: #a8a298;
   --color-cover-border: #36332d;
@@ -30,7 +31,7 @@
   --shadow-widget: 0 0.375rem 1.25rem var(--color-widget-shadow);
   --blur-tray: 0.5rem;
   --height-example-list: 12rem;
-  --width-example-picker: 17ch;
+  --width-example-picker: 18ch;
   --font-size-composer-meta: var(--font-size-small);
   --font-size-prompt-invitation: clamp(1.75rem, 7cqi, 3.35rem);
   --measure-prose: 66ch;
@@ -135,8 +136,9 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="portfolio-shell"] { min-height: 100dvh; display: flex; flex-direction: column; }
 [data-slot="top-cover"] {
   container: portfolio-header / inline-size;
-  background: var(--color-cover-surface); color: var(--color-cover-ink); border-bottom: var(--stroke) solid var(--color-cover-border);
+  background: var(--color-cover-surface-glass); color: var(--color-cover-ink); border-bottom: var(--stroke) solid var(--color-cover-border);
   padding: var(--space-lg) max(var(--space-page-x), env(safe-area-inset-right)) var(--space-lg) max(var(--space-page-x), env(safe-area-inset-left)); position: static;
+  font-family: var(--font-mono), monospace;
 }
 [data-slot="top-cover-inner"] { max-inline-size: var(--width-shell); margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); }
 [data-slot="brand-title"] { display: flex; align-items: center; gap: var(--space-sm); margin: 0; min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--font-size-body); font-weight: var(--weight-semibold); letter-spacing: var(--letter-title); }

@@ -136,3 +136,17 @@ Project `techStack`, role `technologies`, and achievement `technologies` use San
 This is a deliberate assurance level for a personal portfolio with a small editorial workflow. It helps Joe avoid accidental duplicate tags at the source, without silently deduplicating frontend output or adding enforcement infrastructure. It does not repair existing published content, merge Technology documents, or enforce a Content Lake database constraint. Direct API, MCP, and import writes can bypass Studio validation. Existing chat receipts also retain the data returned when their turn was generated.
 
 For a mission-critical system, we would enforce technology identity by `_ref` at every supported write boundary, including APIs, imports, and agent/MCP ingestion. We would restrict write credentials to those controlled paths, use revision-checked mutations or appropriate transactions for concurrent read/modify/write operations, and use database uniqueness constraints where the chosen datastore supports them. We would also validate data before critical downstream use, define explicit rejection/recovery behavior, and add ingestion regression checks plus automated audits for existing or externally written violations. Audits detect violations; they do not substitute for write-time enforcement. These layers are candidates for a later portfolio iteration as its ingestion paths or consequences grow; they are intentionally outside this change. The Studio rule is an editorial guardrail, not a claim of end-to-end data integrity or LLM narrative accuracy.
+
+## Brand marks and app icons
+
+`assets/brand/mark.svg` preserves the supplied gramophone vector. The header uses a transparent light-ink PNG and the shared footer uses its dark-ink companion; both are decorative beside the accessible brand name. Intrinsic image dimensions come from generated asset metadata, while `--size-brand-header` and `--size-brand-footer` control display size within the existing rows.
+
+The site declares separate light/dark SVG favicons selected by browser color preference, an ICO fallback containing 16/32/48 PNG entries, an opaque 180px Apple touch icon, and a web manifest with 192/512 app icons plus a separate 512px maskable icon. Maskable artwork fits inside the central safe circle. App icons use the archival-paper surface; the fallback ICO also has a contrasting surface for clients without theme-aware SVG selection.
+
+Regenerate committed assets from the vector and current semantic theme colors with:
+
+```sh
+pnpm --filter joestein.dev exec node scripts/generate-brand-assets.mjs
+```
+
+The generator uses Next's existing Sharp dependency and writes `public/brand`, `public/icons`, intrinsic metadata, `app/favicon.ico`, and `app/manifest.webmanifest`. App-install metadata does not add service-worker or offline caching behavior.

@@ -17,7 +17,7 @@ export const receiptsInputSchema = z.object({
       "Optional concise explanation of this match. Omit when unavailable; the receipt remains valid without a separate reason.",
     ),
     tailoredNarrative: z.string().trim().min(1).describe(
-      "A complete, self-contained 2–3 sentence third-person narrative. For work, combine outcome and implementation from bullet/deepDive or problem/architectureNotes. For coursework, use the course description, topics, and Joe’s reflection when present; preserve the recorded credential and completion scope without inventing professional outcomes. Explain its relevance to the visitor. Say Joe/he/his; use only facts from that record. The full story must be readable immediately without opening a disclosure.",
+      "A complete, self-contained 2–3 sentence third-person narrative. For work, combine outcome and implementation from bullet/deepDive or problem/architectureNotes. For coursework, synthesize relevant subjects from the description and topics rather than echoing the catalog or listing topics. Use Joe’s reflection for his personal experiences and perspective; generic course activities are not personal project claims. Preserve qualifications about topic coverage and the recorded credential and completion scope without inventing accomplishments or professional outcomes. Explain its relevance to the visitor. Say Joe/he/his; use only facts from that record. The full story must be readable immediately without opening a disclosure.",
     ),
   })).max(3).describe(
     "The strongest zero to three genuinely relevant achievements, projects, or courses, ranked together with honest relevance scores. Never pad with unrelated work. Use an empty array when nothing matches.",

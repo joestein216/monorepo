@@ -1172,6 +1172,54 @@
           "type": "string"
         },
         "optional": true
+      },
+      "descriptionProvenance": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "object",
+          "attributes": {
+            "basis": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "union",
+                "of": [
+                  {
+                    "type": "string",
+                    "value": "contemporaryCatalog"
+                  },
+                  {
+                    "type": "string",
+                    "value": "laterCatalog"
+                  },
+                  {
+                    "type": "string",
+                    "value": "secondarySource"
+                  },
+                  {
+                    "type": "string",
+                    "value": "inferred"
+                  }
+                ]
+              },
+              "optional": true
+            },
+            "reference": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "notes": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            }
+          }
+        },
+        "optional": true
       }
     }
   },

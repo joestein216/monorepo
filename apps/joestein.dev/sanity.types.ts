@@ -191,6 +191,12 @@ export type Course = {
   topics?: Array<string>;
   reflection?: string;
   sourceUrl?: string;
+  descriptionProvenance?: {
+    basis?:
+      "contemporaryCatalog" | "laterCatalog" | "secondarySource" | "inferred";
+    reference?: string;
+    notes?: string;
+  };
 };
 
 export type Education = {

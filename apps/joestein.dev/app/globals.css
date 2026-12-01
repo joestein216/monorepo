@@ -341,3 +341,9 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="processing-actions"] { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; margin-block: var(--space-md); }
 [data-slot="copy-diagnostics"] { font: inherit; color: inherit; background: transparent; border: var(--stroke) solid var(--color-border-strong); border-radius: var(--radius-card); padding: var(--space-chip) var(--space-md); min-block-size: var(--touch-target-small); }
 [data-slot="processing-export"] { margin-block: var(--space-md); }
+
+[data-slot="course-topics"] { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; font-family: var(--font-mono), monospace; font-size: var(--font-size-mono); color: var(--color-ink-tech); }
+[data-slot="course-topics"] li:not(:last-child)::after { content: "|"; margin-inline: var(--space-chip); opacity: var(--opacity-tech-divider); }
+[data-slot="course-list"] { display: grid; gap: var(--space-xl); padding-inline-start: var(--space-xl); }
+[data-slot="overview-course"] { overflow-wrap: anywhere; }
+[data-slot="course-reflection"] { border-inline-start: var(--stroke) solid var(--color-border-strong); padding-inline-start: var(--space-lg); margin-inline: 0; }

@@ -1,10 +1,26 @@
 import type { DiagnosticRecorder } from "./turn-diagnostics";
 import type { PortfolioData } from "./portfolio-topics";
 
-// A selectable receipt is a project or an individual achievement, never a role.
+// Selectable supporting records are projects, individual achievements, and courses.
+// Roles and education records supply context; their parent IDs are not selectable.
 // Keep source evidence separate from the metadata returned by server hydration.
 export function getReceiptCatalog(context: PortfolioData, record: DiagnosticRecorder = () => {}) {
+  const courses = (context.courses ?? []).flatMap(course => {
+    if (!course.education || !course.title?.trim() || !course.description?.trim()) {
+      record("catalog.excluded", "Excluded incomplete course evidence", { id: course._id,
+        rule: "course-requires-title-description-and-published-education", reason: !course.education ? "missing-published-education" : "incomplete-course-content" }, "notice");
+      return [];
+    }
+    return [{ id: course._id, type: "course" as const,
+      evidence: { description: course.description, reflection: course.reflection },
+      metadata: { educationId: course.education._id, institution: course.education.institution,
+        educationCredential: course.education.credential, educationStatus: course.education.status,
+        title: course.title, courseCode: course.courseCode, completionStatus: course.completionStatus,
+        topics: course.topics, sourceUrl: course.sourceUrl },
+    }];
+  });
   const records = [
+    ...courses,
     ...context.projects.map((project) => ({
       id: project._id,
       type: "project" as const,
@@ -36,6 +52,9 @@ export function getReceiptCatalog(context: PortfolioData, record: DiagnosticReco
 export function getPortfolioPromptData(context: PortfolioData) {
   return {
     about: context.about,
+    education: (context.education ?? []).map(({ institution, credential, fieldOfStudy, status, dateRange, summary }) => ({
+      institution, credential, fieldOfStudy, status, dateRange, summary,
+    })),
     technologies: context.technologies,
     // Published editorial architecture notes ground prose without becoming
     // selectable receipts or changing authoritative ID hydration.
@@ -46,7 +65,7 @@ export function getPortfolioPromptData(context: PortfolioData) {
     })),
     receiptCatalog: getReceiptCatalog(context).map((record) => ({
       id: record.id, type: record.type, ...record.evidence,
-      ...Object.fromEntries(Object.entries(record.metadata).filter(([key]) => key !== "roleId")),
+      ...Object.fromEntries(Object.entries(record.metadata).filter(([key]) => key !== "roleId" && key !== "educationId")),
     })),
   };
 }

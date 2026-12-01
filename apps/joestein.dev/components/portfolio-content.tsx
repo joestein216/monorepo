@@ -1,6 +1,7 @@
 import { useId, useState, type CSSProperties } from "react";
 import { Popover } from "@base-ui-components/react/popover";
 import { PortableText } from "@portabletext/react";
+import { educationStatusLabel, courseStatusLabel } from "@/lib/education";
 import type { PortfolioData } from "@/lib/portfolio-topics";
 import type { PortfolioReceipt } from "@/lib/portfolio-tools";
 
@@ -21,6 +22,10 @@ function Technologies({ items }: { items: TechnologyTags }) {
   return items?.some(Boolean) ? <ul aria-label="Technologies" data-slot="tech-list" role="list">{items.map((tech) => tech && <li key={tech._id}>{tech.name}</li>)}</ul> : null;
 }
 
+function CourseTopics({ items }: { items?: string[] | null }) {
+  return items?.length ? <ul aria-label="Course topics" data-slot="course-topics" role="list">{items.map(topic => <li key={topic}>{topic}</li>)}</ul> : null;
+}
+
 export function ReceiptCard({ receipt }: { receipt: PortfolioReceipt }) {
   const [expanded, setExpanded] = useState(false);
   const narrativeId = useId();
@@ -30,20 +35,23 @@ export function ReceiptCard({ receipt }: { receipt: PortfolioReceipt }) {
   const narrative = long && !expanded ? `${excerpt.slice(0, cut > 0 ? cut : 320).trimEnd()}…` : receipt.tailoredNarrative;
   const metadata = receipt.type === "achievement"
     ? [receipt.roleTitle, receipt.company, receipt.dateRange].filter(Boolean).join(" · ")
-    : [receipt.title, receipt.subtitle].filter(Boolean).join(" · ");
+    : receipt.type === "course"
+      ? [receipt.title, receipt.courseCode, receipt.institution, courseStatusLabel(receipt.completionStatus)].filter(Boolean).join(" · ")
+      : [receipt.title, receipt.subtitle].filter(Boolean).join(" · ");
 
-  return <article data-slot="receipt-card" aria-label={receipt.type === "achievement" ? "Achievement receipt" : "Project receipt"}>
+  return <article data-slot="receipt-card" data-receipt-type={receipt.type} aria-label={receipt.type === "achievement" ? "Achievement receipt" : receipt.type === "course" ? "Course receipt" : "Project receipt"}>
     <p id={narrativeId} data-slot="receipt-narrative">{narrative}
       {long && <> <button type="button" data-slot="receipt-more" aria-expanded={expanded} aria-controls={narrativeId}
         onClick={() => setExpanded((value) => !value)}>{expanded ? "less" : "more..."}</button></>}
     </p>
-    <Technologies items={receipt.technologies} />
+    {receipt.type === "course" ? <CourseTopics items={receipt.topics} /> : <Technologies items={receipt.technologies} />}
     <footer data-slot="receipt-footer">
       <small data-slot="receipt-stamp">{metadata}
         {receipt.type === "project" && <>
           {safeUrl(receipt.liveUrl) && <a data-slot="receipt-link" href={safeUrl(receipt.liveUrl)}>Live system ↗</a>}
           {safeUrl(receipt.repoUrl) && <a data-slot="receipt-link" href={safeUrl(receipt.repoUrl)}>Source ↗</a>}
         </>}
+        {receipt.type === "course" && safeUrl(receipt.sourceUrl) && <a data-slot="receipt-link" href={safeUrl(receipt.sourceUrl)}>Course source ↗</a>}
       </small>
       <span data-slot="relevance-box">
         {/* Only the data value is dynamic; gauge geometry and ink belong to CSS. */}
@@ -122,6 +130,32 @@ export function ExperienceSection({ roles, overview = false }: { roles: Portfoli
   </section>;
 }
 
+export function EducationSection({ education, courses }: Pick<PortfolioData, "education" | "courses">) {
+  if (!education?.length) return null;
+  return <section aria-label="Education" data-slot="overview-section"><h2>Education</h2>
+    {education.map(item => {
+      const institutionCourses = (courses ?? []).filter(course => course.education?._id === item._id && course.title?.trim() && course.description?.trim());
+      return <article key={item._id} data-slot="overview-card">
+      <h3>{item.institution}</h3>
+      <p>{[item.credential, item.fieldOfStudy, educationStatusLabel(item.status), item.dateRange].filter(Boolean).join(" · ")}</p>
+      {item.summary && <p>{item.summary}</p>}
+      {institutionCourses.length > 0 && <ul data-slot="course-list" aria-label={`Courses at ${item.institution}`}>
+        {institutionCourses.map(course => <li key={course._id}>
+          <article data-slot="overview-course">
+            <h4>{[course.courseCode, course.title].filter(Boolean).join(" · ")}</h4>
+            {courseStatusLabel(course.completionStatus) && <small>{courseStatusLabel(course.completionStatus)}</small>}
+            <p>{course.description}</p>
+            <CourseTopics items={course.topics} />
+            {course.reflection && <blockquote data-slot="course-reflection" aria-label="Joe’s reflection">{course.reflection}</blockquote>}
+            {safeUrl(course.sourceUrl) && <p><a href={safeUrl(course.sourceUrl)}>Course source</a></p>}
+          </article>
+        </li>)}
+      </ul>}
+    </article>;
+    })}
+  </section>;
+}
+
 type Downloads = NonNullable<PortfolioData["about"]>["downloads"];
 export function DownloadsSection({ downloads }: { downloads: Downloads }) {
   return <section aria-label="Downloads" data-slot="overview-section"><h2>Downloads</h2>
@@ -147,6 +181,7 @@ export function Overview({ context }: { context: PortfolioData }) {
     <AboutSection about={context.about} />
     <ProjectsSection projects={context.projects} />
     <ExperienceSection roles={context.roles} overview />
+    <EducationSection education={context.education} courses={context.courses} />
     <DownloadsSection downloads={context.about?.downloads ?? []} />
     <ContactSection contact={context.about?.contact ?? null} />
   </section>;

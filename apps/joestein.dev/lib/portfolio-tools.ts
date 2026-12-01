@@ -11,16 +11,16 @@ export const receiptsInputSchema = z.object({
       "Copy an exact id from SANITY_PORTFOLIO_JSON.receiptCatalog. Only these entries are selectable. Never use a role ID, slug, title, or starter-topic ID.",
     ),
     relevanceScore: z.number().min(1).max(100).describe(
-      "An honest 1–100 score for how strongly this work substantiates the visitor’s specific prompt. Score projects and achievements together on the same relevance scale, without a type preference. Score the evidence, not merely a keyword match.",
+      "An honest 1–100 score for how strongly this work substantiates the visitor’s specific prompt. Score courses, projects, and achievements together on the same relevance scale, without a type preference. Score the evidence, not merely a keyword match.",
     ),
     matchReason: z.string().trim().optional().describe(
       "Optional concise explanation of this match. Omit when unavailable; the receipt remains valid without a separate reason.",
     ),
     tailoredNarrative: z.string().trim().min(1).describe(
-      "A complete, self-contained 2–3 sentence third-person engineering vignette combining the outcome and technical implementation from the achievement bullet and deepDive, or project problem and architectureNotes. Explain its relevance to the visitor. Say Joe/he/his; use only facts from that record. The full story must be readable immediately without opening a disclosure.",
+      "A complete, self-contained 2–3 sentence third-person narrative. For work, combine outcome and implementation from bullet/deepDive or problem/architectureNotes. For coursework, use the course description, topics, and Joe’s reflection when present; preserve the recorded credential and completion scope without inventing professional outcomes. Explain its relevance to the visitor. Say Joe/he/his; use only facts from that record. The full story must be readable immediately without opening a disclosure.",
     ),
   })).max(3).describe(
-    "The strongest zero to three genuinely relevant achievements and projects, ranked together with honest relevance scores. Never pad with unrelated work. Use an empty array when nothing matches.",
+    "The strongest zero to three genuinely relevant achievements, projects, or courses, ranked together with honest relevance scores. Never pad with unrelated work. Use an empty array when nothing matches.",
   ),
 });
 
@@ -36,7 +36,7 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
       },
     }),
     showReceipts: tool({
-      description: "Optional supporting evidence for experience, project, technology, and engineering answers. General factual answers need no receipt call. After a concise third-person prose summary, call once with at most three of the strongest genuinely relevant achievements/projects. Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the outcome and engineering implementation into a self-contained vignette. Use fewer than three when the evidence is limited; never pad with unrelated work. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
+      description: "Optional supporting evidence for experience, project, technology, education, and engineering answers. General factual answers need no receipt call. After a concise third-person prose summary, call once with at most three of the strongest genuinely relevant achievements/projects/courses. Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the relevant recorded facts and reflections into a self-contained narrative. Use fewer than three when the evidence is limited; never pad with unrelated work. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
       inputSchema: receiptsInputSchema,
       execute: async ({ receipts }) => {
         const hydrated = [];
@@ -58,6 +58,8 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
           };
           if (record.type === "project") {
             hydrated.push({ ...record.metadata, ...generated, type: "project" as const });
+          } else if (record.type === "course") {
+            hydrated.push({ ...record.metadata, ...generated, type: "course" as const });
           } else {
             hydrated.push({ ...record.metadata, ...generated, type: "achievement" as const });
           }
@@ -77,7 +79,7 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
       execute: async () => context.about?.downloads ?? [],
     }),
     showOverview: tool({
-      description: "Render Joe's full portfolio overview: about, projects, default experience achievements, downloads, and contact. Use only for explicit full-overview or full-site requests such as 'Show full overview'.",
+      description: "Render Joe's full portfolio overview: about, projects, default experience achievements, education, published coursework, downloads, and contact. Use only for explicit full-overview or full-site requests such as 'Show full overview'.",
       inputSchema: z.object({}),
       execute: async () => ({ ...context, roles: context.roles.map((role) => ({
         ...role, achievements: (role.achievements ?? []).filter((achievement) => achievement.includeInDefaultOverview),

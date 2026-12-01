@@ -26,7 +26,15 @@ export default defineConfig({
   ],
   schema: {
     types: schemaTypes,
-    templates: (templates) => templates.filter((template) => !["about", "siteSettings"].includes(template.schemaType)),
+    templates: (templates) => [
+      ...templates.filter((template) => !["about", "siteSettings"].includes(template.schemaType)),
+      { id: "course-for-education", title: "Course at this institution", schemaType: "course",
+        parameters: [{ name: "educationId", type: "string" }],
+        value: ({ educationId }: { educationId: string }) => ({
+          education: { _type: "reference", _ref: educationId.replace(/^drafts\./, "") }, completionStatus: "unspecified",
+        }),
+      },
+    ],
   },
   document: {
     actions: (actions, context) => ["about", "siteSettings"].includes(context.schemaType) || context.documentId === "page-colophon"

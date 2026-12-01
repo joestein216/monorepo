@@ -24,6 +24,13 @@ export const PORTFOLIO_CONTEXT_QUERY = defineQuery(`{
     achievements[]{_key, bullet, deepDive, tracks, includeInDefaultOverview,
       technologies[]->{_id, name, "slug": slug.current, category, iconKey}}
   },
+  "education": *[_type == "education"] | order(order asc, institution asc){
+    _id, institution, credential, fieldOfStudy, status, dateRange, summary, order
+  },
+  "courses": *[_type == "course"] | order(title asc){
+    _id, courseCode, title, description, completionStatus, topics, reflection, sourceUrl,
+    education->{_id, institution, credential, fieldOfStudy, status, dateRange}
+  },
   "technologies": *[_type == "technology"] | order(category asc, name asc){_id, name, "slug": slug.current, category, iconKey}
 }`);
 

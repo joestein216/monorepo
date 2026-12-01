@@ -150,3 +150,19 @@ pnpm --filter joestein.dev exec node scripts/generate-brand-assets.mjs
 ```
 
 The generator uses Next's existing Sharp dependency and writes `public/brand`, `public/icons`, intrinsic metadata, `app/favicon.ico`, and `app/manifest.webmanifest`. App-install metadata does not add service-worker or offline caching behavior.
+
+## Education and course supporting cards
+
+Education is now structured content alongside roles and projects. An `education` document describes Joe’s studies at an institution: credential when applicable, field, earned-degree/coursework/in-progress status, optional dates, summary, and editorial order. A `course` references that educational experience and holds its official title, transcript code, factual description, completion status, distinct academic topics, optional personal reflection, and optional public source URL.
+
+Studio’s Education list opens each institution’s education details and associated courses. Creating a course there preselects the institution reference; the general Course list remains available. Topic uniqueness is Studio validation. Draft courses can stay incomplete while transcript/catalog details are researched; title, description, educational reference, and completion status are required before Studio publication.
+
+The initial published records reproduce the documented Associate Degree in Computer Science at Suffolk County Community College and advanced Computer Science coursework at Stony Brook University. No dates or unrecorded degree names were inferred. One blank, unpublished course draft under each institution is ready for editing. No individual course history was fabricated or published, and About’s existing biographical story was preserved.
+
+The published context query supplies education summaries and courses. Education parent IDs are not selectable evidence. Complete courses with resolved published education enter the flat receipt catalog with a server-owned `course` type; unknown IDs, ambiguous IDs, incomplete course records, and unresolved parent references retain deterministic exclusion. Course IDs rank alongside projects and achievements under the existing three-card ceiling. Their academic topics do not become technology/professional-skill tags.
+
+Prompt Mode’s course cards use the same narrative-first hierarchy, followed by course topics, the title/code/institution/completion stamp, and optional catalog source. Overview groups published courses beneath their institution and includes descriptions, topics, personal reflections, and sources. Draft placeholders do not appear in either mode.
+
+The assistant is instructed to respond to the visitor’s expressed intent, articulate relevant strengths confidently, and make grounded connections across work, projects, education, and interests. It preserves recorded credential/completion scope and distinguishes factual background from interpretation without routine disclaimers or forced audience personas. Supporting cards remain optional; education does not restore the former dependency between receipts and summary completion.
+
+Verification covers server-owned course metadata, shared ranking/budget, invalid/course-parent identity handling, the actual GROQ projection, Overview grouping, and course-card semantics. TypeGen owns the generated schema/query types.

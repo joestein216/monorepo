@@ -6,6 +6,8 @@ The first-pass processing trail exposes inputs, provider output, validation, app
 
 See [Visible turn diagnostics](docs/visible-turn-diagnostics.md) for the event contract, browser-exposure boundaries, and tuning scenarios. No persistent logging, database setup, or content changes are included. The following Phase 1 notes describe earlier iterations.
 
+The assistant is instructed to use native tool calls. A narrow streaming safeguard recognizes the observed `<function=...` simulated-call marker (case-insensitively), preserves preceding prose, and discards the remaining answer text without parsing or executing it. Possible marker prefixes are buffered across streaming chunks to avoid flashing pseudo-code onscreen. Original provider output remains in diagnostics, with a `summary.filtered` decision explaining the discarded suffix. Older assistant history is cleaned at both transport boundaries; visitor text is preserved. This is a specific output-quality safeguard, not a general code/injection detector, and introduces no extra model call. Receipt validation and optional supporting tools remain unchanged.
+
 ## Historical Phase 1 foundation
 
 Phase 1.5 semantic HTML prototype with Prompt Mode and Overview Mode. The prompt-first shell exposes idle/active states and structural `data-slot` hooks without CSS. The temporary receipt wireframe stylesheet has been removed. Studio keeps its independent root layout. There are no frontend CSS imports, utility classes, inline styles, custom fonts, fixed dimensions, or explicit colors.

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { guardPortfolioStream, recoveryMessage } from "../lib/chat-stream.ts";
+import { textOnlyHistory } from "../lib/portfolio-history.ts";
 const text = { type: "text-delta", id: "text", delta: "Joe built a grounded system." };
 const call = name => [
   { type: "tool-input-available", toolName: name, toolCallId: name, input: {} },
@@ -58,4 +59,59 @@ test("valid tools survive and final classification describes delivered output", 
   assert.equal(delivered.status, "answered");
   assert.equal(delivered.summary, text.delta);
   assert.deepEqual(delivered.completedTools, ["showReceipts"]);
+});
+
+test("simulated calls never flash onscreen even when their marker is split across chunks", async () => {
+  const suffix = '<function=showReceipts{receipts:[]}></function><function=default_api:suggestFollowUps{suggestions:[]}></function>';
+  for (let split = 0; split <= suffix.length; split++) {
+    const events = [];
+    let delivered;
+    const output = await guarded([
+      { type: "text-start", id: "text" },
+      { ...text, delta: text.delta + suffix.slice(0, split) },
+      { ...text, delta: suffix.slice(split) },
+      { type: "text-end", id: "text" },
+      { type: "finish", finishReason: "stop" },
+    ], undefined, { record: (event, label, details) => events.push({ event, details }), onComplete: result => { delivered = result; } });
+    assert.equal(prose(output), text.delta);
+    assert.equal(delivered.summary, text.delta);
+    assert.equal(delivered.status, "answered");
+    assert.deepEqual(delivered.completedTools, []);
+    assert.equal(events.find(event => event.event === "summary.filtered").details.discardedText, suffix);
+    assert.equal(output.some(chunk => chunk.type.startsWith("tool-")), false);
+  }
+});
+
+test("filter preserves ordinary technical prose and flushes incomplete marker prefixes", async () => {
+  for (const sentence of ['Joe uses functions, TypeScript generics like Array<T>, and comparisons: x < y.', 'An example: <fun']) {
+    const chunks = [...sentence].map(delta => ({ ...text, delta }));
+    const output = await guarded([{ type: "text-start", id: "text" }, ...chunks,
+      { type: "text-end", id: "text" }, { type: "finish", finishReason: "stop" }]);
+    assert.equal(prose(output), sentence);
+  }
+});
+
+test("all-simulated prose gets the existing unavailable summary; genuine tool events still work", async () => {
+  const output = await guarded([
+    { type: "text-start", id: "text" }, { ...text, delta: '<FUNCTION=showReceipts{}></function>' },
+    { type: "text-end", id: "text" }, ...call("showReceipts"), { type: "finish", finishReason: "stop" },
+  ]);
+  assert.equal(prose(output), recoveryMessage);
+  assert.equal(output.filter(chunk => chunk.type.startsWith("tool-")).length, 2);
+});
+
+test("old malformed assistant history is cleaned while visitor text and diagnostics stay separate", () => {
+  const marker = '<function=showReceipts{}></function>';
+  const history = textOnlyHistory([
+    { id: "old", role: "assistant", parts: [
+      { type: "text", text: 'Joe builds systems.<fun' }, { type: "text", text: 'ction=showReceipts{}></function>' },
+      { type: "data-trace", data: { raw: marker } },
+    ] },
+    { id: "empty", role: "assistant", parts: [{ type: "text", text: marker }] },
+    { id: "visitor", role: "user", parts: [{ type: "text", text: `Why did it print ${marker}?` }] },
+  ]);
+  assert.deepEqual(history, [
+    { id: "old", role: "assistant", parts: [{ type: "text", text: 'Joe builds systems.' }] },
+    { id: "visitor", role: "user", parts: [{ type: "text", text: `Why did it print ${marker}?` }] },
+  ]);
 });

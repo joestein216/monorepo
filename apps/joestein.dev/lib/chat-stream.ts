@@ -1,5 +1,6 @@
 import type { UIMessageChunk } from "ai";
 import type { DiagnosticRecorder, TurnDiagnostic } from "./turn-diagnostics";
+import { createAssistantProseFilter } from "./assistant-prose";
 
 type PortfolioChunk = UIMessageChunk<unknown, { trace: TurnDiagnostic }>;
 
@@ -19,16 +20,28 @@ export function guardPortfolioStream(signal: AbortSignal, onFailure?: (diagnosti
   const completed = new Set<string>();
   const openText = new Set<string>();
   const text: string[] = [];
+  const proseFilter = createAssistantProseFilter();
+  let lastTextId: string | undefined;
   const receipts: unknown[] = [], suggestions: unknown[] = [];
   let fault: string | undefined, finished = false;
   const record = options.record ?? (() => {});
+  function emitText(controller: TransformStreamDefaultController<PortfolioChunk>, id: string, delta: string) {
+    if (!delta) return;
+    text.push(delta);
+    controller.enqueue({ type: "text-delta", id, delta });
+  }
   function report(reason: string, finishReason?: string) {
     onFailure?.({ reason, hasSummary: Boolean(text.join("").trim()), tools: [...calls.values()], completedTools: [...completed].map(id => calls.get(id) ?? "unknown"), finishReason });
   }
   function finish(controller: TransformStreamDefaultController<PortfolioChunk>, finishReason?: string) {
     if (finished) return;
     finished = true;
+    if (lastTextId) emitText(controller, lastTextId, proseFilter.flush());
     for (const id of openText) controller.enqueue({ type: "text-end", id });
+    if (proseFilter.discarded !== undefined) record("summary.filtered", "Discarded simulated tool-call text", {
+      classification: "simulated-tool-call-in-prose", rule: "native-tool-calls-only",
+      action: "preserve-preceding-prose-discard-suffix-without-execution", discardedText: proseFilter.discarded,
+    }, "notice");
     for (const [id] of buffers) record("tool.withheld", "Withheld unfinished supporting output", { toolCallId: id, toolName: calls.get(id), classification: "no-completed-output", rule: "only-completed-tools-reach-ui", action: "discard-tool-parts" }, "notice");
     buffers.clear();
     const hasText = Boolean(text.join("").trim());
@@ -71,8 +84,15 @@ export function guardPortfolioStream(signal: AbortSignal, onFailure?: (diagnosti
         buffers.set(id, [...(buffers.get(id) ?? []), chunk]); return;
       }
       if (chunk.type === "text-start") openText.add(chunk.id);
-      if (chunk.type === "text-delta") text.push(chunk.delta);
-      if (chunk.type === "text-end") openText.delete(chunk.id);
+      if (chunk.type === "text-delta") {
+        lastTextId = chunk.id;
+        emitText(controller, chunk.id, proseFilter.push(chunk.delta));
+        return;
+      }
+      if (chunk.type === "text-end") {
+        emitText(controller, chunk.id, proseFilter.flush());
+        openText.delete(chunk.id);
+      }
       if (chunk.type === "error" || chunk.type === "abort") {
         fault = chunk.type === "error" ? "provider-error" : "provider-abort";
         report(fault); record("stream.interrupted", "Generation was interrupted", { classification: fault, action: "preserve-useful-output" }, "notice"); return;

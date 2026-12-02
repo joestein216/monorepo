@@ -1,6 +1,10 @@
 # joestein.dev
 
-## Current iteration: visible turn diagnostics
+## Current iteration: configurable receipt exploration
+
+Site Settings → Prompt Experience → Maximum receipts per answer now controls the shared achievement/project/course ceiling. It starts at six, supports integer values from 1–12, and falls back to six when unset or invalid. Zero receipts is always valid; there is no minimum count or score threshold. Selection guidance encourages distinct, meaningful connections, including coursework and transferable experience, without padding or replacing the concise summary with a career dump. Scores describe model judgments, not exhaustive scoring of the catalog.
+
+The server reads the published setting on each request. One policy supplies the native tool schema, hydration limit, system/tool guidance, and diagnostics. A server-authored `data-receiptPolicy` message part carries that turn’s maximum to the renderer so current settings do not retroactively change earlier turns or require a page refresh. Text-only history excludes the policy part. Output-token allowance scales from 3,000 to 7,500 (4,500 at six), within the existing 50-second deadline and model-call limits; it is an allowance, not a token target or completion guarantee. Broader selection is intentionally instruction-driven and must be evaluated with actual usage.
 
 The first-pass processing trail exposes inputs, provider output, validation, application branching, and delivered results through native expandable disclosures. Copy turn diagnostics collects a complete in-memory snapshot. Prose summaries are sufficient; receipts and contextual suggestions are optional, with existing evidence validation retained. Missing prose permits one bounded completion call. Chat failures are explained in the summary rather than a separate retry banner.
 
@@ -161,7 +165,7 @@ Studio’s Education list opens each institution’s education details and assoc
 
 The initial published records reproduce the documented Associate Degree in Computer Science at Suffolk County Community College and advanced Computer Science coursework at Stony Brook University. No dates or unrecorded degree names were inferred. One blank, unpublished course draft under each institution is ready for editing. No individual course history was fabricated or published, and About’s existing biographical story was preserved.
 
-The published context query supplies education summaries and courses. Education parent IDs are not selectable evidence. Complete courses with resolved published education enter the flat receipt catalog with a server-owned `course` type; unknown IDs, ambiguous IDs, incomplete course records, and unresolved parent references retain deterministic exclusion. Course IDs rank alongside projects and achievements under the existing three-card ceiling. Their academic topics do not become technology/professional-skill tags.
+The published context query supplies education summaries and courses. Education parent IDs are not selectable evidence. Complete courses with resolved published education enter the flat receipt catalog with a server-owned `course` type; unknown IDs, ambiguous IDs, incomplete course records, and unresolved parent references retain deterministic exclusion. Course IDs rank alongside projects and achievements under the configured per-turn ceiling. Their academic topics do not become technology/professional-skill tags.
 
 Prompt Mode’s course cards use the same narrative-first hierarchy, followed by course topics, the title/code/institution/completion stamp, and optional catalog source. Overview groups published courses beneath their institution and includes descriptions, topics, personal reflections, and sources. Draft placeholders do not appear in either mode.
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getReceiptCatalog, getPortfolioPromptData } from "../lib/receipt-catalog.ts";
-import { createPortfolioTools, receiptsInputSchema } from "../lib/portfolio-tools.ts";
+import { createPortfolioTools, createReceiptsInputSchema, receiptsInputSchema } from "../lib/portfolio-tools.ts";
 
 const technology = {
   _id: "technology-1", name: "TypeScript", slug: "typescript",
@@ -86,19 +86,24 @@ test("receipt input requires bounded scores and narratives but allows missing or
   assert.equal(receiptsInputSchema.safeParse({ receipts: [{ ...selection("virtualization"), matchReason: " " }] }).success, true);
 });
 
-test("receipt schema caps selections at three; execution defensively returns the strongest three valid matches", async () => {
+test("receipt schema and execution honor the configured maximum", async () => {
   const context = fixture();
+  context.siteSettings = { promptExperience: { maxReceipts: 3 } };
   context.projects = Array.from({ length: 5 }, (_, index) => ({ ...project, _id: `project-${index}` }));
   const scores = [50, 90, 10, 100, 70];
   const input = { receipts: [
     ...context.projects.map((item, index) => ({ ...selection(item._id, "project"), relevanceScore: scores[index] })),
     selection("virtualization"),
   ] };
-  assert.equal(receiptsInputSchema.safeParse(input).success, false);
+  assert.equal(createReceiptsInputSchema(3).safeParse(input).success, false);
   const results = await createPortfolioTools(context).showReceipts.execute(input, options);
   assert.equal(results.length, 3);
   assert.deepEqual(results.map((item) => item.relevanceScore), [100, 90, 75]);
   assert.deepEqual(results.map((item) => item.id), ["project-3", "project-1", "virtualization"]);
+  context.siteSettings.promptExperience.maxReceipts = 6;
+  assert.equal(receiptsInputSchema.safeParse(input).success, true);
+  assert.equal((await createPortfolioTools(context).showReceipts.execute(input, options)).length, 6);
+  assert.deepEqual(await createPortfolioTools(context).showReceipts.execute({ receipts: [] }, options), []);
 });
 
 test("repeated IDs retain the highest-scoring narrative and reason", async () => {

@@ -1,5 +1,6 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { CogIcon } from "@sanity/icons/Cog";
+import { DEFAULT_MAX_RECEIPTS, MAX_RECEIPTS } from "../../lib/receipt-policy";
 
 const modeCopy = (name: "prompt" | "overview") => defineField({
   name, type: "object", description: "The mode ID and behavior belong to the application. Only visitor-facing wording is editable.",
@@ -20,6 +21,10 @@ export const siteSettings = defineType({
       defineField({ name: "colophonLabel", type: "string", description: "The link to the Making of page; its destination is application-owned.", validation: (rule) => rule.required().min(1).max(80) }),
     ] }),
     defineField({ name: "promptExperience", type: "object", fields: [
+      defineField({ name: "maxReceipts", type: "number", title: "Maximum receipts per answer", initialValue: DEFAULT_MAX_RECEIPTS,
+        description: `Upper limit, not a target: answers may contain zero receipts. Defaults to ${DEFAULT_MAX_RECEIPTS} when unset. Choose 1–${MAX_RECEIPTS}; higher limits allow broader evidence and a larger generation budget.`,
+        validation: rule => rule.integer().min(1).max(MAX_RECEIPTS),
+      }),
       defineField({ name: "invitation", type: "string", validation: (rule) => rule.required().min(1).max(160) }),
       defineField({ name: "placeholder", type: "text", rows: 2, validation: (rule) => rule.required().min(1).max(300) }),
       defineField({ name: "submitLabel", type: "string", validation: (rule) => rule.required().min(1).max(40) }),

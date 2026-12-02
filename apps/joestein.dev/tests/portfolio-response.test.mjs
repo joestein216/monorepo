@@ -19,9 +19,10 @@ test("identical summary parts render once, preserving distinct text and first-se
 });
 
 
-test("multiple receipt tool calls share a maximum of three ranked cards", () => {
+test("multiple receipt tool calls share the server's per-turn maximum", () => {
   const receipt = (id, relevanceScore) => ({ type: "project", id, relevanceScore, matchReason: "Direct evidence", tailoredNarrative: `Vignette ${id}.`, title: id, technologies: [] });
   const message = { id: "repeated-tools", role: "assistant", parts: [
+    { type: "data-receiptPolicy", data: { maximum: 3 } },
     { type: "tool-showReceipts", toolCallId: "one", state: "output-available", input: { receipts: [] }, output: [receipt("one", 50), receipt("two", 60), receipt("three", 70)] },
     { type: "text", text: "Joe has relevant work." },
     { type: "tool-showReceipts", toolCallId: "two", state: "output-available", input: { receipts: [] }, output: [receipt("one", 90), receipt("four", 80)] },
@@ -33,6 +34,11 @@ test("multiple receipt tool calls share a maximum of three ranked cards", () => 
   assert.ok(html.indexOf("Vignette four.") < html.indexOf("Vignette three."));
   assert.equal(html.includes("Vignette two."), false);
   assert.equal(html.includes("Show all"), false);
+  // The next turn can use a larger published maximum without reloading the page.
+  message.parts[0].data.maximum = 6;
+  const expanded = renderToStaticMarkup(React.createElement(PortfolioResponse, { message }));
+  assert.equal((expanded.match(/data-slot="receipt-card"/g) ?? []).length, 4);
+  assert.ok(expanded.includes("Vignette two."));
 });
 
 test("request progress stays visible during prose, tool hydration, and recovery gaps", () => {

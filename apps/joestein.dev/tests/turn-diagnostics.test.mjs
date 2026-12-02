@@ -43,6 +43,7 @@ test("real SDK data parts expose raw proposals, rejection rules, fallback and de
   ] }) }) });
   const stream = createUIMessageStream({ execute: async ({ writer }) => {
     writer.write({ type: "start" });
+    writer.write({ type: "data-receiptPolicy", data: { maximum: 6 } });
     const trace = createTurnDiagnostics(event => writer.write({ type: "data-trace", id: event.id, data: event }));
     const tools = createPortfolioTools(context, trace.record);
     const fallback = rateLimitFallbackModel([{ id: "primary", model: primary }, { id: "secondary", model: secondary }], trace.record);
@@ -56,6 +57,7 @@ test("real SDK data parts expose raw proposals, rejection rules, fallback and de
   const chunks = await Array.fromAsync(stream);
   const message = (await Array.fromAsync(readUIMessageStream({ stream: ReadableStream.from(chunks) }))).at(-1);
   const events = message.parts.filter(part => part.type === "data-trace").map(part => part.data);
+  assert.equal(message.parts.find(part => part.type === "data-receiptPolicy").data.maximum, 6);
   assert.equal(new Set(events.map(event => event.id)).size, events.length);
   assert.ok(events.some(event => event.event === "model.fallback" && event.details.nextModel === "secondary"));
   const provider = events.find(event => event.event === "model.returned");
@@ -76,5 +78,6 @@ test("real SDK data parts expose raw proposals, rejection rules, fallback and de
   assert.equal(secondary.doStreamCalls.length, 1);
   const history = textOnlyHistory([message, { id: "next", role: "user", parts: [{ type: "text", text: "How can I contact Joe?" }] }]);
   assert.ok(history.every(item => item.parts.every(part => part.type === "text")));
+  assert.equal(JSON.stringify(history).includes("receiptPolicy"), false);
   assert.equal(JSON.stringify(history).includes("original provider field"), false);
 });

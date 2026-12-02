@@ -4,8 +4,9 @@ import type { PortfolioData } from "./portfolio-topics";
 import { followUpsSchema } from "./portfolio-topics";
 import { getReceiptCatalog } from "./receipt-catalog";
 import type { DiagnosticRecorder, TurnDiagnostic } from "./turn-diagnostics";
+import { DEFAULT_MAX_RECEIPTS, getReceiptPolicy, receiptSelectionGuidance } from "./receipt-policy";
 
-export const receiptsInputSchema = z.object({
+export const createReceiptsInputSchema = (maximum: number) => z.object({
   receipts: z.array(z.object({
     id: z.string().min(1).describe(
       "Copy an exact id from SANITY_PORTFOLIO_JSON.receiptCatalog. Only these entries are selectable. Never use a role ID, slug, title, or starter-topic ID.",
@@ -19,12 +20,14 @@ export const receiptsInputSchema = z.object({
     tailoredNarrative: z.string().trim().min(1).describe(
       "A complete, self-contained 2–3 sentence third-person narrative. For work, combine outcome and implementation from bullet/deepDive or problem/architectureNotes. For coursework, synthesize relevant subjects from the description and topics rather than echoing the catalog or listing topics. Use Joe’s reflection for his personal experiences and perspective; generic course activities are not personal project claims. Preserve qualifications about topic coverage and the recorded credential and completion scope without inventing accomplishments or professional outcomes. Explain its relevance to the visitor. Say Joe/he/his; use only facts from that record. The full story must be readable immediately without opening a disclosure.",
     ),
-  })).max(3).describe(
-    "The strongest zero to three genuinely relevant achievements, projects, or courses, ranked together with honest relevance scores. Never pad with unrelated work. Use an empty array when nothing matches.",
+  })).max(maximum).describe(
+    receiptSelectionGuidance(maximum) + " Rank achievements, projects, and courses together with honest relevance scores. Use an empty array when nothing matches.",
   ),
 });
+export const receiptsInputSchema = createReceiptsInputSchema(DEFAULT_MAX_RECEIPTS);
 
 export function createPortfolioTools(context: PortfolioData, record: DiagnosticRecorder = () => {}) {
+  const { maximum } = getReceiptPolicy(context.siteSettings);
   const catalog = new Map(getReceiptCatalog(context, record).map((record) => [record.id, record]));
   return {
     suggestFollowUps: tool({
@@ -36,8 +39,8 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
       },
     }),
     showReceipts: tool({
-      description: "Optional supporting evidence for experience, project, technology, education, and engineering answers. General factual answers need no receipt call. After a concise third-person prose summary, call once with at most three of the strongest genuinely relevant achievements/projects/courses. Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the relevant recorded facts and reflections into a self-contained narrative. Use fewer than three when the evidence is limited; never pad with unrelated work. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
-      inputSchema: receiptsInputSchema,
+      description: "Optional supporting evidence for experience, project, technology, education, and engineering answers. General factual answers need no receipt call. After a concise third-person prose summary, call once. " + receiptSelectionGuidance(maximum) + " Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the relevant recorded facts and reflections into a self-contained narrative. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
+      inputSchema: createReceiptsInputSchema(maximum),
       execute: async ({ receipts }) => {
         const hydrated = [];
         const seen = new Set<string>();
@@ -47,7 +50,7 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
         const ranked = [...receipts].sort((a, b) => b.relevanceScore - a.relevanceScore);
         for (const receipt of ranked) {
           const record = catalog.get(receipt.id);
-          const reason = !record ? "unknown-or-ambiguous-id" : seen.has(record.id) ? "duplicate-lower-ranked" : hydrated.length >= 3 ? "three-receipt-limit" : undefined;
+          const reason = !record ? "unknown-or-ambiguous-id" : seen.has(record.id) ? "duplicate-lower-ranked" : hydrated.length >= maximum ? "configured-receipt-limit" : undefined;
           if (reason) { excluded.push({ id: receipt.id, reason }); continue; }
           if (!record) continue;
           seen.add(record.id);
@@ -65,7 +68,7 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
           }
         }
         record("receipts.checked", `Checked supporting work · ${hydrated.length} accepted, ${excluded.length} excluded`, {
-          input: receipts, classification: { accepted: hydrated.map(item => item.id), excluded },
+          input: receipts, maximum, classification: { accepted: hydrated.map(item => item.id), excluded },
           rule: "exact-catalog-id-server-hydration", action: "rank-deduplicate-and-hydrate", output: hydrated,
           notProposed: [...catalog.keys()].filter(id => !receipts.some(item => item.id === id)),
           note: "Not proposed is not a relevance judgment. Narrative accuracy is not established by ID validation.",
@@ -89,4 +92,4 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
 }
 
 export type PortfolioReceipt = InferUITools<ReturnType<typeof createPortfolioTools>>["showReceipts"]["output"][number];
-export type PortfolioMessage = UIMessage<unknown, { trace: TurnDiagnostic }, InferUITools<ReturnType<typeof createPortfolioTools>>>;
+export type PortfolioMessage = UIMessage<unknown, { trace: TurnDiagnostic; receiptPolicy: { maximum: number } }, InferUITools<ReturnType<typeof createPortfolioTools>>>;

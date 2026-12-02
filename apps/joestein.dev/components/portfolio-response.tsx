@@ -3,6 +3,7 @@
 import type { PortfolioMessage, PortfolioReceipt } from "@/lib/portfolio-tools";
 import { TurnTrace } from "./turn-trace";
 import { DownloadsSection, Overview, ReceiptCard } from "./portfolio-content";
+import { resolveReceiptMaximum } from "@/lib/receipt-policy";
 
 export function ResponseProgress() {
   return <p data-slot="receipts-status" role="status" aria-live="polite">Pulling receipts…</p>;
@@ -18,9 +19,13 @@ export function PortfolioResponse({ message, streaming = false }: { message: Por
     .join("\n\n");
   const receiptCalls = message.parts.filter((part) => part.type === "tool-showReceipts");
   const receiptsById = new Map<string, PortfolioReceipt>();
+  // The server supplies this turn's policy, independently of page-load settings
+  // and diagnostics. Existing turns keep their original rendering budget.
+  const policy = message.parts.find(part => part.type === "data-receiptPolicy");
+  const receiptMaximum = resolveReceiptMaximum(policy?.data.maximum);
 
   // Keep text above the cards regardless of the order of streamed tool parts.
-  // Enforce the shared three-receipt budget even across repeated tool calls.
+  // Enforce this turn's shared budget even across repeated tool calls.
   for (const part of receiptCalls) {
     if (part.state !== "output-available") continue;
     for (const receipt of part.output) {
@@ -32,7 +37,7 @@ export function PortfolioResponse({ message, streaming = false }: { message: Por
     }
   }
   const receipts = [...receiptsById.values()].sort((a, b) => b.relevanceScore - a.relevanceScore);
-  const visibleReceipts = receipts.slice(0, 3);
+  const visibleReceipts = receipts.slice(0, receiptMaximum);
 
   const events = message.parts.filter(part => part.type === "data-trace").map(part => part.data);
   return <>

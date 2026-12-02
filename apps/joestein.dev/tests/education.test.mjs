@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { parse, evaluate } = createRequire(require.resolve("sanity/package.json"))("groq-js");
 import { PORTFOLIO_CONTEXT_QUERY } from "../sanity/lib/queries.ts";
 import { getPortfolioPromptData, getReceiptCatalog } from "../lib/receipt-catalog.ts";
-import { createPortfolioTools, receiptsInputSchema } from "../lib/portfolio-tools.ts";
+import { createPortfolioTools, createReceiptsInputSchema, receiptsInputSchema } from "../lib/portfolio-tools.ts";
 import { EducationSection, ReceiptCard } from "../components/portfolio-content.tsx";
 
 const education = { _id: "education-example", institution: "Example College", credential: null, fieldOfStudy: "Computer Science", status: "coursework", dateRange: null, summary: "Computer Science coursework.", order: 0 };
@@ -36,14 +36,15 @@ test("course receipts hydrate institution, topics, completion and source from Sa
   assert.deepEqual(await createPortfolioTools(fixture()).showReceipts.execute({ receipts: [select(education._id)] }, options), []);
 });
 
-test("courses rank with projects and achievements under the same three-card budget", async () => {
+test("courses rank with projects and achievements under the same configured budget", async () => {
   const context = fixture();
+  context.siteSettings = { promptExperience: { maxReceipts: 3 } };
   context.projects = [{ _id: "project", title: "Project", techStack: [] }];
   context.roles = [{ _id: "role", title: "Engineer", company: "Employer", achievements: [{ _key: "achievement", bullet: "Built software.", technologies: [] }] }];
   const results = await createPortfolioTools(context).showReceipts.execute({ receipts: [select(course._id, 85), select("achievement", 95), select("project", 90)] }, options);
   assert.deepEqual(results.map(receipt => receipt.type), ["achievement", "project", "course"]);
   context.courses.push({ ...course, _id: "another-course" });
-  assert.equal(receiptsInputSchema.safeParse({ receipts: [select(course._id), select("achievement"), select("project"), select("another-course")] }).success, false);
+  assert.equal(createReceiptsInputSchema(3).safeParse({ receipts: [select(course._id), select("achievement"), select("project"), select("another-course")] }).success, false);
 });
 
 test("incomplete courses and unresolved parents cannot become receipts; cross-type collisions remain rejected", () => {

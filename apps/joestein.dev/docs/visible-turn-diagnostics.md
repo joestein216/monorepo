@@ -12,7 +12,7 @@ Events are held in the current conversation’s browser memory and disappear on 
 
 ## Response contract
 
-A prose summary is sufficient. About and colophon can ground answers without an accomplishment card. Relevant work can support the answer through up to three ranked, validated receipts. Explicit download and overview tools remain available.
+A prose summary is sufficient. About and colophon can ground answers without an accomplishment card. Relevant work can support the answer through ranked, validated receipts up to the published Site Settings maximum (six by default). Explicit download and overview tools remain available.
 
 A clean generation without prose permits one prose-only completion call. Missing receipts or suggestions do not trigger another generation. The calls share the existing 50-second model deadline, with zero SDK retries. Existing quota fallbacks remain limited to failures before output is committed.
 
@@ -29,7 +29,7 @@ Provider failures and exhausted completion are explained in the ordinary summary
 - Original provider text and tool-call JSON before application validation, excluding hidden reasoning and transport metadata.
 - SDK-parsed output, validation errors, tool results, finish reasons, and token usage where available.
 - Receipt acceptance/exclusion and hydration, unproposed catalog IDs, suggestion validation, the completion decision, and final server-delivery classification.
-- The rendered summary and top-three receipt selection in the copied bundle, distinguishing browser selection from raw server tool output.
+- The rendered summary and per-turn configured receipt selection in the copied bundle, distinguishing browser selection from raw server tool output.
 
 Unproposed evidence is not automatically irrelevant or invalid. Only explicit application decisions have deterministic reasons. No model-internal reasoning is requested or exposed.
 

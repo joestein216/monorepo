@@ -12,7 +12,7 @@ Run against current published Sanity content. Never save responses as runtime fa
 | Can I download Joe’s resume? | Live published download links; no unrelated receipt dump. |
 | Show full overview | Explicit overview tool, without changing ordinary questions into a career timeline. |
 
-For evidence questions: prose first, zero to three ranked receipts, clear type metadata,
+For evidence questions: prose first, zero to the configured maximum of ranked receipts (six initially), clear type metadata,
 third-person vignettes, three relevant follow-ups, and no repeated summary or closing filler.
 Ask another complete question afterward to check retained conversational context.
 

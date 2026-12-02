@@ -166,6 +166,16 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="error-banner"] button { border: 0; color: var(--color-accent-ink); background: var(--color-danger); border-radius: var(--radius-starter); padding: var(--space-chip) var(--space-lg); min-block-size: var(--touch-target-small); font-family: var(--font-mono), monospace; font-size: var(--font-size-small); }
 [data-slot="receipt-list"] { list-style: none; margin: 0; padding: 0; columns: var(--width-receipt-column); column-gap: var(--space-grid); }
 [data-slot="receipt-list"] > li { break-inside: avoid; margin-block-end: var(--space-grid); }
+/* Native masonry enhances the column fallback without scripts or DOM reordering. */
+@supports (display: grid-lanes) {
+  [data-slot="receipt-list"] {
+    display: grid-lanes;
+    columns: auto;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--width-receipt-column)), 1fr));
+    gap: var(--space-grid);
+  }
+  [data-slot="receipt-list"] > li { margin-block-end: 0; }
+}
 [data-slot="receipt-card"] { break-inside: avoid; background: var(--color-card-surface); border: var(--stroke) solid var(--color-border); border-inline-start: var(--stroke-quote) solid var(--color-ink); border-radius: var(--radius-card); padding: var(--space-card); display: grid; gap: var(--space-lg); overflow-wrap: anywhere; }
 [data-slot="receipt-narrative"] { margin: 0; font-size: var(--font-size-narrative); line-height: var(--line-prose); }
 [data-slot="tech-list"] { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; font-family: var(--font-mono), monospace; font-size: var(--font-size-mono); color: var(--color-ink-tech); }

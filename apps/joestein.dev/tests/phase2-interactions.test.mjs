@@ -126,12 +126,8 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(document.activeElement, readerTarget, "completion never steals focus back from the reader");
     assert.equal(focusCalls.filter(call => call.slot === "user-query").length, 1);
     const card = document.querySelector('[data-slot="receipt-card"]');
-    assert.equal(card.textContent.includes(narrative), false);
-    await act(() => button("more...").click());
     assert.ok(card.textContent.includes(narrative));
-    assert.equal(button("less").getAttribute("aria-expanded"), "true");
-    await act(() => button("less").click());
-    assert.equal(card.textContent.includes(narrative), false);
+    assert.equal(card.querySelector('[data-slot="receipt-more"]'), null);
 
     const info = document.querySelector('[data-slot="info-trigger"]');
     await act(() => info.dispatchEvent(new dom.window.MouseEvent("pointerenter", { bubbles: true })));

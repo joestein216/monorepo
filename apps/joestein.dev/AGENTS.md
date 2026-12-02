@@ -148,7 +148,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Mobile Auto-Zoom Prevention:** Keep `<textarea>` font size at `>= 1rem` (`16px`) on mobile viewports (`< 1024px`).
 
 ### 4. Titleless Quote Receipts & CSS Masonry
-- **Story First, No Synthetic Titles:** Never render a `"Receipt:"` heading on receipt cards. Present the `tailoredNarrative` directly as an editorial quote excerpt, expanding vertically in place via a click-triggered `more...` button when truncated.
+- **Story First, No Synthetic Titles:** Never render a `"Receipt:"` heading on receipt cards. Present the complete `tailoredNarrative` directly as an editorial quote, without truncation or more/less controls. Narrative length is guided by generation instructions.
 - **Distinct Monospace Hierarchy & `1:1` Gauge:** Style `ul[data-slot="tech-list"]` as a quiet piped footnote (`--color-ink-tech`) distinct from the bottom role/company stamp (`--color-ink-stamp`), with a compact `1:1` monochrome radial score gauge + click-only `(i)` disclosure in the lower right.
 
 ### 5. Phase 2.5 Independent Prompt & Example Widgets

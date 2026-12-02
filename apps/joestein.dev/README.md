@@ -2,6 +2,8 @@
 
 ## Current iteration: configurable receipt exploration
 
+Receipt cards show the complete generated narrative immediately, including longer responses. The former character-based excerpt and more/less control have been removed; narrative brevity remains part of the generation guidance. Relevance disclosures remain click/tap/keyboard accessible.
+
 Site Settings → Prompt Experience → Maximum receipts per answer now controls the shared achievement/project/course ceiling. It starts at six, supports integer values from 1–12, and falls back to six when unset or invalid. Zero receipts is always valid; there is no minimum count or score threshold. Selection guidance encourages distinct, meaningful connections, including coursework and transferable experience, without padding or replacing the concise summary with a career dump. Scores describe model judgments, not exhaustive scoring of the catalog.
 
 The server reads the published setting on each request. One policy supplies the native tool schema, hydration limit, system/tool guidance, and diagnostics. A server-authored `data-receiptPolicy` message part carries that turn’s maximum to the renderer so current settings do not retroactively change earlier turns or require a page refresh. Text-only history excludes the policy part. Output-token allowance scales from 3,000 to 7,500 (4,500 at six), within the existing 50-second deadline and model-call limits; it is an allowance, not a token target or completion guarantee. Broader selection is intentionally instruction-driven and must be evaluated with actual usage.

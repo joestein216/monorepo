@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Popover } from "@base-ui-components/react/popover";
 import { PortableText } from "@portabletext/react";
 import { educationStatusLabel, courseStatusLabel } from "@/lib/education";
@@ -27,12 +27,6 @@ function CourseTopics({ items }: { items?: string[] | null }) {
 }
 
 export function ReceiptCard({ receipt }: { receipt: PortfolioReceipt }) {
-  const [expanded, setExpanded] = useState(false);
-  const narrativeId = useId();
-  const long = receipt.tailoredNarrative.length > 320;
-  const excerpt = receipt.tailoredNarrative.slice(0, 320);
-  const cut = excerpt.lastIndexOf(" ");
-  const narrative = long && !expanded ? `${excerpt.slice(0, cut > 0 ? cut : 320).trimEnd()}…` : receipt.tailoredNarrative;
   const metadata = receipt.type === "achievement"
     ? [receipt.roleTitle, receipt.company, receipt.dateRange].filter(Boolean).join(" · ")
     : receipt.type === "course"
@@ -40,10 +34,7 @@ export function ReceiptCard({ receipt }: { receipt: PortfolioReceipt }) {
       : [receipt.title, receipt.subtitle].filter(Boolean).join(" · ");
 
   return <article data-slot="receipt-card" data-receipt-type={receipt.type} aria-label={receipt.type === "achievement" ? "Achievement receipt" : receipt.type === "course" ? "Course receipt" : "Project receipt"}>
-    <p id={narrativeId} data-slot="receipt-narrative">{narrative}
-      {long && <> <button type="button" data-slot="receipt-more" aria-expanded={expanded} aria-controls={narrativeId}
-        onClick={() => setExpanded((value) => !value)}>{expanded ? "less" : "more..."}</button></>}
-    </p>
+    <p data-slot="receipt-narrative">{receipt.tailoredNarrative}</p>
     {receipt.type === "course" ? <CourseTopics items={receipt.topics} /> : <Technologies items={receipt.technologies} />}
     <footer data-slot="receipt-footer">
       <small data-slot="receipt-stamp">{metadata}

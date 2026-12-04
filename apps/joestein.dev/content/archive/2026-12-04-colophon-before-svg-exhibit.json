@@ -1,0 +1,564 @@
+{
+  "_id": "page-colophon",
+  "_rev": "3UQBqJ5ClnBXgOQawDF2de",
+  "sections": [
+    {
+      "_key": "v1-0003y",
+      "_type": "pageSection",
+      "anchorId": "frontend-architecture-human-computer-interaction",
+      "body": [
+        {
+          "_key": "v1-00040",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0003z",
+              "_type": "span",
+              "marks": [],
+              "text": "Semantic-first development"
+            }
+          ],
+          "markDefs": [],
+          "style": "h3"
+        },
+        {
+          "_key": "v1-00042",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00041",
+              "_type": "span",
+              "marks": [],
+              "text": "The initial application was deliberately built using unstyled semantic HTML."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00044",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00043",
+              "_type": "span",
+              "marks": [],
+              "text": "Content structure, navigation, conversation behaviour, evidence selection, and interaction could be experienced and evaluated in the browser before introducing visual design."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00046",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00045",
+              "_type": "span",
+              "marks": [],
+              "text": "This established a functioning application whose information architecture and behaviour informed the subsequent presentation layer."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00048",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00047",
+              "_type": "span",
+              "marks": [],
+              "text": "Semantic interface contracts"
+            }
+          ],
+          "markDefs": [],
+          "style": "h3"
+        },
+        {
+          "_key": "v1-0004a",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00049",
+              "_type": "span",
+              "marks": [],
+              "text": "Semantic HTML describes the structure of the information. Application state describes what is happening. Presentation determines how those facts are expressed visually."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004c",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004b",
+              "_type": "span",
+              "marks": [],
+              "text": "Structural hooks, meaningful state attributes, and semantic design tokens establish explicit contracts between these layers."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004e",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004d",
+              "_type": "span",
+              "marks": [],
+              "text": "These are semantic interface contracts: an application exposes meaningful structure and behaviour through a consistent interface that its consumers can interpret according to their respective responsibilities."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004f",
+          "_type": "mermaidDiagram",
+          "caption": "The semantic interface provides a common foundation for multiple consumers.",
+          "code": "flowchart TD\n    A[\"Application behaviour<br/>Domain logic and state\"] --> B[\"Semantic interface contracts<br/>HTML · structural hooks · state attributes\"]\n    B --> C[\"Presentation<br/>Layout and branding\"]\n    B --> D[\"Accessibility<br/>Assistive technology\"]\n    B --> E[\"Agent interaction<br/>Browser-based agents\"]"
+        },
+        {
+          "_key": "v1-0004h",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004g",
+              "_type": "span",
+              "marks": [],
+              "text": "Consider the conversation state exposed by the application:"
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004i",
+          "_type": "codeBlock",
+          "code": "<main\n  data-slot=\"portfolio-shell\"\n  data-conversation-state={conversationState}\n>\n  {/* Application content */}\n</main>",
+          "language": "tsx"
+        },
+        {
+          "_key": "v1-0004k",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004j",
+              "_type": "span",
+              "marks": [],
+              "text": "The application exposes a meaningful fact: whether a conversation has started. The presentation layer interprets that state through the corresponding structural contract."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004l",
+          "_type": "mermaidDiagram",
+          "caption": "The composer remains mounted as the presentation adapts from idle to active.",
+          "code": "flowchart LR\n    subgraph I[\"Idle\"]\n        direction TB\n        IH[\"Invitation\"]\n        IC[\"Prompt composer\"]\n        IE[\"Example prompts\"]\n        IH --- IC\n        IC --- IE\n    end\n    I -->|\"Question submitted\"| A\n    subgraph A[\"Active\"]\n        direction TB\n        AQ[\"Visitor question\"]\n        AS[\"Streamed summary\"]\n        AR[\"Supporting receipts\"]\n        AC[\"Prompt composer\"]\n        AQ --- AS\n        AS --- AR\n        AR --- AC\n    end"
+        },
+        {
+          "_key": "v1-0004n",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004m",
+              "_type": "span",
+              "marks": [],
+              "text": "This is abstraction, encapsulation, and separation of concerns applied to frontend architecture."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004p",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004o",
+              "_type": "span",
+              "marks": [],
+              "text": "A functional mock as a collaborative design specification"
+            }
+          ],
+          "markDefs": [],
+          "style": "h3"
+        },
+        {
+          "_key": "v1-0004r",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004q",
+              "_type": "span",
+              "marks": [],
+              "text": "Following extensive discussion of the visual language, interaction requirements, and intended experience, we produced a lightweight, interactive HTML/CSS mock."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004t",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004s",
+              "_type": "span",
+              "marks": [],
+              "text": "The mock made the agreed concepts tangible in a browser, providing an artifact through which layout, behaviour, and design-system scope could be reviewed and approved."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004v",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004u",
+              "_type": "span",
+              "marks": [],
+              "text": "It served as an actionable specification for the production presentation layer."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0004w",
+          "_type": "mermaidDiagram",
+          "caption": "Functional implementation and visual specification converge through established contracts.",
+          "code": "flowchart TD\n    D[\"Discussion and agreed requirements\"] --> F[\"Semantic-first application\"]\n    D --> M[\"Interactive design mock\"]\n    F --> C[\"Established structure and behaviour\"]\n    M --> V[\"Reviewed visual and interaction specification\"]\n    C --> I[\"Presentation implementation\"]\n    V --> I\n    I --> P[\"Integrated experience\"]"
+        },
+        {
+          "_key": "v1-0004y",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004x",
+              "_type": "span",
+              "marks": [],
+              "text": "The first mock became the basis of the experience visible today, demonstrating the complementary value of detailed planning and rapid, lightweight prototyping."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00050",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0004z",
+              "_type": "span",
+              "marks": [],
+              "text": "Let the receipts fall where they may"
+            }
+          ],
+          "markDefs": [],
+          "style": "h3"
+        },
+        {
+          "_key": "v1-00052",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00051",
+              "_type": "span",
+              "marks": [],
+              "text": "Receipts are independently readable narratives of varying lengths."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00054",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00053",
+              "_type": "span",
+              "marks": [],
+              "text": "Relevance informs their arrangement, while the layout prioritizes scanning and discovery."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00056",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00055",
+              "_type": "span",
+              "marks": [],
+              "text": "Each receipt occupies the space its content requires."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00058",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00057",
+              "_type": "span",
+              "marks": [],
+              "text": "Accessibility and inclusive interaction"
+            }
+          ],
+          "markDefs": [],
+          "style": "h3"
+        },
+        {
+          "_key": "v1-0005a",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00059",
+              "_type": "span",
+              "marks": [],
+              "text": "Semantic landmarks, native controls, Base UI primitives, keyboard navigation, focus management, contrast, and reduced-motion considerations contribute to the interaction architecture."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005c",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005b",
+              "_type": "span",
+              "marks": [],
+              "text": "WCAG provides established criteria for informing these decisions."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005e",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005d",
+              "_type": "span",
+              "marks": [],
+              "text": "The same semantic foundation supports browser-based agents through the accessibility tree and provides a sound basis for future white-labelling."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005g",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005f",
+              "_type": "span",
+              "marks": [],
+              "text": "Responsive design and progressive enhancement"
+            }
+          ],
+          "markDefs": [],
+          "style": "h3"
+        },
+        {
+          "_key": "v1-0005i",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005h",
+              "_type": "span",
+              "marks": [],
+              "text": "A persistent conversational composer introduces considerations beyond conventional width-based responsiveness."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005k",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005j",
+              "_type": "span",
+              "marks": [],
+              "text": "Viewport height, available reading space, touch-target dimensions, and the presence of supplementary controls all influence the experience."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005m",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005l",
+              "_type": "span",
+              "marks": [],
+              "text": "Container queries allow the composer and its companion widgets to adapt independently. Height-sensitive layout rules preserve reading space, with supplementary controls available opportunistically where space permits."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005n",
+          "_type": "mermaidDiagram",
+          "caption": "The available space determines how supplementary interaction capabilities are presented.",
+          "code": "flowchart TD\n    A[\"Available viewport space\"] --> W[\"Ample width and height\"]\n    A --> N[\"Narrow viewport\"]\n    A --> H[\"Limited viewport height\"]\n    W --> W1[\"Composer and native prompt picker\"]\n    W --> W2[\"Companion prompts\"]\n    N --> N1[\"Composer and native prompt picker\"]\n    H --> H1[\"Essential controls\"]\n    H --> H2[\"Preserved reading space\"]"
+        },
+        {
+          "_key": "v1-0005p",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005o",
+              "_type": "span",
+              "marks": [],
+              "text": "Adaptive conversational interaction"
+            }
+          ],
+          "markDefs": [],
+          "style": "h3"
+        },
+        {
+          "_key": "v1-0005r",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005q",
+              "_type": "span",
+              "marks": [],
+              "text": "Conversation state and request activity are represented independently, allowing the composer, progress feedback, and supporting information to respond appropriately."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005t",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005s",
+              "_type": "span",
+              "marks": [],
+              "text": "As streamed content arrives, the application gently follows its growth until the current question reaches the top of the usable viewport. Reader interaction immediately relinquishes programmatic control of the reading position."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005v",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005u",
+              "_type": "span",
+              "marks": [],
+              "text": "Architectural purity made a small concession to the reading experience."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-0005x",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005w",
+              "_type": "span",
+              "marks": [],
+              "text": "Visual language and design system"
+            }
+          ],
+          "markDefs": [],
+          "style": "h3"
+        },
+        {
+          "_key": "v1-0005z",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-0005y",
+              "_type": "span",
+              "marks": [],
+              "text": "The presentation draws upon editorial and print conventions: comfortable line lengths, typography, archival paper tones, and subtle technical metadata."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00063",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00060",
+              "_type": "span",
+              "marks": [],
+              "text": "Semantic CSS design tokens, structural "
+            },
+            {
+              "_key": "v1-00061",
+              "_type": "span",
+              "marks": [
+                "code"
+              ],
+              "text": "data-slot"
+            },
+            {
+              "_key": "v1-00062",
+              "_type": "span",
+              "marks": [],
+              "text": " selectors, and headless interaction primitives provide the presentation foundation."
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        },
+        {
+          "_key": "v1-00065",
+          "_type": "block",
+          "children": [
+            {
+              "_key": "v1-00064",
+              "_type": "span",
+              "marks": [
+                "em"
+              ],
+              "text": "With the information, model, and interface operating together, how do we manage and understand the behaviour of the complete system?"
+            }
+          ],
+          "markDefs": [],
+          "style": "normal"
+        }
+      ],
+      "heading": "04 — Frontend architecture & human-computer interaction"
+    }
+  ]
+}

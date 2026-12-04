@@ -47,12 +47,13 @@ export function markdownToPortableText(markdown) {
         case "blockquote": return convert(token.tokens, { ...extra, style: "blockquote" });
         case "list": return token.items.flatMap((item) => convert(item.tokens, { listItem: token.ordered ? "number" : "bullet", level: (extra.level ?? 0) + 1 }));
         case "code": {
-          if (token.lang !== "mermaid") return [{ _key: key(token.text), _type: "codeBlock", language: token.lang ?? "text", code: token.text }];
+          if (!["mermaid", "svg"].includes(token.lang)) return [{ _key: key(token.text), _type: "codeBlock", language: token.lang ?? "text", code: token.text }];
           // Preserve an immediately following italic caption as diagram data,
           // rather than replacing every diagram's label with the same template.
           const next = tokens.slice(index + 1).find(item => item.type !== "space");
           const hasCaption = next?.type === "paragraph" && next.tokens?.every(item => item.type === "em");
           if (hasCaption) consumed.add(next);
+          if (token.lang === "svg") return [{ _key: key(token.text), _type: "svgExhibit", title: heading, caption: hasCaption ? inlineText(next.tokens) : heading, svg: token.text }];
           return [{ _key: key(token.text), _type: "mermaidDiagram", caption: hasCaption ? inlineText(next.tokens) : heading, code: token.text }];
         }
         case "table":

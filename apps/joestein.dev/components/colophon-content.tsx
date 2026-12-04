@@ -4,6 +4,7 @@ import type { COLOPHON_PAGE_QUERY_RESULT, Table } from "@/sanity.types";
 import { MermaidDiagram } from "./mermaid-diagram";
 import { SectionLink } from "./section-link";
 import { ArticleActions } from "./article-actions";
+import { SvgExhibit } from "./svg-exhibit";
 
 export type ColophonPage = NonNullable<COLOPHON_PAGE_QUERY_RESULT>;
 
@@ -47,6 +48,7 @@ const components = {
     },
   },
   types: {
+    svgExhibit: ({ value }) => <SvgExhibit value={value} />,
     table: ({ value }) => <ArticleTable value={value} />,
     mermaidDiagram: ({ value }) => <MermaidDiagram code={value.code ?? ""} caption={value.caption} />,
     codeBlock: ({ value }) => <figure data-slot="code-figure">

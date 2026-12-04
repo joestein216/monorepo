@@ -34,6 +34,12 @@
   --width-example-picker: 18ch;
   --font-size-composer-meta: var(--font-size-small);
   --size-section-link-icon: 1.125em;
+  --font-size-exhibit-label: 0.625rem;
+  --letter-exhibit-label: 0.04em;
+  --opacity-exhibit-frame: 0.18;
+  --opacity-exhibit-panel: 0.22;
+  --opacity-exhibit-line-soft: 0.12;
+  --opacity-exhibit-line-strong: 0.26;
   --font-size-prompt-invitation: clamp(1.75rem, 7cqi, 3.35rem);
   --measure-prose: 66ch;
   --measure-query: 44ch;
@@ -338,6 +344,19 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="code-caption"], [data-slot="diagram-caption"], [data-slot="diagram-status"] { font-family: var(--font-mono), monospace; font-size: var(--font-size-small); color: var(--color-ink-tech); }
 [data-slot="diagram-source"] { margin-block-start: var(--space-lg); font-size: var(--font-size-small); }
 [data-slot="diagram-source"] summary { cursor: pointer; }
+[data-slot="svg-exhibit"] { inline-size: fit-content; max-inline-size: 100%; margin: var(--space-2xl) auto; padding: var(--space-xl); border: var(--stroke) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-card-surface); color: var(--color-ink); }
+[data-slot="svg-exhibit-render"] { display: block; }
+[data-slot="svg-exhibit-render"] > svg { display: block; inline-size: auto; max-inline-size: 100%; block-size: auto; fill: var(--color-card-inset); stroke: var(--color-border-strong); stroke-width: var(--stroke); }
+[data-slot="svg-exhibit-render"] [data-slot="exhibit-frame"] { fill: none; stroke-opacity: var(--opacity-exhibit-frame); }
+[data-slot="svg-exhibit-render"] [data-slot="exhibit-panel"] { fill: var(--color-card-inset); stroke-opacity: var(--opacity-exhibit-panel); }
+[data-slot="svg-exhibit-render"] :is(text, tspan) { fill: var(--color-ink-tech); stroke: none; font-family: var(--font-mono), monospace; font-size: var(--font-size-exhibit-label); font-weight: var(--weight-medium); letter-spacing: var(--letter-exhibit-label); }
+[data-slot="svg-exhibit-render"] [data-slot="exhibit-line-soft"] { fill: currentColor; stroke: none; opacity: var(--opacity-exhibit-line-soft); }
+[data-slot="svg-exhibit-render"] [data-slot="exhibit-line-strong"] { fill: currentColor; stroke: none; opacity: var(--opacity-exhibit-line-strong); }
+/* Captions and source should wrap to the drawing, not establish its width. */
+[data-slot="svg-exhibit-caption"], [data-slot="svg-exhibit-source"] { contain: inline-size; font-family: var(--font-mono), monospace; font-size: var(--font-size-small); color: var(--color-ink-tech); margin-block-start: var(--space-lg); overflow-wrap: anywhere; }
+[data-slot="svg-exhibit-source"] summary { cursor: pointer; }
+[data-slot="svg-exhibit"][data-render-state="failed"] { inline-size: auto; }
+[data-slot="svg-exhibit-status"] { font-size: var(--font-size-small); }
 [data-slot="diagram-render"] { display: block; }
 [data-slot="diagram-render"] svg { display: block; inline-size: auto; max-inline-size: 100%; block-size: auto; margin-inline: auto; color: var(--color-ink); font-family: var(--font-sans), sans-serif; }
 [data-slot="diagram-render"] text { font-family: var(--font-sans), sans-serif; font-size: var(--font-size-small); fill: var(--color-ink); }

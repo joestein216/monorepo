@@ -156,3 +156,25 @@ test("real SDK preserves a partial exploration set through tool execution, UI va
   const items = getPromptSuggestions([{ id: "legacy", question: "How does Joe modernize legacy systems?" }], [{ id: "turn", role: "user", parts: [] }, message], { legacy: "turn" });
   assert.deepEqual(items.map(item => item.prompt), questions);
 });
+
+test("model receipt assessments are observational and enrichment can still find validated evidence", async () => {
+  const events = [];
+  const tools = createPortfolioTools(context, (...event) => events.push(event));
+  const model = new MockLanguageModelV4({ doStream: [
+    response([...summaryChunks, { type: "tool-call", toolCallId: "assessment", toolName: "showReceipts", input: JSON.stringify({ receipts: [], selectionDecision: "not-needed", selectionNote: "The summary answers the question directly." }) }], "tool-calls"),
+    response([receiptChunk], "tool-calls"),
+  ] });
+  const fallback = portfolioFallbackModel([{ id: "test", model }]);
+  const stream = streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "How does Joe modernize legacy systems?" }], tools, maxRetries: 0 },
+    { restartModel: fallback.restart, onError: () => "Unavailable", record: (...event) => events.push(event) });
+  const chunks = await Array.fromAsync(stream.pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(model.doStreamCalls.length, 2);
+  assert.equal(events.find(event => event[0] === "receipts.checked")[2].modelSelection.decision, "not-needed");
+  const evaluation = events.find(event => event[0] === "enrichment.evaluated")[2];
+  assert.equal(evaluation.initialDecision, "not-needed");
+  assert.equal(evaluation.acceptedReceipts, 1);
+  assert.equal(evaluation.outcome, "added-receipts");
+  assert.equal(chunks.find(chunk => chunk.type === "tool-output-available" && chunk.toolCallId === "receipt-recovery").output[0].company, "Booker");
+  const parsed = tools.showReceipts.inputSchema.parse({ receipts: JSON.parse(receiptChunk.input).receipts, selectionDecision: "invalid diagnostic value", selectionNote: 123 });
+  assert.equal((await tools.showReceipts.execute(parsed, { toolCallId: "test", messages: [] })).length, 1, "optional diagnostic fields cannot reject valid receipts");
+});

@@ -7,6 +7,8 @@ import type { DiagnosticRecorder, TurnDiagnostic } from "./turn-diagnostics";
 import { DEFAULT_MAX_RECEIPTS, getReceiptPolicy, receiptSelectionGuidance } from "./receipt-policy";
 
 export const createReceiptsInputSchema = (maximum: number) => z.object({
+  selectionDecision: z.enum(["selected", "not-needed", "no-match"]).optional().catch(undefined).describe("Report selected when proposing receipts, not-needed when the answer needs no supporting work, or no-match when no relevant catalog evidence was found. This is an observational assessment, not a guarantee or instruction to skip enrichment."),
+  selectionNote: z.string().optional().catch(undefined).describe("Optional brief explanation of that selection decision; no hidden reasoning or step-by-step deliberation."),
   receipts: z.array(z.object({
     id: z.string().min(1).describe(
       "Copy an exact id from SANITY_PORTFOLIO_JSON.receiptCatalog. Only these entries are selectable. Never use a role ID, slug, title, or starter-topic ID.",
@@ -53,7 +55,7 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
     showReceipts: tool({
       description: "Optional supporting evidence for experience, project, technology, education, and engineering answers. General factual answers need no receipt call. After a concise third-person prose summary, call at most once per generation. If asked to enrich an already completed summary, use that summary as context without rewriting it. " + receiptSelectionGuidance(maximum) + " Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the relevant recorded facts and reflections into a self-contained narrative. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
       inputSchema: createReceiptsInputSchema(maximum),
-      execute: async ({ receipts }) => {
+      execute: async ({ receipts, selectionDecision, selectionNote }) => {
         const hydrated = [];
         const seen = new Set<string>();
         const excluded: Array<{ id: string; reason: string }> = [];
@@ -80,7 +82,7 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
           }
         }
         record("receipts.checked", `Checked supporting work · ${hydrated.length} accepted, ${excluded.length} excluded`, {
-          input: receipts, maximum, classification: { accepted: hydrated.map(item => item.id), excluded },
+          input: receipts, maximum, modelSelection: { decision: selectionDecision ?? "unreported", note: selectionNote }, classification: { accepted: hydrated.map(item => item.id), excluded },
           rule: "exact-catalog-id-server-hydration", action: "rank-deduplicate-and-hydrate", output: hydrated,
           notProposed: [...catalog.keys()].filter(id => !receipts.some(item => item.id === id)),
           note: "Not proposed is not a relevance judgment. Narrative accuracy is not established by ID validation.",

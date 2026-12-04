@@ -2,6 +2,7 @@ import { InvalidToolInputError, asSchema, createUIMessageStream, isStepCount, st
 import type { createPortfolioTools, PortfolioMessage } from "./portfolio-tools";
 import { assistantProse } from "./assistant-prose";
 import { diagnosticError, type DiagnosticRecorder } from "./turn-diagnostics";
+import { classifyModelFailure } from "./model-fallback";
 
 type Tools = ReturnType<typeof createPortfolioTools>;
 type Options = Omit<Parameters<typeof streamText<Tools>>[0], "prompt" | "messages" | "stopWhen" | "prepareStep"> & { messages: ModelMessage[] };
@@ -9,7 +10,7 @@ type Purpose = "answer" | "answer-retry" | "receipt-enrichment";
 
 export function streamPortfolioTurn(options: Options, { onError, getModelId, restartModel, record = () => {}, sendStart = true }: {
   onError: (error: unknown) => string; getModelId?: () => string | undefined;
-  restartModel?: () => boolean; record?: DiagnosticRecorder; sendStart?: boolean;
+  restartModel?: (mode?: "same-model" | "next-model") => boolean; record?: DiagnosticRecorder; sendStart?: boolean;
 }) {
   return createUIMessageStream<PortfolioMessage>({ onError, execute: async ({ writer }) => {
     let attempt = 1;
@@ -33,6 +34,8 @@ export function streamPortfolioTurn(options: Options, { onError, getModelId, res
         const openText = new Set<string>();
         let rawProse = "", summaryComplete = false, interrupted = false, receipts = false, suggestions = false, sectionRequested = false;
         let finishReason: string | undefined;
+        let failure: ReturnType<typeof classifyModelFailure> | undefined;
+        let receiptDecision = "unreported", receiptCount = 0;
         function confirmSummary() {
           if (summaryComplete || !assistantProse(rawProse).trim() || openText.size > 0) return;
           summaryComplete = true;
@@ -55,8 +58,9 @@ export function streamPortfolioTurn(options: Options, { onError, getModelId, res
           });
           for await (const chunk of result.toUIMessageStream<PortfolioMessage>({ sendReasoning: false, sendStart: false, sendFinish: false, onError: error => {
             const invalidTool = InvalidToolInputError.isInstance(error);
+            if (!invalidTool) failure = classifyModelFailure(error, options.abortSignal?.aborted);
             record(invalidTool ? "tool.validation-error" : "generation.error", invalidTool ? "Checked invalid tool arguments" : "Received a generation error", {
-              purpose, attempt, classification: invalidTool ? "tool-input-validation" : "generation-failure", error: diagnosticError(error),
+              purpose, attempt, classification: invalidTool ? "tool-input-validation" : failure, error: diagnosticError(error),
               action: invalidTool ? "withhold-invalid-tool" : "evaluate-summary-completion",
             }, "notice"); return onError(error);
           } })) {
@@ -71,6 +75,7 @@ export function streamPortfolioTurn(options: Options, { onError, getModelId, res
               continue;
             }
             if (chunk.type.startsWith("tool-") && "toolCallId" in chunk) {
+              if (chunk.type === "tool-input-available" && chunk.toolName === "showReceipts" && chunk.input && typeof chunk.input === "object" && "selectionDecision" in chunk.input && typeof chunk.input.selectionDecision === "string") receiptDecision = chunk.input.selectionDecision;
               if ("toolName" in chunk && typeof chunk.toolName === "string") {
                 calls.set(chunk.toolCallId, chunk.toolName);
                 if (chunk.toolName === "showDownloads" || chunk.toolName === "showOverview") sectionRequested = true;
@@ -79,7 +84,7 @@ export function streamPortfolioTurn(options: Options, { onError, getModelId, res
               // phase boundary; an error/abort or synthetic text closure alone is not.
               if (!enriching && !interrupted && (chunk.type === "tool-input-start" || chunk.type === "tool-input-available")) confirmSummary();
               if (chunk.type === "tool-output-available" && !chunk.preliminary && Array.isArray(chunk.output) && chunk.output.length > 0) {
-                if (calls.get(chunk.toolCallId) === "showReceipts") receipts = true;
+                if (calls.get(chunk.toolCallId) === "showReceipts") { receipts = true; receiptCount += chunk.output.length; }
                 if (calls.get(chunk.toolCallId) === "suggestFollowUps") suggestions = true;
               }
               if (enriching || summaryComplete) writer.write(chunk);
@@ -92,18 +97,21 @@ export function streamPortfolioTurn(options: Options, { onError, getModelId, res
           if (!enriching && !interrupted && (finishReason === "stop" || finishReason === "tool-calls")) confirmSummary();
         } catch (error) {
           interrupted = true;
-          record("generation.error", "Generation could not complete", { purpose, attempt, error: diagnosticError(error), action: "evaluate-summary-completion" }, "notice");
+          failure = classifyModelFailure(error, options.abortSignal?.aborted);
+          record("generation.error", "Generation could not complete", { purpose, attempt, classification: failure, error: diagnosticError(error), action: "evaluate-summary-completion" }, "notice");
         }
         const summary = assistantProse(rawProse).trim();
-        return { summaryComplete, summary, interrupted, finishReason, receipts, suggestions, sectionRequested };
+        return { summaryComplete, summary, interrupted, finishReason, receipts, suggestions, sectionRequested, failure, receiptDecision, receiptCount };
       }
 
       let answer = await run("answer", options.messages);
       if (!answer.summaryComplete) {
-        const retry = !options.abortSignal?.aborted && (restartModel?.() ?? false);
+        const retryMode = answer.failure?.retry ?? (["stop", "tool-calls", "length"].includes(answer.finishReason ?? "") ? "same-model" : "none");
+        const retry = !options.abortSignal?.aborted && retryMode !== "none" && (restartModel?.(retryMode) ?? false);
         record("generation.decision", retry ? "Retrying without the incomplete answer" : "No complete summary available", {
           classification: { ...answer, summaryPresent: Boolean(answer.summary) },
           rule: "one-fresh-answer-retry-if-summary-not-confirmed",
+          retryMode,
           action: retry ? "discard-attempt-and-retry-answer" : "discard-incomplete-answer",
         }, "notice");
         discard();
@@ -117,16 +125,18 @@ export function streamPortfolioTurn(options: Options, { onError, getModelId, res
         return;
       }
 
-      const enrich = !answer.receipts && !answer.sectionRequested && !options.abortSignal?.aborted;
+      const enrich = !answer.receipts && !answer.sectionRequested && !options.abortSignal?.aborted && (!answer.failure || answer.failure.retry !== "none");
       record("generation.decision", enrich ? "Seeking optional supporting receipts" : "No additional receipt call needed", {
-        classification: { summaryComplete: true, receiptsPresent: answer.receipts, suggestionsPresent: answer.suggestions, sectionRequested: answer.sectionRequested },
+        classification: { summaryComplete: true, receiptsPresent: answer.receipts, suggestionsPresent: answer.suggestions, sectionRequested: answer.sectionRequested, failure: answer.failure, modelReceiptDecision: answer.receiptDecision },
         rule: "one-contextual-receipt-enrichment-after-confirmed-summary",
         action: enrich ? "request-receipt-enrichment-on-same-model" : "deliver-confirmed-answer",
       });
       if (enrich) {
-        await run("receipt-enrichment", [...options.messages, { role: "assistant", content: answer.summary }, { role: "user", content:
+        const enrichment = await run("receipt-enrichment", [...options.messages, { role: "assistant", content: answer.summary }, { role: "user", content:
           "The preceding answer is complete and must not be rewritten. If genuinely relevant documented evidence supports that answer, call showReceipts once; otherwise omit receipts. Do not write prose. " +
           (answer.suggestions ? "Existing exploration questions are sufficient; do not repeat them." : "You may also suggest contextual exploration questions in the same generation step.") }], !answer.suggestions);
+        record("enrichment.evaluated", "Evaluated optional receipt enrichment", { initialDecision: answer.receiptDecision, enrichmentDecision: enrichment.receiptDecision, acceptedReceipts: enrichment.receiptCount, suggestionsAdded: enrichment.suggestions, failure: enrichment.failure, finishReason: enrichment.finishReason,
+          outcome: enrichment.receiptCount > 0 ? "added-receipts" : enrichment.failure ? "failed" : "no-receipts-added", rule: "model-assessment-is-observational-not-an-enrichment-gate" });
       }
       // Supplementary failure does not invalidate a confirmed answer.
       writer.write({ type: "finish", finishReason: "stop" });

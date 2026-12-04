@@ -100,7 +100,24 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     }
   }, [questionId, mode]);
 
-  const submitRevealedSuggestion = useEffectEvent(() => send(input));
+  const send = (text: string, selectedTopic: PromptSuggestion | undefined, startedAt: number) => {
+    if (busy || !promptInputSchema.safeParse(text).success) return;
+    const topic = selectedTopic ?? suggestions.find((item) => item.id === selectedSuggestionId && item.prompt === text);
+    const turnId = generateId();
+    requestStarted.current = startedAt;
+    focusQuestionId.current = turnId;
+    if (topic?.tier === "starter") setStarterTurns((turns) => ({ ...turns, [topic.id]: turnId }));
+    clearError();
+    setInput(text);
+    setSelectedSuggestionId(null);
+    setSuggestionTyping(false);
+    void sendMessage({ id: turnId, role: "user", parts: [{ type: "text", text: text.trim() }] }).finally(() => {
+      setSuggestionTyping(false);
+      setInput((current) => current === text ? "" : current);
+    });
+  };
+
+  const submitRevealedSuggestion = useEffectEvent((text: string, startedAt: number) => send(text, undefined, startedAt));
   // Both suggestion controls reveal then submit through the same path. Editing,
   // switching modes, or unmounting cancels the pending reveal/submission.
   useEffect(() => {
@@ -112,7 +129,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
       const progress = Math.min(1, (now - started) / 550);
       setVisibleCharacters(Math.ceil(input.length * progress));
       if (progress < 1) frame = requestAnimationFrame(reveal);
-      else { setSuggestionTyping(false); submitRevealedSuggestion(); }
+      else { setSuggestionTyping(false); submitRevealedSuggestion(input, Date.now()); }
     }
     frame = requestAnimationFrame(reveal);
     return () => cancelAnimationFrame(frame);
@@ -125,25 +142,9 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     setVisibleCharacters(0);
     const animate = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     setSuggestionTyping(animate);
-    if (!animate) send(item.prompt, item);
+    if (!animate) send(item.prompt, item, Date.now());
   }
 
-  function send(text: string, selectedTopic?: PromptSuggestion) {
-    if (busy || !promptInputSchema.safeParse(text).success) return;
-    const topic = selectedTopic ?? suggestions.find((item) => item.id === selectedSuggestionId && item.prompt === text);
-    const turnId = generateId();
-    requestStarted.current = Date.now();
-    focusQuestionId.current = turnId;
-    if (topic?.tier === "starter") setStarterTurns((turns) => ({ ...turns, [topic.id]: turnId }));
-    clearError();
-    setInput(text);
-    setSelectedSuggestionId(null);
-    setSuggestionTyping(false);
-    void sendMessage({ id: turnId, role: "user", parts: [{ type: "text", text: text.trim() }] }).finally(() => {
-      setSuggestionTyping(false);
-      setInput((current) => current === text ? "" : current);
-    });
-  }
   function changeMode(next: PortfolioMode) { focusQuestionId.current = null; setSuggestionTyping(false); setSelectedSuggestionId(null); setMode(next); }
   function resetConversation() {
     focusQuestionId.current = null;
@@ -171,7 +172,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
             busy={busy} idle={conversationState === "idle"}
             suggestions={suggestions} promptRef={promptRef} selectRef={selectRef}
             onChange={(value) => { setSuggestionTyping(false); setSelectedSuggestionId(null); setInput(value); }}
-            onChoose={choose} onSubmit={() => send(input)} />
+            onChoose={choose} onSubmit={() => send(input, undefined, Date.now())} />
           <ExamplePrompts items={suggestions} disabled={busy} selectRef={selectRef} onChoose={choose} />
         </section>
         <PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} />

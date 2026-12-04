@@ -9,5 +9,6 @@ import { pageType } from "./pageType";
 import { siteSettings } from "./siteSettings";
 import { tableType } from "./tableType";
 import { pageSection } from "./pageSection";
+import { svgExhibit } from "./svgExhibit";
 
-export const schemaTypes: SchemaTypeDefinition[] = [technology, project, role, education, course, about, pageType, pageSection, tableType, siteSettings];
+export const schemaTypes: SchemaTypeDefinition[] = [technology, project, role, education, course, about, pageType, pageSection, tableType, svgExhibit, siteSettings];

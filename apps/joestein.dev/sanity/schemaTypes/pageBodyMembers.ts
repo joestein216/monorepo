@@ -4,6 +4,7 @@ import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 export function pageBodyMembers(section = false) {
   return [
       defineArrayMember({ type: "table" }),
+      defineArrayMember({ type: "svgExhibit" }),
       defineArrayMember({ type: "block", styles: [
         { title: "Paragraph", value: "normal" },
         ...(section ? [] : [{ title: "Heading 2", value: "h2" }]),

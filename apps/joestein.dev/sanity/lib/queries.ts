@@ -11,7 +11,8 @@ export const PORTFOLIO_CONTEXT_QUERY = defineQuery(`{
     "sections": sections[]{_key, heading, anchorId},
     "plainText": select(count(sections) > 0 => array::join(sections[]{"text": heading + "\n\n" + coalesce(pt::text(body), "")}.text, "\n\n"), pt::text(body)),
     "technicalBlocks": select(count(sections) > 0 => sections[].body[], body)[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code},
-    "tables": select(count(sections) > 0 => sections[].body[], body)[_type == "table"]{_key, caption, headers, rows[]{_key, cells}}
+    "tables": select(count(sections) > 0 => sections[].body[], body)[_type == "table"]{_key, caption, headers, rows[]{_key, cells}},
+    "exhibits": select(count(sections) > 0 => sections[].body[], body)[_type == "svgExhibit"]{_key, title, caption, accessibleDescription}
   },
   "about": *[_type == "about" && _id == "about"][0]{
     _id, headline, intro, story, nextRole, advisory, contact,

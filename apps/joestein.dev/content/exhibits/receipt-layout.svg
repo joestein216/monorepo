@@ -1,0 +1,77 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 420 270"
+  width="100%"
+  role="img"
+  aria-labelledby="receipts-title receipts-desc"
+>
+  <title id="receipts-title">Receipt layout illustration</title>
+  <desc id="receipts-desc">
+    A schematic illustration of six receipt cards arranged in three columns.
+    Each receipt has a different height to show that receipts occupy the space
+    their content requires, while still supporting scanning and discovery.
+  </desc>
+
+  <!-- outer frame -->
+  <rect data-slot="exhibit-frame" x="1" y="1" width="418" height="268" rx="10"/>
+
+  <!-- column 1 -->
+  <g transform="translate(20 20)">
+    <rect data-slot="exhibit-panel" x="0" y="0" width="110" height="96" rx="8"/>
+    <text data-slot="exhibit-label" x="12" y="18">Receipt</text>
+    <rect data-slot="exhibit-line-strong" x="12" y="28" width="58" height="4" rx="2"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="40" width="82" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="48" width="76" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="56" width="68" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="64" width="80" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="72" width="62" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-strong" x="12" y="84" width="34" height="3.5" rx="1.75"/>
+
+    <rect data-slot="exhibit-panel" x="0" y="108" width="110" height="58" rx="8"/>
+    <text data-slot="exhibit-label" x="12" y="126">Receipt</text>
+    <rect data-slot="exhibit-line-strong" x="12" y="136" width="52" height="4" rx="2"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="148" width="76" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="156" width="61" height="3" rx="1.5"/>
+  </g>
+
+  <!-- column 2 -->
+  <g transform="translate(155 20)">
+    <rect data-slot="exhibit-panel" x="0" y="0" width="110" height="66" rx="8"/>
+    <text data-slot="exhibit-label" x="12" y="18">Receipt</text>
+    <rect data-slot="exhibit-line-strong" x="12" y="28" width="46" height="4" rx="2"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="40" width="72" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="48" width="65" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-strong" x="12" y="56" width="28" height="3.5" rx="1.75"/>
+
+    <rect data-slot="exhibit-panel" x="0" y="78" width="110" height="112" rx="8"/>
+    <text data-slot="exhibit-label" x="12" y="96">Receipt</text>
+    <rect data-slot="exhibit-line-strong" x="12" y="106" width="60" height="4" rx="2"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="118" width="80" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="126" width="72" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="134" width="78" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="142" width="66" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="150" width="82" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="158" width="70" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="166" width="75" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-strong" x="12" y="180" width="36" height="3.5" rx="1.75"/>
+  </g>
+
+  <!-- column 3 -->
+  <g transform="translate(290 20)">
+    <rect data-slot="exhibit-panel" x="0" y="0" width="110" height="84" rx="8"/>
+    <text data-slot="exhibit-label" x="12" y="18">Receipt</text>
+    <rect data-slot="exhibit-line-strong" x="12" y="28" width="56" height="4" rx="2"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="40" width="80" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="48" width="69" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="56" width="74" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-strong" x="12" y="72" width="30" height="3.5" rx="1.75"/>
+
+    <rect data-slot="exhibit-panel" x="0" y="96" width="110" height="72" rx="8"/>
+    <text data-slot="exhibit-label" x="12" y="114">Receipt</text>
+    <rect data-slot="exhibit-line-strong" x="12" y="124" width="48" height="4" rx="2"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="136" width="78" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="144" width="70" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-soft" x="12" y="152" width="62" height="3" rx="1.5"/>
+    <rect data-slot="exhibit-line-strong" x="12" y="160" width="26" height="3.5" rx="1.75"/>
+  </g>
+</svg>

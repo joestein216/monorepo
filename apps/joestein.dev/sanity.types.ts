@@ -51,6 +51,14 @@ export type SiteSettings = {
   };
 };
 
+export type SvgExhibit = {
+  _type: "svgExhibit";
+  title?: string;
+  svg?: string;
+  caption?: string;
+  accessibleDescription?: string;
+};
+
 export type Table = {
   _type: "table";
   caption?: string;
@@ -70,6 +78,9 @@ export type PageSection = {
     | ({
         _key: string;
       } & Table)
+    | ({
+        _key: string;
+      } & SvgExhibit)
     | {
         children?: Array<{
           marks?: Array<string>;
@@ -122,6 +133,9 @@ export type Page = {
     | ({
         _key: string;
       } & Table)
+    | ({
+        _key: string;
+      } & SvgExhibit)
     | {
         children?: Array<{
           marks?: Array<string>;
@@ -483,6 +497,7 @@ export type Geopoint = {
 
 export type AllSanitySchemaTypes =
   | SiteSettings
+  | SvgExhibit
   | Table
   | PageSection
   | Page
@@ -509,7 +524,7 @@ export type AllSanitySchemaTypes =
 
 // Source: sanity/lib/queries.ts
 // Variable: PORTFOLIO_CONTEXT_QUERY
-// Query: {  "siteSettings": *[_type == "siteSettings" && _id == "site-settings"][0]{    identity{brandName}, modes{prompt{label, navigationLabel}, overview{label, navigationLabel}},    navigation{colophonLabel},    promptExperience{maxReceipts, invitation, placeholder, submitLabel, pendingLabel, starterQuestions[]{_key, question}}  },  "colophonSummary": *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{    title, subtitle,    "sections": sections[]{_key, heading, anchorId},    "plainText": select(count(sections) > 0 => array::join(sections[]{"text": heading + "" + coalesce(pt::text(body), "")}.text, ""), pt::text(body)),    "technicalBlocks": select(count(sections) > 0 => sections[].body[], body)[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code},    "tables": select(count(sections) > 0 => sections[].body[], body)[_type == "table"]{_key, caption, headers, rows[]{_key, cells}}  },  "about": *[_type == "about" && _id == "about"][0]{    _id, headline, intro, story, nextRole, advisory, contact,    downloads[]{_key, label, description, "url": file.asset->url, "filename": file.asset->originalFilename}  },  "projects": *[_type == "project"] | order(order asc, title asc){    _id, title, "slug": slug.current, subtitle, order, liveUrl, repoUrl, problem, architectureNotes,    techStack[]->{_id, name, "slug": slug.current, category, iconKey}  },  "roles": *[_type == "role"] | order(order asc, company asc){    _id, company, title, dateRange, order, roleSummary,    technologies[]->{_id, name, "slug": slug.current, category, iconKey},    achievements[]{_key, bullet, deepDive, tracks, includeInDefaultOverview,      technologies[]->{_id, name, "slug": slug.current, category, iconKey}}  },  "education": *[_type == "education"] | order(order asc, institution asc){    _id, institution, credential, fieldOfStudy, status, dateRange, summary, order  },  "courses": *[_type == "course"] | order(title asc){    _id, courseCode, title, description, completionStatus, topics, reflection, sourceUrl,    education->{_id, institution, credential, fieldOfStudy, status, dateRange}  },  "technologies": *[_type == "technology"] | order(category asc, name asc){_id, name, "slug": slug.current, category, iconKey}}
+// Query: {  "siteSettings": *[_type == "siteSettings" && _id == "site-settings"][0]{    identity{brandName}, modes{prompt{label, navigationLabel}, overview{label, navigationLabel}},    navigation{colophonLabel},    promptExperience{maxReceipts, invitation, placeholder, submitLabel, pendingLabel, starterQuestions[]{_key, question}}  },  "colophonSummary": *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{    title, subtitle,    "sections": sections[]{_key, heading, anchorId},    "plainText": select(count(sections) > 0 => array::join(sections[]{"text": heading + "" + coalesce(pt::text(body), "")}.text, ""), pt::text(body)),    "technicalBlocks": select(count(sections) > 0 => sections[].body[], body)[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code},    "tables": select(count(sections) > 0 => sections[].body[], body)[_type == "table"]{_key, caption, headers, rows[]{_key, cells}},    "exhibits": select(count(sections) > 0 => sections[].body[], body)[_type == "svgExhibit"]{_key, title, caption, accessibleDescription}  },  "about": *[_type == "about" && _id == "about"][0]{    _id, headline, intro, story, nextRole, advisory, contact,    downloads[]{_key, label, description, "url": file.asset->url, "filename": file.asset->originalFilename}  },  "projects": *[_type == "project"] | order(order asc, title asc){    _id, title, "slug": slug.current, subtitle, order, liveUrl, repoUrl, problem, architectureNotes,    techStack[]->{_id, name, "slug": slug.current, category, iconKey}  },  "roles": *[_type == "role"] | order(order asc, company asc){    _id, company, title, dateRange, order, roleSummary,    technologies[]->{_id, name, "slug": slug.current, category, iconKey},    achievements[]{_key, bullet, deepDive, tracks, includeInDefaultOverview,      technologies[]->{_id, name, "slug": slug.current, category, iconKey}}  },  "education": *[_type == "education"] | order(order asc, institution asc){    _id, institution, credential, fieldOfStudy, status, dateRange, summary, order  },  "courses": *[_type == "course"] | order(title asc){    _id, courseCode, title, description, completionStatus, topics, reflection, sourceUrl,    education->{_id, institution, credential, fieldOfStudy, status, dateRange}  },  "technologies": *[_type == "technology"] | order(category asc, name asc){_id, name, "slug": slug.current, category, iconKey}}
 export type PORTFOLIO_CONTEXT_QUERY_RESULT = {
   siteSettings: {
     identity: {
@@ -573,6 +588,12 @@ export type PORTFOLIO_CONTEXT_QUERY_RESULT = {
         _key: string;
         cells: Array<string> | null;
       }> | null;
+    }> | null;
+    exhibits: Array<{
+      _key: string;
+      title: string | null;
+      caption: string | null;
+      accessibleDescription: string | null;
     }> | null;
   } | null;
   about: {
@@ -761,6 +782,9 @@ export type COLOPHON_PAGE_QUERY_RESULT = {
   body: Array<
     | ({
         _key: string;
+      } & SvgExhibit)
+    | ({
+        _key: string;
       } & Table)
     | {
         children?: Array<{
@@ -798,6 +822,9 @@ export type COLOPHON_PAGE_QUERY_RESULT = {
     heading: string | null;
     anchorId: string | null;
     body: Array<
+      | ({
+          _key: string;
+        } & SvgExhibit)
       | ({
           _key: string;
         } & Table)
@@ -873,7 +900,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
 import "@sanity/client";
 declare module "@sanity/client" {
   interface SanityQueries {
-    '{\n  "siteSettings": *[_type == "siteSettings" && _id == "site-settings"][0]{\n    identity{brandName}, modes{prompt{label, navigationLabel}, overview{label, navigationLabel}},\n    navigation{colophonLabel},\n    promptExperience{maxReceipts, invitation, placeholder, submitLabel, pendingLabel, starterQuestions[]{_key, question}}\n  },\n  "colophonSummary": *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{\n    title, subtitle,\n    "sections": sections[]{_key, heading, anchorId},\n    "plainText": select(count(sections) > 0 => array::join(sections[]{"text": heading + "\n\n" + coalesce(pt::text(body), "")}.text, "\n\n"), pt::text(body)),\n    "technicalBlocks": select(count(sections) > 0 => sections[].body[], body)[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code},\n    "tables": select(count(sections) > 0 => sections[].body[], body)[_type == "table"]{_key, caption, headers, rows[]{_key, cells}}\n  },\n  "about": *[_type == "about" && _id == "about"][0]{\n    _id, headline, intro, story, nextRole, advisory, contact,\n    downloads[]{_key, label, description, "url": file.asset->url, "filename": file.asset->originalFilename}\n  },\n  "projects": *[_type == "project"] | order(order asc, title asc){\n    _id, title, "slug": slug.current, subtitle, order, liveUrl, repoUrl, problem, architectureNotes,\n    techStack[]->{_id, name, "slug": slug.current, category, iconKey}\n  },\n  "roles": *[_type == "role"] | order(order asc, company asc){\n    _id, company, title, dateRange, order, roleSummary,\n    technologies[]->{_id, name, "slug": slug.current, category, iconKey},\n    achievements[]{_key, bullet, deepDive, tracks, includeInDefaultOverview,\n      technologies[]->{_id, name, "slug": slug.current, category, iconKey}}\n  },\n  "education": *[_type == "education"] | order(order asc, institution asc){\n    _id, institution, credential, fieldOfStudy, status, dateRange, summary, order\n  },\n  "courses": *[_type == "course"] | order(title asc){\n    _id, courseCode, title, description, completionStatus, topics, reflection, sourceUrl,\n    education->{_id, institution, credential, fieldOfStudy, status, dateRange}\n  },\n  "technologies": *[_type == "technology"] | order(category asc, name asc){_id, name, "slug": slug.current, category, iconKey}\n}': PORTFOLIO_CONTEXT_QUERY_RESULT;
+    '{\n  "siteSettings": *[_type == "siteSettings" && _id == "site-settings"][0]{\n    identity{brandName}, modes{prompt{label, navigationLabel}, overview{label, navigationLabel}},\n    navigation{colophonLabel},\n    promptExperience{maxReceipts, invitation, placeholder, submitLabel, pendingLabel, starterQuestions[]{_key, question}}\n  },\n  "colophonSummary": *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{\n    title, subtitle,\n    "sections": sections[]{_key, heading, anchorId},\n    "plainText": select(count(sections) > 0 => array::join(sections[]{"text": heading + "\n\n" + coalesce(pt::text(body), "")}.text, "\n\n"), pt::text(body)),\n    "technicalBlocks": select(count(sections) > 0 => sections[].body[], body)[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code},\n    "tables": select(count(sections) > 0 => sections[].body[], body)[_type == "table"]{_key, caption, headers, rows[]{_key, cells}},\n    "exhibits": select(count(sections) > 0 => sections[].body[], body)[_type == "svgExhibit"]{_key, title, caption, accessibleDescription}\n  },\n  "about": *[_type == "about" && _id == "about"][0]{\n    _id, headline, intro, story, nextRole, advisory, contact,\n    downloads[]{_key, label, description, "url": file.asset->url, "filename": file.asset->originalFilename}\n  },\n  "projects": *[_type == "project"] | order(order asc, title asc){\n    _id, title, "slug": slug.current, subtitle, order, liveUrl, repoUrl, problem, architectureNotes,\n    techStack[]->{_id, name, "slug": slug.current, category, iconKey}\n  },\n  "roles": *[_type == "role"] | order(order asc, company asc){\n    _id, company, title, dateRange, order, roleSummary,\n    technologies[]->{_id, name, "slug": slug.current, category, iconKey},\n    achievements[]{_key, bullet, deepDive, tracks, includeInDefaultOverview,\n      technologies[]->{_id, name, "slug": slug.current, category, iconKey}}\n  },\n  "education": *[_type == "education"] | order(order asc, institution asc){\n    _id, institution, credential, fieldOfStudy, status, dateRange, summary, order\n  },\n  "courses": *[_type == "course"] | order(title asc){\n    _id, courseCode, title, description, completionStatus, topics, reflection, sourceUrl,\n    education->{_id, institution, credential, fieldOfStudy, status, dateRange}\n  },\n  "technologies": *[_type == "technology"] | order(category asc, name asc){_id, name, "slug": slug.current, category, iconKey}\n}': PORTFOLIO_CONTEXT_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{\n    _id, title, subtitle, eyebrow, "slug": slug.current, body,\n    sections[]{_key, heading, anchorId, body},\n    "plainText": select(count(sections) > 0 => array::join(sections[]{"text": heading + "\n\n" + coalesce(pt::text(body), "")}.text, "\n\n"), pt::text(body))\n  }\n': COLOPHON_PAGE_QUERY_RESULT;
     '\n  *[_type == "siteSettings" && _id == "site-settings"][0]{\n    identity{brandName}, modes{prompt{label, navigationLabel}, overview{label, navigationLabel}},\n    navigation{colophonLabel},\n    promptExperience{maxReceipts, invitation, placeholder, submitLabel, pendingLabel, starterQuestions[]{_key, question}}\n  }\n': SITE_SETTINGS_QUERY_RESULT;
   }

@@ -44,13 +44,26 @@ export class ModelsUnavailableError extends Error {
   }
 }
 
-// One request-scoped wrapper is shared by the initial and completion steps.
-// Buffer only provider bookkeeping. Once answer/tool chunks escape, switching
-// models is unsafe and the existing partial-answer recovery UI takes over.
+export function classifyModelFailure(error: unknown, aborted = false) {
+  if (aborted || matchesError(error, item => item.name === "AbortError" || item.name === "TimeoutError")) return { kind: "cancelled", retry: "none" } as const;
+  if (error instanceof ModelsUnavailableError) return { kind: "exhausted", retry: "none" } as const;
+  if (matchesError(error, item => [item.statusCode, item.status, item.code].some(code => typeof code === "number" && code >= 400 && code < 500 && code !== 408 && code !== 429) ||
+    [item.status, item.code].some(code => ["INVALID_ARGUMENT", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND"].includes(String(code))))) return { kind: "permanent", retry: "none" } as const;
+  if (isRateLimitError(error)) return { kind: "rate-limit", retry: "next-model" } as const;
+  if (isServiceUnavailableError(error)) return { kind: "service-unavailable", retry: "next-model" } as const;
+  if (matchesError(error, item => [408, 500, 502, 504].includes(Number(item.statusCode ?? item.status ?? item.code)) ||
+    ["ECONNRESET", "ETIMEDOUT", "EPIPE", "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT"].includes(String(item.code)))) return { kind: "transient", retry: "same-model" } as const;
+  return { kind: "unknown", retry: "none" } as const;
+}
+
+// A provider stream cannot switch models mid-attempt. The orchestrator may
+// explicitly release affinity when it discards an unconfirmed answer; a
+// confirmed answer and its optional enrichment retain the selected model.
 export function portfolioFallbackModel(candidates: Candidate[], record: DiagnosticRecorder = () => {}) {
   if (!candidates.length) throw new Error("At least one portfolio model is required.");
   let selected = 0;
   let committed = false;
+  let exhausted = false;
   const model = wrapLanguageModel({
     model: candidates[0].model,
     middleware: {
@@ -108,20 +121,36 @@ export function portfolioFallbackModel(candidates: Candidate[], record: Diagnost
           } catch (error) {
             const rateLimited = isRateLimitError(error);
             const serviceUnavailable = isServiceUnavailableError(error);
-            const reason = rateLimited ? "rate-limit" : serviceUnavailable ? "service-unavailable" : undefined;
+            const failure = classifyModelFailure(error, params.abortSignal?.aborted);
+            const reason = failure.retry === "next-model" ? failure.kind : undefined;
             const stopped = params.abortSignal?.aborted || committed || !reason;
-            record("model.failure", "Classified a model failure", { model: candidate.id, error: diagnosticError(error), classification: { rateLimited, serviceUnavailable, outputCommitted: committed, aborted: params.abortSignal?.aborted ?? false }, rule: "fallback-only-on-quota-or-unavailability-before-output", action: stopped ? "stop-model-attempts" : selected === candidates.length - 1 ? "all-models-exhausted" : "try-next-model" }, "notice");
+            record("model.failure", "Classified a model failure", { model: candidate.id, error: diagnosticError(error), classification: { ...failure, rateLimited, serviceUnavailable, outputCommitted: committed, aborted: params.abortSignal?.aborted ?? false }, rule: "fallback-only-on-quota-or-unavailability-before-output", action: stopped ? failure.retry === "none" ? "stop-model-attempts" : "defer-recovery-to-answer-orchestrator" : selected === candidates.length - 1 ? "all-models-exhausted" : "try-next-model" }, "notice");
             await reader?.cancel().catch(() => {});
             reader?.releaseLock();
             if (params.abortSignal?.aborted || committed || !reason) throw error;
             record("model.fallback", candidates[selected + 1] ? rateLimited ? "Switched model after rate limiting" : "Switched model after service unavailability" : "All available models were rate limited or unavailable", { previousModel: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, rule: "availability-fallback-before-output", reason }, "notice");
             console.warn("[Portfolio Model Fallback]:", { model: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, reason });
-            if (selected === candidates.length - 1) throw new ModelsUnavailableError();
+            if (selected === candidates.length - 1) { exhausted = true; throw new ModelsUnavailableError(); }
           }
         }
+        exhausted = true;
         throw new ModelsUnavailableError();
       },
     },
   });
-  return { model, getModelId: () => candidates[selected]?.id };
+  return { model, getModelId: () => candidates[selected]?.id,
+    // Only a discarded answer releases model affinity. Its failure classification
+    // determines whether the fresh attempt keeps this model or advances the chain.
+    restart: (mode: "same-model" | "next-model" = "same-model") => {
+      if (exhausted || selected >= candidates.length) return false;
+      if (mode === "next-model") {
+        const previousModel = candidates[selected].id;
+        if (selected + 1 >= candidates.length) { exhausted = true; return false; }
+        selected++;
+        record("model.retry-selection", "Selected the next model for a fresh answer", { previousModel, nextModel: candidates[selected].id, action: "discarded-answer-retry-next-model" }, "notice");
+      }
+      committed = false;
+      return true;
+    },
+  };
 }

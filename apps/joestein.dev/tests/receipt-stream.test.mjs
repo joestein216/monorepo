@@ -7,6 +7,8 @@ import { guardPortfolioStream } from "../lib/chat-stream.ts";
 
 import { streamPortfolioTurn } from "../lib/portfolio-generation.ts";
 import { getPromptSuggestions } from "../lib/portfolio-navigation.ts";
+import { portfolioFallbackModel } from "../lib/model-fallback.ts";
+import { activeAttemptParts, textOnlyHistory } from "../lib/portfolio-history.ts";
 
 const context = { about: null, technologies: [], projects: [], roles: [{
   _id: "role-booker", company: "Booker", title: "Lead Engineer", dateRange: "2015–2019", technologies: [],
@@ -64,31 +66,40 @@ function response(chunks, reason = "stop") {
 }
 async function runTurn(responses) {
   const model = new MockLanguageModelV4({ doStream: responses });
-  const stream = streamPortfolioTurn({ model, messages: [{ role: "user", content: "How does Joe modernize legacy platforms?" }],
-    tools: createPortfolioTools(context) }, { onError: () => "Generation failed." });
+  const fallback = portfolioFallbackModel([{ id: "test-model", model }]);
+  const stream = streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "How does Joe modernize legacy platforms?" }],
+    tools: createPortfolioTools(context) }, { getModelId: fallback.getModelId, restartModel: fallback.restart, onError: () => "Generation failed." });
   const chunks = await Array.fromAsync(stream.pipeThrough(guardPortfolioStream(new AbortController().signal)));
   const snapshots = await Array.fromAsync(readUIMessageStream({ stream: ReadableStream.from(chunks), onError: () => {} }));
-  return { model, chunks, message: snapshots.at(-1) };
+  const rawMessage = snapshots.at(-1);
+  const message = { ...rawMessage, parts: activeAttemptParts(rawMessage.parts) };
+  return { model, chunks, message, rawMessage };
 }
 
-test("receipts-first turns complete their missing summary without repeating tools", async () => {
-  const { model, chunks, message } = await runTurn([response([receiptChunk], "tool-calls"), response(summaryChunks)]);
+test("receipts-first turns discard provisional receipts and retry the complete answer", async () => {
+  const newReceipt = { ...receiptChunk, toolCallId: "fresh-receipt" };
+  const { model, chunks, message } = await runTurn([response([receiptChunk], "tool-calls"), response([...summaryChunks, newReceipt], "tool-calls")]);
   assert.equal(model.doStreamCalls.length, 2);
-  assert.deepEqual(model.doStreamCalls[1].toolChoice, { type: "none" });
+  assert.notDeepEqual(model.doStreamCalls[1].toolChoice, { type: "none" });
+  assert.equal(chunks.filter(chunk => chunk.type === "data-answerAttempt").length, 1);
+  assert.equal(chunks.some(chunk => chunk.toolCallId === receiptChunk.toolCallId), false);
   assert.equal(chunks.filter(chunk => chunk.type === "tool-output-available").length, 1);
   assert.equal(chunks.filter(chunk => chunk.type === "start").length, 1);
   assert.equal(chunks.filter(chunk => chunk.type === "finish").length, 1);
   assert.equal(chunks.some(chunk => chunk.type === "error"), false);
   assert.equal(message.parts.filter(part => part.type === "text").map(part => part.text).join(""), summaryChunks[1].delta);
+  assert.equal(message.parts.find(part => part.type === "tool-showReceipts").toolCallId, "fresh-receipt");
+  assert.deepEqual(model.doStreamCalls[1].prompt, model.doStreamCalls[0].prompt, "fresh retry uses original context");
 });
 
-test("prose-only turns complete in one call without forced receipts", async () => {
-  const { model, chunks, message } = await runTurn([response(summaryChunks)]);
-  assert.equal(model.doStreamCalls.length, 1);
+test("prose-only turns allow one optional enrichment call without forcing receipts", async () => {
+  const { model, chunks, message } = await runTurn([response(summaryChunks), response([])]);
+  assert.equal(model.doStreamCalls.length, 2);
   assert.equal(chunks.filter(chunk => chunk.type === "start").length, 1);
   assert.equal(chunks.filter(chunk => chunk.type === "finish").length, 1);
-  assert.equal(chunks.some(chunk => chunk.type === "error"), false);
+  assert.equal(chunks.some(chunk => chunk.type === "error" || chunk.type === "tool-output-available"), false);
   assert.equal(message.parts.filter(part => part.type === "text").length, 1);
+  assert.equal(message.parts.find(part => part.type === "text").text, summaryChunks[1].delta);
 });
 test("empty recovery stops at two calls with an operational summary", async () => {
   const { model, chunks, message } = await runTurn([response([]), response([])]);
@@ -96,11 +107,14 @@ test("empty recovery stops at two calls with an operational summary", async () =
   assert.equal(chunks.some(chunk => chunk.type === "error"), false);
   assert.match(message.parts.find(part => part.type === "text").text, /couldn’t complete/);
 });
-test("truncation is explained in prose without a recovery call", async () => {
-  const { model, chunks, message } = await runTurn([response(summaryChunks, "length")]);
-  assert.equal(model.doStreamCalls.length, 1);
+test("unconfirmed truncated prose is discarded and replaced by a fresh answer", async () => {
+  const truncated = summaryChunks.map(chunk => chunk.type === "text-delta" ? { ...chunk, delta: "Unconfirmed fragment" } : chunk);
+  const { model, chunks, message, rawMessage } = await runTurn([response(truncated, "length"), response([...summaryChunks, receiptChunk], "tool-calls")]);
+  assert.equal(model.doStreamCalls.length, 2);
+  assert.equal(chunks.filter(chunk => chunk.type === "data-answerAttempt").length, 1);
   assert.equal(chunks.some(chunk => chunk.type === "error"), false);
-  assert.match(message.parts.filter(part => part.type === "text").map(part => part.text).join(""), /may be incomplete/);
+  assert.equal(message.parts.filter(part => part.type === "text").map(part => part.text).join(""), summaryChunks[1].delta);
+  assert.deepEqual(textOnlyHistory([rawMessage])[0].parts, [{ type: "text", text: summaryChunks[1].delta }]);
 });
 
 test("live tool parts replace only their originating starter with three contextual prompts", async () => {
@@ -119,24 +133,48 @@ test("live tool parts replace only their originating starter with three contextu
   assert.deepEqual(suggestions.map(item => item.tier), ["contextual", "contextual", "contextual", "starter"]);
 });
 
-test("invalid optional suggestions do not block completion of a missing summary", async () => {
-  const { model, chunks } = await runTurn([response([receiptChunk, {
+test("invalid optional suggestions do not block a fresh answer retry", async () => {
+  const { model, chunks, message } = await runTurn([response([receiptChunk, {
     type: "tool-call", toolCallId: "bad-suggestions", toolName: "suggestFollowUps", input: JSON.stringify({ suggestions: "not-an-array" }),
-  }], "tool-calls"), response(summaryChunks)]);
-  assert.equal(model.doStreamCalls.length, 2);
-  assert.equal(chunks.some(chunk => chunk.type === "error"), false);
+  }], "tool-calls"), response(summaryChunks), response([])]);
+  assert.equal(model.doStreamCalls.length, 3);
+  assert.equal(chunks.some(chunk => chunk.type === "error" || chunk.type === "tool-output-available"), false);
+  assert.equal(message.parts.find(part => part.type === "text").text, summaryChunks[1].delta);
 });
 
 test("real SDK preserves a partial exploration set through tool execution, UI validation, and starter replacement", async () => {
   const questions = ["How can I contact Joe?", "What did Joe study?"];
   const { model, chunks, message } = await runTurn([response([...summaryChunks, {
     type: "tool-call", toolCallId: "explore", toolName: "suggestFollowUps", input: JSON.stringify({ suggestions: [null, { question: " " }, ...questions.map(question => ({ question }))] }),
-  }], "tool-calls")]);
-  assert.equal(model.doStreamCalls.length, 1);
+  }], "tool-calls"), response([])]);
+  assert.equal(model.doStreamCalls.length, 2);
+  assert.equal(model.doStreamCalls[1].tools.some(tool => tool.name === "suggestFollowUps"), false, "enrichment must not replace accepted suggestions");
   const part = message.parts.find(part => part.type === "tool-suggestFollowUps");
   assert.deepEqual(part.output, questions.map(question => ({ question })));
   assert.equal(chunks.some(chunk => chunk.type === "tool-input-error" || chunk.type === "error"), false);
   await validateUIMessages({ messages: [message], tools: createPortfolioTools(context) });
   const items = getPromptSuggestions([{ id: "legacy", question: "How does Joe modernize legacy systems?" }], [{ id: "turn", role: "user", parts: [] }, message], { legacy: "turn" });
   assert.deepEqual(items.map(item => item.prompt), questions);
+});
+
+test("model receipt assessments are observational and enrichment can still find validated evidence", async () => {
+  const events = [];
+  const tools = createPortfolioTools(context, (...event) => events.push(event));
+  const model = new MockLanguageModelV4({ doStream: [
+    response([...summaryChunks, { type: "tool-call", toolCallId: "assessment", toolName: "showReceipts", input: JSON.stringify({ receipts: [], selectionDecision: "not-needed", selectionNote: "The summary answers the question directly." }) }], "tool-calls"),
+    response([receiptChunk], "tool-calls"),
+  ] });
+  const fallback = portfolioFallbackModel([{ id: "test", model }]);
+  const stream = streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "How does Joe modernize legacy systems?" }], tools, maxRetries: 0 },
+    { restartModel: fallback.restart, onError: () => "Unavailable", record: (...event) => events.push(event) });
+  const chunks = await Array.fromAsync(stream.pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(model.doStreamCalls.length, 2);
+  assert.equal(events.find(event => event[0] === "receipts.checked")[2].modelSelection.decision, "not-needed");
+  const evaluation = events.find(event => event[0] === "enrichment.evaluated")[2];
+  assert.equal(evaluation.initialDecision, "not-needed");
+  assert.equal(evaluation.acceptedReceipts, 1);
+  assert.equal(evaluation.outcome, "added-receipts");
+  assert.equal(chunks.find(chunk => chunk.type === "tool-output-available" && chunk.toolCallId === "receipt-recovery").output[0].company, "Booker");
+  const parsed = tools.showReceipts.inputSchema.parse({ receipts: JSON.parse(receiptChunk.input).receipts, selectionDecision: "invalid diagnostic value", selectionNote: 123 });
+  assert.equal((await tools.showReceipts.execute(parsed, { toolCallId: "test", messages: [] })).length, 1, "optional diagnostic fields cannot reject valid receipts");
 });

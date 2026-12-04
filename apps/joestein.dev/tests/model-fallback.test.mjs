@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { portfolioModelIds, isRateLimitError, isServiceUnavailableError, ModelsUnavailableError, portfolioFallbackModel } from "../lib/model-fallback.ts";
+import { portfolioModelIds, isRateLimitError, isServiceUnavailableError, classifyModelFailure, ModelsUnavailableError, portfolioFallbackModel } from "../lib/model-fallback.ts";
 import { streamPortfolioTurn } from "../lib/portfolio-generation.ts";
 import { createPortfolioTools } from "../lib/portfolio-tools.ts";
 import { guardPortfolioStream, rateLimitMessage, recoveryMessage } from "../lib/chat-stream.ts";
+import { activeAttemptParts } from "../lib/portfolio-history.ts";
 
 const params = { prompt: [] };
 const limited = () => Object.assign(new Error("Quota exceeded"), { statusCode: 429 });
@@ -132,7 +133,8 @@ test("successful fallback streams one summary and executes its receipt renderer 
   const tools = createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] });
   let executions = 0;
   const execute = tools.showReceipts.execute;
-  tools.showReceipts.execute = async (...args) => { executions++; return execute(...args); };
+  // This orchestration test isolates a successful, nonempty validated tool result.
+  tools.showReceipts.execute = async (...args) => { executions++; await execute(...args); return [{ id: "accepted-receipt" }]; };
   const stream = streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "Show Joe’s engineering work." }],
     tools, maxRetries: 0, onError: () => {},
   }, { getModelId: fallback.getModelId, onError: () => "Unexpected error" });
@@ -155,4 +157,129 @@ test("shared cancellation prevents additional model attempts", async () => {
     await assert.rejects(() => fallback.model.doStream({ ...params, abortSignal: controller.signal }));
     assert.equal(unused.model.doStreamCalls.length, 0);
   }
+});
+
+function turn(fallback, tools = createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] })) {
+  return streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "Test portfolio rendering." }],
+    tools, maxRetries: 0, onError: () => {},
+  }, { getModelId: fallback.getModelId, restartModel: fallback.restart, onError: () => "Unexpected error" });
+}
+const deliveredProse = chunks => activeAttemptParts(chunks).filter(chunk => chunk.type === "text-delta").map(chunk => chunk.delta).join("");
+
+test("discarding a tool-only attempt releases model affinity for a fresh answer", async () => {
+  let calls = 0;
+  const first = candidate("primary", () => {
+    if (++calls > 1) throw unavailable();
+    return { stream: simulateReadableStream({ chunks: [
+      { type: "tool-call", toolCallId: "orphan", toolName: "showReceipts", input: '{"receipts":[]}' },
+      { ...finish, finishReason: { unified: "tool-calls", raw: undefined } },
+    ] }) };
+  });
+  const second = candidate("secondary", text);
+  const fallback = portfolioFallbackModel([first, second]);
+  const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(chunks.filter(chunk => chunk.type === "data-answerAttempt").length, 1);
+  assert.equal(chunks.some(chunk => chunk.toolCallId === "orphan"), false);
+  assert.equal(fallback.getModelId(), "secondary");
+});
+
+test("interrupted unconfirmed prose is superseded, and evidence enrichment retains the successful model", async () => {
+  let calls = 0;
+  const first = candidate("primary", () => {
+    if (++calls === 1) return { stream: simulateReadableStream({ chunks: [text[0], { ...text[1], delta: "Incomplete..." }, { type: "error", error: Object.assign(new Error("Internal server error"), { statusCode: 500 }) }] }) };
+    if (calls === 2) return { stream: simulateReadableStream({ chunks: text }) };
+    throw unavailable();
+  });
+  const unused = candidate("unused", text);
+  const fallback = portfolioFallbackModel([first, unused]);
+  const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(calls, 3);
+  assert.equal(unused.model.doStreamCalls.length, 0);
+  assert.equal(chunks.some(chunk => chunk.type === "error"), false);
+});
+
+test("a native receipt phase confirms the summary even if supplementary output fails", async () => {
+  let calls = 0;
+  const first = candidate("primary", () => {
+    if (++calls > 1) throw unavailable();
+    return { stream: simulateReadableStream({ chunks: [
+      ...text.slice(0, -1),
+      { type: "tool-call", toolCallId: "receipt", toolName: "showReceipts", input: '{"receipts":[]}' },
+      { type: "error", error: unavailable() },
+    ] }) };
+  });
+  const unused = candidate("unused", text);
+  const fallback = portfolioFallbackModel([first, unused]);
+  const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(chunks.some(chunk => chunk.type === "data-answerAttempt"), false);
+  assert.equal(calls, 2);
+  assert.equal(unused.model.doStreamCalls.length, 0);
+});
+
+test("one enrichment step uses the fixed summary and does not repeat prose or suggestions", async () => {
+  let calls = 0;
+  const primary = candidate("primary", () => ({ stream: simulateReadableStream({ chunks: ++calls === 1 ? text : [
+    ...text.slice(0, -1).map(part => part.type === "text-delta" ? { ...part, delta: "Do not publish this second summary." } : part),
+    { type: "tool-call", toolCallId: "enriched", toolName: "showReceipts", input: '{"receipts":[]}' },
+    { ...finish, finishReason: { unified: "tool-calls", raw: undefined } },
+  ] }) }));
+  const fallback = portfolioFallbackModel([primary]);
+  const tools = createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] });
+  tools.showReceipts.execute = async () => [{ id: "accepted-receipt" }];
+  const chunks = await Array.fromAsync(turn(fallback, tools).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(calls, 2);
+  assert.equal(chunks.filter(chunk => chunk.type === "tool-output-available").length, 1);
+  assert.ok(JSON.stringify(primary.model.doStreamCalls[1].prompt).includes(text[1].delta));
+});
+
+test("failure policy distinguishes permanent, transient, availability, cancellation and unknown errors", () => {
+  assert.deepEqual(classifyModelFailure({ statusCode: 403, message: "quota permission denied" }), { kind: "permanent", retry: "none" });
+  for (const statusCode of [408, 500, 502, 504]) assert.deepEqual(classifyModelFailure({ statusCode }), { kind: "transient", retry: "same-model" });
+  assert.deepEqual(classifyModelFailure({ cause: { code: "ECONNRESET" } }), { kind: "transient", retry: "same-model" });
+  assert.deepEqual(classifyModelFailure(unavailable()), { kind: "service-unavailable", retry: "next-model" });
+  assert.deepEqual(classifyModelFailure(limited()), { kind: "rate-limit", retry: "next-model" });
+  assert.deepEqual(classifyModelFailure(new Error("Unknown failure")), { kind: "unknown", retry: "none" });
+  assert.equal(classifyModelFailure(unavailable(), true).retry, "none");
+  assert.equal(classifyModelFailure(new ModelsUnavailableError()).retry, "none");
+});
+
+test("permanent and unknown failures do not trigger an answer retry or another model", async () => {
+  for (const error of [400, 401, 403, 404].map(statusCode => Object.assign(new Error("Invalid request"), { statusCode })).concat(new Error("Unknown failure"))) {
+    const primary = candidate("primary", () => { throw error; });
+    const unused = candidate("unused", text);
+    const fallback = portfolioFallbackModel([primary, unused]);
+    const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+    assert.equal(primary.model.doStreamCalls.length, 1);
+    assert.equal(unused.model.doStreamCalls.length, 0);
+    assert.equal(deliveredProse(chunks), recoveryMessage);
+  }
+});
+
+test("an unconfirmed 503 answer is discarded before retrying on the next model", async () => {
+  const primary = candidate("primary", [text[0], { ...text[1], delta: "Discard this fragment" }, { type: "error", error: unavailable() }]);
+  const secondary = candidate("secondary", text);
+  const events = [];
+  const fallback = portfolioFallbackModel([primary, secondary], (...event) => events.push(event));
+  const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(primary.model.doStreamCalls.length, 1);
+  assert.equal(secondary.model.doStreamCalls.length, 2, "fresh answer followed by optional enrichment on the accepted model");
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(chunks.filter(chunk => chunk.type === "data-answerAttempt").length, 1);
+  assert.ok(events.some(event => event[0] === "model.retry-selection" && event[2].nextModel === "secondary"));
+});
+
+test("permanent failure after a confirmed summary preserves prose without requesting enrichment", async () => {
+  const primary = candidate("primary", [...text.slice(0, -1),
+    { type: "tool-call", toolCallId: "assessment", toolName: "showReceipts", input: '{"receipts":[],"selectionDecision":"not-needed"}' },
+    { type: "error", error: Object.assign(new Error("Access denied"), { statusCode: 403 }) },
+  ]);
+  const fallback = portfolioFallbackModel([primary]);
+  const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(primary.model.doStreamCalls.length, 1);
+  assert.equal(chunks.some(chunk => chunk.type === "data-answerAttempt"), false);
 });

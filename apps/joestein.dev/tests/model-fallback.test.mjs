@@ -133,7 +133,8 @@ test("successful fallback streams one summary and executes its receipt renderer 
   const tools = createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] });
   let executions = 0;
   const execute = tools.showReceipts.execute;
-  tools.showReceipts.execute = async (...args) => { executions++; return execute(...args); };
+  // This orchestration test isolates a successful, nonempty validated tool result.
+  tools.showReceipts.execute = async (...args) => { executions++; await execute(...args); return [{ id: "accepted-receipt" }]; };
   const stream = streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "Show Joe’s engineering work." }],
     tools, maxRetries: 0, onError: () => {},
   }, { getModelId: fallback.getModelId, onError: () => "Unexpected error" });
@@ -216,4 +217,21 @@ test("a native receipt phase confirms the summary even if supplementary output f
   assert.equal(chunks.some(chunk => chunk.type === "data-answerAttempt"), false);
   assert.equal(calls, 2);
   assert.equal(unused.model.doStreamCalls.length, 0);
+});
+
+test("one enrichment step uses the fixed summary and does not repeat prose or suggestions", async () => {
+  let calls = 0;
+  const primary = candidate("primary", () => ({ stream: simulateReadableStream({ chunks: ++calls === 1 ? text : [
+    ...text.slice(0, -1).map(part => part.type === "text-delta" ? { ...part, delta: "Do not publish this second summary." } : part),
+    { type: "tool-call", toolCallId: "enriched", toolName: "showReceipts", input: '{"receipts":[]}' },
+    { ...finish, finishReason: { unified: "tool-calls", raw: undefined } },
+  ] }) }));
+  const fallback = portfolioFallbackModel([primary]);
+  const tools = createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] });
+  tools.showReceipts.execute = async () => [{ id: "accepted-receipt" }];
+  const chunks = await Array.fromAsync(turn(fallback, tools).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(calls, 2);
+  assert.equal(chunks.filter(chunk => chunk.type === "tool-output-available").length, 1);
+  assert.ok(JSON.stringify(primary.model.doStreamCalls[1].prompt).includes(text[1].delta));
 });

@@ -1,5 +1,6 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
+import { pageBodyMembers } from "./pageBodyMembers";
 
 export const pageType = defineType({
   name: "page",
@@ -10,30 +11,16 @@ export const pageType = defineType({
     defineField({ name: "slug", type: "slug", options: { source: "title" }, validation: (rule) => rule.required() }),
     defineField({ name: "subtitle", type: "string" }),
     defineField({ name: "eyebrow", type: "string" }),
-    defineField({ name: "body", type: "array", of: [
-      defineArrayMember({ type: "table" }),
-      defineArrayMember({ type: "block", styles: [
-        { title: "Paragraph", value: "normal" }, { title: "Heading 2", value: "h2" },
-        { title: "Heading 3", value: "h3" }, { title: "Heading 4", value: "h4" },
-        { title: "Quote", value: "blockquote" },
-      ], lists: [{ title: "Bullet", value: "bullet" }, { title: "Numbered", value: "number" }], marks: {
-        decorators: [{ title: "Bold", value: "strong" }, { title: "Italic", value: "em" }, { title: "Code", value: "code" }],
-        annotations: [defineArrayMember({ name: "link", type: "object", fields: [
-          defineField({ name: "href", type: "url", validation: (rule) => rule.required().uri({ allowRelative: true, scheme: ["http", "https", "mailto"] }) }),
-        ] })],
-      } }),
-      defineArrayMember({ name: "mermaidDiagram", type: "object", icon: DocumentTextIcon,
-        fields: [
-          defineField({ name: "caption", type: "string" }),
-          defineField({ name: "code", type: "text", rows: 14, validation: (rule) => rule.required() }),
-        ], preview: { select: { caption: "caption" }, prepare: ({ caption }) => ({ title: caption || "Mermaid diagram" }) },
+    defineField({ name: "sections", type: "array", of: [defineArrayMember({ type: "pageSection" })],
+      description: "Ordered article sections. When populated, these supply the page and AI context. Anchors stay stable when headings change.",
+      validation: rule => rule.custom(sections => {
+        const anchors = (sections ?? []).map(section => (section as { anchorId?: string }).anchorId).filter(Boolean);
+        return new Set(anchors).size === anchors.length || "Each section must have a unique anchor ID.";
       }),
-      defineArrayMember({ name: "codeBlock", type: "object", icon: DocumentTextIcon,
-        fields: [
-          defineField({ name: "language", type: "string" }),
-          defineField({ name: "code", type: "text", rows: 10, validation: (rule) => rule.required() }),
-        ], preview: { select: { language: "language" }, prepare: ({ language }) => ({ title: language ? `${language} code` : "Code block" }) },
-      }),
-    ] }),
+    }),
+    defineField({ name: "body", type: "array", of: pageBodyMembers(),
+      description: "Body for pages without sections. Existing content is retained for compatibility when sections are introduced.",
+      hidden: ({ document }) => Array.isArray(document?.sections) && document.sections.length > 0,
+    }),
   ],
 });

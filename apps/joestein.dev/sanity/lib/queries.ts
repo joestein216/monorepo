@@ -7,9 +7,11 @@ export const PORTFOLIO_CONTEXT_QUERY = defineQuery(`{
     promptExperience{maxReceipts, invitation, placeholder, submitLabel, pendingLabel, starterQuestions[]{_key, question}}
   },
   "colophonSummary": *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{
-    title, subtitle, "plainText": pt::text(body),
-    "technicalBlocks": body[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code},
-    "tables": body[_type == "table"]{_key, caption, headers, rows[]{_key, cells}}
+    title, subtitle,
+    "sections": sections[]{_key, heading, anchorId},
+    "plainText": select(count(sections) > 0 => array::join(sections[]{"text": heading + "\n\n" + coalesce(pt::text(body), "")}.text, "\n\n"), pt::text(body)),
+    "technicalBlocks": select(count(sections) > 0 => sections[].body[], body)[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code},
+    "tables": select(count(sections) > 0 => sections[].body[], body)[_type == "table"]{_key, caption, headers, rows[]{_key, cells}}
   },
   "about": *[_type == "about" && _id == "about"][0]{
     _id, headline, intro, story, nextRole, advisory, contact,
@@ -37,7 +39,9 @@ export const PORTFOLIO_CONTEXT_QUERY = defineQuery(`{
 
 export const COLOPHON_PAGE_QUERY = defineQuery(`
   *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{
-    _id, title, subtitle, eyebrow, "slug": slug.current, body, "plainText": pt::text(body)
+    _id, title, subtitle, eyebrow, "slug": slug.current, body,
+    sections[]{_key, heading, anchorId, body},
+    "plainText": select(count(sections) > 0 => array::join(sections[]{"text": heading + "\n\n" + coalesce(pt::text(body), "")}.text, "\n\n"), pt::text(body))
   }
 `);
 

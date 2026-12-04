@@ -2,6 +2,7 @@ import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import Link from "next/link";
 import type { COLOPHON_PAGE_QUERY_RESULT, Table } from "@/sanity.types";
 import { MermaidDiagram } from "./mermaid-diagram";
+import { SectionLink } from "./section-link";
 
 export type ColophonPage = NonNullable<COLOPHON_PAGE_QUERY_RESULT>;
 
@@ -55,13 +56,30 @@ const components: PortableTextComponents = {
 };
 
 export function ColophonContent({ page }: { page: ColophonPage }) {
+  const sections = (page.sections ?? []).map(section => ({ ...section,
+    anchorId: section.anchorId || `section-${section._key}`, heading: section.heading || "Section",
+  }));
   return <article data-slot="colophon-article">
     <header data-slot="colophon-introduction">
       {page.eyebrow && <p data-slot="colophon-eyebrow">{page.eyebrow}</p>}
       <h1 data-slot="colophon-title">{page.title}</h1>
       {page.subtitle && <p data-slot="colophon-subtitle">{page.subtitle}</p>}
     </header>
-    {page.body?.length ? <PortableText value={page.body} components={components} /> : <p data-slot="colophon-paragraph">Engineering notes are being prepared.</p>}
+    {sections.length > 0 ? <>
+      <nav aria-label="Article contents" data-slot="colophon-toc">
+        <h2 data-slot="colophon-toc-heading">On this page</h2>
+        <ul data-slot="colophon-toc-list" role="list">{sections.map(section => <li key={section._key} data-slot="colophon-toc-item">
+          <a href={`#${section.anchorId}`} data-slot="colophon-toc-link">{section.heading}</a>
+        </li>)}</ul>
+      </nav>
+      {sections.map(section => <section key={section._key} aria-labelledby={section.anchorId} data-slot="colophon-section">
+        <header data-slot="colophon-section-heading">
+          <h2 id={section.anchorId} tabIndex={-1} data-slot="colophon-h2">{section.heading}</h2>
+          <SectionLink anchorId={section.anchorId} heading={section.heading} />
+        </header>
+        {section.body?.length ? <PortableText value={section.body} components={components} /> : null}
+      </section>)}
+    </> : page.body?.length ? <PortableText value={page.body} components={components} /> : <p data-slot="colophon-paragraph">Engineering notes are being prepared.</p>}
     <footer data-slot="colophon-footer"><Link href="/?mode=prompt" prefetch={false}>Ask Joe’s portfolio a question</Link></footer>
   </article>;
 }

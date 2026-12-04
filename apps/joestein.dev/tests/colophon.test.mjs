@@ -93,7 +93,7 @@ test("table text is escaped and Markdown diagram captions are preserved exactly 
   const diagram = body.find(block => block._type === "mermaidDiagram");
   assert.equal(diagram.caption, "Exact diagram caption.");
   assert.equal(body.some(block => block.children?.some(span => span.text === diagram.caption)), false);
-  const html = renderToStaticMarkup(React.createElement(ColophonContent, { page: { ...document, body } }));
+  const html = renderToStaticMarkup(React.createElement(ColophonContent, { page: { ...document, body, sections: undefined } }));
   assert.ok(html.includes("&lt;script&gt;"));
   assert.equal(html.includes("<script>"), false);
   assert.ok(html.includes('data-slot="colophon-table-cell">input</td>'));
@@ -102,7 +102,7 @@ test("table text is escaped and Markdown diagram captions are preserved exactly 
 test("archived flat-body articles remain compatible with the importer and renderer", () => {
   const archived = buildColophonDocument(readFileSync(new URL("../content/making-of-joestein-dev.md", import.meta.url), "utf8"));
   assert.equal(archived.body.filter(block => block._type === "mermaidDiagram").length, 2);
-  const html = renderToStaticMarkup(React.createElement(ColophonContent, { page: archived }));
+  const html = renderToStaticMarkup(React.createElement(ColophonContent, { page: { ...archived, sections: undefined } }));
   assert.ok(html.includes("stateDiagram-v2"));
   assert.ok(html.includes('data-slot="colophon-list"'));
 });

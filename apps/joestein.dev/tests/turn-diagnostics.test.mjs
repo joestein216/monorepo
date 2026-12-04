@@ -39,7 +39,7 @@ test("real SDK data parts expose raw proposals, rejection rules, fallback and de
   const primary = new MockLanguageModelV4({ doStream: () => { throw Object.assign(new Error("Quota exceeded"), { statusCode: 429 }); } });
   const secondary = new MockLanguageModelV4({ doStream: async () => ({ stream: simulateReadableStream({ chunks: [...text,
     { type: "tool-call", toolCallId: "receipts", toolName: "showReceipts", input: JSON.stringify(rawReceipts) },
-    { type: "tool-call", toolCallId: "suggestions", toolName: "suggestFollowUps", input: '{"suggestions":[]}' }, finish("tool-calls"),
+    { type: "tool-call", toolCallId: "suggestions", toolName: "suggestFollowUps", input: '{"suggestions":"not-an-array"}' }, finish("tool-calls"),
   ] }) }) });
   const stream = createUIMessageStream({ execute: async ({ writer }) => {
     writer.write({ type: "start" });

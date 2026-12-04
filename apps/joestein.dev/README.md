@@ -165,6 +165,16 @@ Regression checks cover lossless splitting, anchor collisions, TOC targets, clip
 
 The closing paragraph also offers Copy Article Link and Share Article alongside its editorial links. Both use the current origin plus `/colophon`, excluding query parameters and section anchors. Native sharing runs directly from the button activation; unsupported or failed sharing uses the Clipboard API, while cancellation leaves the UI unchanged. Completed actions become disabled checkmarked confirmations with a polite announcement. If clipboard access also fails, a normal article link is available for manual copying; no custom sharing dialog or clipboard workaround is introduced. Browser-reported share completion is not proof of delivery to a recipient.
 
+## Exploration prompts: optional, variable-sized suggestions
+
+Follow-up suggestions now invite exploration across the portfolio. Shared guidance supplies both the system prompt and tool description: the current question and summary provide a starting point, but deeper questions, related work, and other supported areas are all welcome. A suggestion need not be a subtopic or have a supporting receipt. This change does not loosen factual grounding for answers or receipt validation.
+
+There is no minimum or exact-three requirement. The tool delivers up to three questions in provider order, and the navigation replaces the originating starter with whatever nonempty set arrives. Empty output leaves that starter available. Existing flat identities and lineage remain intact; suggestions from another turn do not replace it. There is no new generation or repair call to obtain suggestions.
+
+Validation is intentionally limited to transport shape and usability bounds. The provider sees object/string inputs; malformed individual entries normalize to empty candidates and are skipped without rejecting valid siblings. Execution trims text, excludes empty/malformed questions and questions over 200 characters, and retains the first three valid candidates. The short 5–10-word / preferably-under-65-character wording is generation guidance, not a rejection rule. Starter questions keep their existing separate editorial constraints. There is no application-level relevance, subject, hierarchy, or uniqueness filter. Diagnostics report accepted counts and individual exclusion reasons; original raw arguments remain in the provider trace.
+
+Regression checks cover zero/one/two/three/extra candidates, malformed siblings, longer usable questions, a real SDK stream through UI-message validation, partial starter replacement, and unchanged receipt/summary behavior. These use simulated model output; qualitative suggestion quality remains a live editorial evaluation rather than a guarantee of the schema.
+
 ## Reusable SVG exhibits
 
 `svgExhibit` is a reusable Portable Text object available in both page bodies and section bodies. It stores an editorial/accessibility `title`, raw `svg`, visible `caption`, and optional `accessibleDescription`. The standalone renderer is independent of Colophon. Its first example, `content/exhibits/receipt-layout.svg`, adapts the supplied six-card schematic without changing its geometry. Gemini receives title, caption, and description through `colophonSummary.exhibits`; raw SVG markup does not enter its context.

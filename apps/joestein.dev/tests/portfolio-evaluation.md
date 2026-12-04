@@ -15,7 +15,7 @@ Run against current published Sanity content. Never save responses as runtime fa
 For evidence questions: prose first, zero to the configured maximum of ranked receipts (six initially), clear type metadata,
 third-person vignettes, up to three optional exploration questions, and no repeated summary or closing filler.
 Try summary-only questions about contacting Joe or consulting as well. Suggestions may go deeper,
-explore related work, or introduce another supported area of the portfolio; fewer than three are valid.
+explore related work or subjects already discussed, prioritizing the current question and answer; fewer than three are valid.
 Ask another complete question afterward to check retained conversational context.
 
 Also test Stop, a disconnected request, and retry: partial live output stays readable,

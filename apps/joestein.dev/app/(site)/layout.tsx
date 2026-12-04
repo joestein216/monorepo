@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { draftMode } from "next/headers";
 import { VisualEditing } from "next-sanity/visual-editing";
 import { SanityLive } from "@/sanity/lib/live";
+import { socialMetadata } from "@/lib/social-metadata";
 
 const display = Instrument_Serif({ subsets: ["latin"], weight: "400", variable: "--font-display", display: "swap" });
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
@@ -12,8 +13,7 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", displ
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 export const metadata: Metadata = {
-  title: "Joe Stein | Engineering Portfolio",
-  description: "Joe Stein’s engineering experience, projects, and resume.",
+  ...socialMetadata("portfolio"),
   applicationName: "joestein.dev",
   manifest: "/manifest.webmanifest",
   icons: {

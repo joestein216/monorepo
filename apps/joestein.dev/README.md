@@ -165,6 +165,8 @@ The closing paragraph also offers Copy Article Link and Share Article alongside 
 
 ## Brand marks and app icons
 
+The [brand asset reference](assets/brand/README.md) documents the complete [generated inventory](assets/brand/inventory.json), sources, regeneration, and preview-cache troubleshooting. `pnpm --filter joestein.dev brand:generate` now also produces distinct 1200 × 630 social cards for the portfolio and Making of article. Shared metadata supplies canonical production URLs, complete Open Graph and X/Twitter large-summary cards, and image descriptions. Article title/subtitle remain Sanity-owned; static artwork uses the versioned local card configuration. No request-time image renderer or model call is involved.
+
 `assets/brand/mark.svg` preserves the supplied gramophone vector. The header uses a transparent light-ink PNG and the shared footer uses its dark-ink companion; both are decorative beside the accessible brand name. Intrinsic image dimensions come from generated asset metadata, while `--size-brand-header` and `--size-brand-footer` control display size within the existing rows.
 
 The site declares separate light/dark SVG favicons selected by browser color preference, an ICO fallback containing 16/32/48 PNG entries, an opaque 180px Apple touch icon, and a web manifest with 192/512 app icons plus a separate 512px maskable icon. Maskable artwork fits inside the central safe circle. App icons use the archival-paper surface; the fallback ICO also has a contrasting surface for clients without theme-aware SVG selection.

@@ -1,0 +1,135 @@
+{
+  "generator": "pnpm --filter joestein.dev brand:generate",
+  "sources": [
+    "assets/brand/mark.svg",
+    "app/globals.css",
+    "assets/brand/social-cards.json",
+    "assets/brand/fonts/"
+  ],
+  "assets": [
+    {
+      "file": "public/brand/logo-light.png",
+      "purpose": "Transparent light-ink brand mark",
+      "bytes": 58381,
+      "width": 371,
+      "height": 512,
+      "format": "png"
+    },
+    {
+      "file": "public/brand/logo-dark.png",
+      "purpose": "Transparent dark-ink brand mark",
+      "bytes": 43983,
+      "width": 371,
+      "height": 512,
+      "format": "png"
+    },
+    {
+      "file": "public/icons/favicon-light.svg",
+      "purpose": "light browser theme favicon",
+      "bytes": 3583,
+      "width": 960,
+      "height": 960,
+      "format": "svg"
+    },
+    {
+      "file": "public/icons/favicon-light-32.png",
+      "purpose": "light theme raster favicon alternative",
+      "bytes": 1269,
+      "width": 32,
+      "height": 32,
+      "format": "png"
+    },
+    {
+      "file": "public/icons/favicon-light-48.png",
+      "purpose": "light theme raster favicon alternative",
+      "bytes": 2258,
+      "width": 48,
+      "height": 48,
+      "format": "png"
+    },
+    {
+      "file": "public/icons/favicon-dark.svg",
+      "purpose": "dark browser theme favicon",
+      "bytes": 3583,
+      "width": 960,
+      "height": 960,
+      "format": "svg"
+    },
+    {
+      "file": "public/icons/favicon-dark-32.png",
+      "purpose": "dark theme raster favicon alternative",
+      "bytes": 1446,
+      "width": 32,
+      "height": 32,
+      "format": "png"
+    },
+    {
+      "file": "public/icons/favicon-dark-48.png",
+      "purpose": "dark theme raster favicon alternative",
+      "bytes": 2624,
+      "width": 48,
+      "height": 48,
+      "format": "png"
+    },
+    {
+      "file": "app/favicon.ico",
+      "purpose": "Legacy/browser fallback: 16, 32 and 48px entries",
+      "bytes": 4567
+    },
+    {
+      "file": "public/icons/apple-touch-icon.png",
+      "purpose": "Apple home-screen icon",
+      "bytes": 13347,
+      "width": 180,
+      "height": 180,
+      "format": "png"
+    },
+    {
+      "file": "public/icons/app-192.png",
+      "purpose": "Manifest app icon",
+      "bytes": 14525,
+      "width": 192,
+      "height": 192,
+      "format": "png"
+    },
+    {
+      "file": "public/icons/app-512.png",
+      "purpose": "Manifest app icon",
+      "bytes": 45933,
+      "width": 512,
+      "height": 512,
+      "format": "png"
+    },
+    {
+      "file": "public/icons/app-maskable-512.png",
+      "purpose": "Manifest maskable icon with safe-zone padding",
+      "bytes": 37413,
+      "width": 512,
+      "height": 512,
+      "format": "png"
+    },
+    {
+      "file": "app/manifest.webmanifest",
+      "purpose": "App install metadata; no offline service worker",
+      "bytes": 738
+    },
+    {
+      "file": "public/social/portfolio-v1.png",
+      "purpose": "Open Graph / large summary card for /",
+      "alt": "Joe Stein’s gramophone mark on archival paper. Ask a question. Pull the receipts. joestein.dev.",
+      "bytes": 89757,
+      "width": 1200,
+      "height": 630,
+      "format": "png"
+    },
+    {
+      "file": "public/social/colophon-v1.png",
+      "purpose": "Open Graph / large summary card for /colophon",
+      "alt": "Joe Stein’s gramophone mark on archival paper. The making of joestein.dev: structured content, grounded AI, and human judgment.",
+      "bytes": 89175,
+      "width": 1200,
+      "height": 630,
+      "format": "png"
+    }
+  ]
+}

@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { portfolioModelIds, isRateLimitError, ModelsRateLimitedError, rateLimitFallbackModel } from "../lib/model-fallback.ts";
+import { portfolioModelIds, isRateLimitError, isServiceUnavailableError, ModelsUnavailableError, portfolioFallbackModel } from "../lib/model-fallback.ts";
 import { streamPortfolioTurn } from "../lib/portfolio-generation.ts";
 import { createPortfolioTools } from "../lib/portfolio-tools.ts";
 import { guardPortfolioStream, rateLimitMessage, recoveryMessage } from "../lib/chat-stream.ts";
 
 const params = { prompt: [] };
 const limited = () => Object.assign(new Error("Quota exceeded"), { statusCode: 429 });
+const unavailable = () => Object.assign(new Error("This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."), { statusCode: 503 });
 const finish = { type: "finish", finishReason: { unified: "stop", raw: undefined }, usage: {
   inputTokens: { total: 1, noCache: 1 }, outputTokens: { total: 1, text: 1 },
 } };
@@ -37,26 +38,69 @@ test("thrown quota and pre-output error chunks advance in order without leaking 
   const first = candidate("primary", () => { throw limited(); });
   const second = candidate("secondary", [{ type: "stream-start", warnings: [] }, { type: "error", error: limited() }]);
   const third = candidate("third", text);
-  const fallback = rateLimitFallbackModel([first, second, third]);
+  const fallback = portfolioFallbackModel([first, second, third]);
   assert.deepEqual(await read(fallback.model), text);
   assert.equal(fallback.getModelId(), "third");
   for (const item of [first, second, third]) assert.equal(item.model.doStreamCalls.length, 1);
 });
 
-test("successful primary makes no fallback calls; non-quota errors fail immediately", async () => {
+test("successful primary makes no fallback calls; unrelated errors fail immediately", async () => {
   const unused = candidate("unused", text);
-  const successful = rateLimitFallbackModel([candidate("primary", text), unused]);
+  const successful = portfolioFallbackModel([candidate("primary", text), unused]);
   assert.deepEqual(await read(successful.model), text);
-  const outage = Object.assign(new Error("High demand"), { statusCode: 503 });
-  const broken = rateLimitFallbackModel([candidate("primary", () => { throw outage; }), unused]);
-  await assert.rejects(() => read(broken.model), error => error === outage);
+  for (const statusCode of [400, 401, 403, 404, 500, 502, 504]) {
+    const error = Object.assign(new Error("Request failed"), { statusCode });
+    const broken = portfolioFallbackModel([candidate("primary", () => { throw error; }), unused]);
+    await assert.rejects(() => read(broken.model), received => received === error);
+  }
   assert.equal(unused.model.doStreamCalls.length, 0);
+});
+
+test("service unavailability classification handles structured and wrapped errors without widening to generic failures", () => {
+  for (const error of [unavailable(), { status: 503 }, { code: 503 }, { status: "UNAVAILABLE" },
+    { responseBody: JSON.stringify({ error: { code: 503, status: "UNAVAILABLE" } }) },
+    { cause: unavailable() }, { error: unavailable() }, { lastError: unavailable() }, { errors: [unavailable()] },
+    new Error("Service unavailable"), new Error("UNAVAILABLE: Please try again later")]) assert.equal(isServiceUnavailableError(error), true);
+  const cyclic = {}; cyclic.cause = cyclic;
+  for (const error of [limited(), cyclic, null, new Error("Feature unavailable"), new Error("Network failure"), { statusCode: 401 }, { statusCode: 500 }]) assert.equal(isServiceUnavailableError(error), false);
+});
+
+test("503 and pre-output UNAVAILABLE stream chunks fall back once per model with distinct diagnostics", async () => {
+  const events = [];
+  const first = candidate("primary", () => { throw unavailable(); });
+  const second = candidate("secondary", [{ type: "stream-start", warnings: [] }, { type: "error", error: { status: "UNAVAILABLE" } }]);
+  const third = candidate("third", text);
+  const fallback = portfolioFallbackModel([first, second, third], (...event) => events.push(event));
+  const signal = new AbortController().signal;
+  assert.deepEqual(await Array.fromAsync((await fallback.model.doStream({ ...params, abortSignal: signal })).stream), text);
+  assert.equal(fallback.getModelId(), "third");
+  for (const item of [first, second, third]) {
+    assert.equal(item.model.doStreamCalls.length, 1);
+    assert.equal(item.model.doStreamCalls[0].abortSignal, signal, "all candidates share the original deadline/cancellation signal");
+  }
+  const failures = events.filter(event => event[0] === "model.failure");
+  assert.ok(failures.every(event => event[2].classification.serviceUnavailable && !event[2].classification.rateLimited));
+  assert.ok(events.filter(event => event[0] === "model.fallback").every(event => event[2].reason === "service-unavailable"));
+});
+
+test("503 after text or tool output and during a subsequent completion never switches models", async () => {
+  for (const output of [[text[0], text[1]], [{ type: "tool-call", toolCallId: "receipts", toolName: "showReceipts", input: '{"receipts":[]}' }]]) {
+    const primary = candidate("primary", [...output, { type: "error", error: unavailable() }]);
+    const unused = candidate("unused", text);
+    const fallback = portfolioFallbackModel([primary, unused]);
+    const chunks = await read(fallback.model);
+    assert.equal(chunks.at(-1).type, "error");
+    assert.equal(unused.model.doStreamCalls.length, 0);
+    primary.model.doStream = async () => { throw unavailable(); };
+    await assert.rejects(() => read(fallback.model), isServiceUnavailableError);
+    assert.equal(unused.model.doStreamCalls.length, 0);
+  }
 });
 
 test("quota after text starts never restarts the answer or switches a completion step", async () => {
   const primary = candidate("primary", [text[0], text[1], { type: "error", error: limited() }]);
   const unused = candidate("unused", text);
-  const fallback = rateLimitFallbackModel([primary, unused]);
+  const fallback = portfolioFallbackModel([primary, unused]);
   const chunks = await read(fallback.model);
   assert.equal(chunks.at(-1).type, "error");
   assert.equal(unused.model.doStreamCalls.length, 0);
@@ -68,11 +112,11 @@ test("quota after text starts never restarts the answer or switches a completion
 });
 
 test("all-model exhaustion becomes an operational summary instead of an error banner", async () => {
-  const candidates = portfolioModelIds().map(id => candidate(id, () => { throw limited(); }));
-  const fallback = rateLimitFallbackModel(candidates);
+  const candidates = portfolioModelIds().map((id, index) => candidate(id, () => { throw index % 2 ? unavailable() : limited(); }));
+  const fallback = portfolioFallbackModel(candidates);
   const stream = streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "Test portfolio rendering." }],
     tools: createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] }), maxRetries: 0, onError: () => {},
-  }, { getModelId: fallback.getModelId, onError: error => error instanceof ModelsRateLimitedError ? rateLimitMessage : "Unexpected error" });
+  }, { getModelId: fallback.getModelId, onError: error => error instanceof ModelsUnavailableError ? rateLimitMessage : "Unexpected error" });
   const chunks = await Array.fromAsync(stream.pipeThrough(guardPortfolioStream(new AbortController().signal)));
   assert.equal(chunks.some(chunk => chunk.type === "error"), false);
   assert.equal(chunks.filter(chunk => chunk.type === "text-delta").map(chunk => chunk.delta).join(""), recoveryMessage);
@@ -80,11 +124,11 @@ test("all-model exhaustion becomes an operational summary instead of an error ba
 });
 
 test("successful fallback streams one summary and executes its receipt renderer exactly once", async () => {
-  const primary = candidate("primary", () => { throw limited(); });
+  const primary = candidate("primary", () => { throw unavailable(); });
   const secondary = candidate("secondary", [...text.slice(0, -1), {
     type: "tool-call", toolCallId: "receipts", toolName: "showReceipts", input: JSON.stringify({ receipts: [] }),
   }, { ...finish, finishReason: { unified: "tool-calls", raw: undefined } }]);
-  const fallback = rateLimitFallbackModel([primary, secondary]);
+  const fallback = portfolioFallbackModel([primary, secondary]);
   const tools = createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] });
   let executions = 0;
   const execute = tools.showReceipts.execute;
@@ -103,10 +147,12 @@ test("successful fallback streams one summary and executes its receipt renderer 
 });
 
 test("shared cancellation prevents additional model attempts", async () => {
-  const controller = new AbortController();
-  const unused = candidate("unused", text);
-  const primary = candidate("primary", () => { controller.abort(); throw limited(); });
-  const fallback = rateLimitFallbackModel([primary, unused]);
-  await assert.rejects(() => fallback.model.doStream({ ...params, abortSignal: controller.signal }));
-  assert.equal(unused.model.doStreamCalls.length, 0);
+  for (const failure of [limited, unavailable]) {
+    const controller = new AbortController();
+    const unused = candidate("unused", text);
+    const primary = candidate("primary", () => { controller.abort(); throw failure(); });
+    const fallback = portfolioFallbackModel([primary, unused]);
+    await assert.rejects(() => fallback.model.doStream({ ...params, abortSignal: controller.signal }));
+    assert.equal(unused.model.doStreamCalls.length, 0);
+  }
 });

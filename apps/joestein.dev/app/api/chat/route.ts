@@ -8,7 +8,7 @@ import { getPortfolioPromptData } from "@/lib/receipt-catalog";
 import { createPortfolioTools, type PortfolioMessage } from "@/lib/portfolio-tools";
 import { guardPortfolioStream, recoveryMessage } from "@/lib/chat-stream";
 import { streamPortfolioTurn } from "@/lib/portfolio-generation";
-import { portfolioModelIds, rateLimitFallbackModel } from "@/lib/model-fallback";
+import { portfolioModelIds, portfolioFallbackModel } from "@/lib/model-fallback";
 import { createTurnDiagnostics, diagnosticError } from "@/lib/turn-diagnostics";
 import { textOnlyHistory } from "@/lib/portfolio-history";
 import { getReceiptPolicy, receiptSelectionGuidance } from "@/lib/receipt-policy";
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
         });
         const tools = createPortfolioTools(context, record);
         const modelIds = portfolioModelIds(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite");
-        const fallback = rateLimitFallbackModel(modelIds.map(id => ({ id, model: google(id) })), record);
+        const fallback = portfolioFallbackModel(modelIds.map(id => ({ id, model: google(id) })), record);
         record("turn.policy", "Applied the response rules", { modelIds, maxGenerationSteps: 2, modelDeadlineMs: 50_000, maxRetriesPerModel: 0,
           receiptLimit: receiptPolicy.maximum, maxOutputTokens: receiptPolicy.maxOutputTokens, summaryRequired: true, receiptsRequired: false, followUpsRequired: false });
         const answer = streamPortfolioTurn({

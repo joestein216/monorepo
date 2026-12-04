@@ -5,7 +5,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { createTurnDiagnostics, diagnosticError } from "../lib/turn-diagnostics.ts";
 import { textOnlyHistory } from "../lib/portfolio-history.ts";
 import { createPortfolioTools } from "../lib/portfolio-tools.ts";
-import { rateLimitFallbackModel } from "../lib/model-fallback.ts";
+import { portfolioFallbackModel } from "../lib/model-fallback.ts";
 import { streamPortfolioTurn } from "../lib/portfolio-generation.ts";
 import { guardPortfolioStream } from "../lib/chat-stream.ts";
 
@@ -46,7 +46,7 @@ test("real SDK data parts expose raw proposals, rejection rules, fallback and de
     writer.write({ type: "data-receiptPolicy", data: { maximum: 6 } });
     const trace = createTurnDiagnostics(event => writer.write({ type: "data-trace", id: event.id, data: event }));
     const tools = createPortfolioTools(context, trace.record);
-    const fallback = rateLimitFallbackModel([{ id: "primary", model: primary }, { id: "secondary", model: secondary }], trace.record);
+    const fallback = portfolioFallbackModel([{ id: "primary", model: primary }, { id: "secondary", model: secondary }], trace.record);
     const answer = streamPortfolioTurn({ model: fallback.model, tools, messages: [{ role: "user", content: "Tell me about booking." }], maxRetries: 0, onError: () => {} },
       { onError: () => "Unavailable", getModelId: fallback.getModelId, record: trace.record, sendStart: false });
     for await (const chunk of answer.pipeThrough(guardPortfolioStream(new AbortController().signal, undefined, { record: trace.record }))) {

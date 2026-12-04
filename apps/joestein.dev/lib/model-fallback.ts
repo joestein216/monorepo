@@ -9,14 +9,13 @@ export function portfolioModelIds(primary = "gemini-3.5-flash-lite") {
   return [...new Set([primary, "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash"])];
 }
 
-export function isRateLimitError(error: unknown): boolean {
+function matchesError(error: unknown, matches: (item: Record<string, unknown>) => boolean): boolean {
   const seen = new Set<unknown>();
   function inspect(value: unknown): boolean {
     if (!value || typeof value !== "object" || seen.has(value)) return false;
     seen.add(value);
     const item = value as Record<string, unknown>;
-    if (item.statusCode === 429 || item.status === 429 || item.code === 429 || item.status === "RESOURCE_EXHAUSTED" || item.code === "RESOURCE_EXHAUSTED") return true;
-    if (typeof item.message === "string" && /RESOURCE_EXHAUSTED|rate[\s_-]*limit|too many requests|\bquota\b/i.test(item.message)) return true;
+    if (matches(item)) return true;
     if (typeof item.responseBody === "string") {
       try { if (inspect(JSON.parse(item.responseBody))) return true; } catch { /* Not every provider response is JSON. */ }
     }
@@ -26,17 +25,29 @@ export function isRateLimitError(error: unknown): boolean {
   return inspect(error);
 }
 
-export class ModelsRateLimitedError extends Error {
+export function isRateLimitError(error: unknown): boolean {
+  return matchesError(error, item => item.statusCode === 429 || item.status === 429 || item.code === 429 ||
+    item.status === "RESOURCE_EXHAUSTED" || item.code === "RESOURCE_EXHAUSTED" ||
+    (typeof item.message === "string" && /RESOURCE_EXHAUSTED|rate[\s_-]*limit|too many requests|\bquota\b/i.test(item.message)));
+}
+
+export function isServiceUnavailableError(error: unknown): boolean {
+  return matchesError(error, item => item.statusCode === 503 || item.status === 503 || item.code === 503 ||
+    item.status === "UNAVAILABLE" || item.code === "UNAVAILABLE" ||
+    (typeof item.message === "string" && /\bservice[\s_-]+unavailable\b|^UNAVAILABLE\b/i.test(item.message)));
+}
+
+export class ModelsUnavailableError extends Error {
   constructor() {
-    super("All configured portfolio models are rate limited.");
-    this.name = "ModelsRateLimitedError";
+    super("All configured portfolio models are rate limited or temporarily unavailable.");
+    this.name = "ModelsUnavailableError";
   }
 }
 
 // One request-scoped wrapper is shared by the initial and completion steps.
 // Buffer only provider bookkeeping. Once answer/tool chunks escape, switching
 // models is unsafe and the existing partial-answer recovery UI takes over.
-export function rateLimitFallbackModel(candidates: Candidate[], record: DiagnosticRecorder = () => {}) {
+export function portfolioFallbackModel(candidates: Candidate[], record: DiagnosticRecorder = () => {}) {
   if (!candidates.length) throw new Error("At least one portfolio model is required.");
   let selected = 0;
   let committed = false;
@@ -95,16 +106,20 @@ export function rateLimitFallbackModel(candidates: Candidate[], record: Diagnost
               async cancel(reason) { complete("stream-cancelled"); await source.cancel(reason); source.releaseLock(); },
             }) };
           } catch (error) {
-            record("model.failure", "Classified a model failure", { model: candidate.id, error: diagnosticError(error), classification: { rateLimited: isRateLimitError(error), outputCommitted: committed, aborted: params.abortSignal?.aborted ?? false }, rule: "fallback-only-on-quota-before-output", action: params.abortSignal?.aborted || committed || !isRateLimitError(error) ? "stop-model-attempts" : selected === candidates.length - 1 ? "all-models-exhausted" : "try-next-model" }, "notice");
+            const rateLimited = isRateLimitError(error);
+            const serviceUnavailable = isServiceUnavailableError(error);
+            const reason = rateLimited ? "rate-limit" : serviceUnavailable ? "service-unavailable" : undefined;
+            const stopped = params.abortSignal?.aborted || committed || !reason;
+            record("model.failure", "Classified a model failure", { model: candidate.id, error: diagnosticError(error), classification: { rateLimited, serviceUnavailable, outputCommitted: committed, aborted: params.abortSignal?.aborted ?? false }, rule: "fallback-only-on-quota-or-unavailability-before-output", action: stopped ? "stop-model-attempts" : selected === candidates.length - 1 ? "all-models-exhausted" : "try-next-model" }, "notice");
             await reader?.cancel().catch(() => {});
             reader?.releaseLock();
-            if (params.abortSignal?.aborted || committed || !isRateLimitError(error)) throw error;
-            record("model.fallback", candidates[selected + 1] ? "Switched model after rate limiting" : "All available models were rate limited", { previousModel: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, rule: "quota-fallback-before-output", reason: "rate-limit" }, "notice");
-            console.warn("[Portfolio Model Fallback]:", { model: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, reason: "rate-limit" });
-            if (selected === candidates.length - 1) throw new ModelsRateLimitedError();
+            if (params.abortSignal?.aborted || committed || !reason) throw error;
+            record("model.fallback", candidates[selected + 1] ? rateLimited ? "Switched model after rate limiting" : "Switched model after service unavailability" : "All available models were rate limited or unavailable", { previousModel: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, rule: "availability-fallback-before-output", reason }, "notice");
+            console.warn("[Portfolio Model Fallback]:", { model: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, reason });
+            if (selected === candidates.length - 1) throw new ModelsUnavailableError();
           }
         }
-        throw new ModelsRateLimitedError();
+        throw new ModelsUnavailableError();
       },
     },
   });

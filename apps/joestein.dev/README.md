@@ -149,6 +149,18 @@ This is a deliberate assurance level for a personal portfolio with a small edito
 
 For a mission-critical system, we would enforce technology identity by `_ref` at every supported write boundary, including APIs, imports, and agent/MCP ingestion. We would restrict write credentials to those controlled paths, use revision-checked mutations or appropriate transactions for concurrent read/modify/write operations, and use database uniqueness constraints where the chosen datastore supports them. We would also validate data before critical downstream use, define explicit rejection/recovery behavior, and add ingestion regression checks plus automated audits for existing or externally written violations. Audits detect violations; they do not substitute for write-time enforcement. These layers are candidates for a later portfolio iteration as its ingestion paths or consequences grow; they are intentionally outside this change. The Studio rule is an editorial guardrail, not a claim of end-to-end data integrity or LLM narrative accuracy.
 
+## Colophon sections and shareable anchors
+
+The Making of page supports ordered, independently editable sections in Studio. Each section owns its heading, stable `anchorId`, and Portable Text body, including tables, diagrams, and code. The table of contents derives from that same ordered collection. Renaming a heading does not rename its anchor; keep published anchor IDs unchanged to preserve shared links. Studio validates anchor format and uniqueness within the page.
+
+Native TOC links navigate to focusable section headings. Always-visible copy-link buttons use the Clipboard API, announce success, and expose a normal section link if copying is unavailable. Copying preserves the current origin and pathname, discards query parameters, and does not move the reader's position. Styling remains in semantic tokens and `data-slot` hooks; only the small clipboard control requires client state.
+
+The published article was split at its eight existing h2 headings, preserving all remaining content blocks and keys, including five tables and eleven diagrams. Its pre-conversion snapshot is `content/archive/2026-12-04-colophon-before-sections.json`. The old flat `body` remains as a compatibility snapshot for the previously deployed renderer and rollback. Once sections exist, the new renderer and AI projections use them exclusively; the legacy body is hidden in Studio and is not a second active editorial source. Rolling back website code would show the retained snapshot rather than subsequent section edits.
+
+The Markdown importer also generates sections from h2 headings, assigning collision-safe anchors once during import. Re-importing is a content replacement: preserve established anchors deliberately if headings change. Pages without sections continue to render their flat body. AI context includes section headings and prose plus the existing separate table/technical-block projections, so custom blocks remain grounded without duplicating the legacy article.
+
+Regression checks cover lossless splitting, anchor collisions, TOC targets, clipboard success/failure, flat-body compatibility, and the actual GROQ projections used for both page rendering and Gemini context.
+
 ## Brand marks and app icons
 
 `assets/brand/mark.svg` preserves the supplied gramophone vector. The header uses a transparent light-ink PNG and the shared footer uses its dark-ink companion; both are decorative beside the accessible brand name. Intrinsic image dimensions come from generated asset metadata, while `--size-brand-header` and `--size-brand-footer` control display size within the existing rows.

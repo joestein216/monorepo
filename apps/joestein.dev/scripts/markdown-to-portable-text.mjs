@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { marked } from "marked";
+import { splitArticleBody } from "./article-sections.mjs";
 
 // Import utility only. Published Sanity content is the runtime source of truth.
 export function markdownToPortableText(markdown) {
@@ -75,11 +76,12 @@ export function buildColophonDocument(markdown) {
   const tokens = marked.lexer(markdown, { gfm: true });
   const titleIndex = tokens.findIndex(token => token.type === "heading" && token.depth === 1);
   const introduction = titleIndex < 0 ? undefined : tokens.slice(titleIndex + 1).find(token => token.type !== "space");
+  const body = markdownToPortableText(markdown);
   return {
     _id: "page-colophon", title: tokens.find(token => token.type === "heading" && token.depth === 1)?.text ?? "How joestein.dev Was Built", slug: { _type: "slug", current: "colophon" },
     eyebrow: "Colophon · Grounded AI & Agentic CMS Architecture",
     subtitle: introduction?.tokens?.every(token => token.type === "em") ? introduction.tokens.map(token => token.text).join("") : undefined,
-    body: markdownToPortableText(markdown),
+    body, sections: splitArticleBody(body),
   };
 }
 

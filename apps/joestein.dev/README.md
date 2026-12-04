@@ -165,7 +165,7 @@ The closing paragraph also offers Copy Article Link and Share Article alongside 
 
 ## Exploration prompts: optional, variable-sized suggestions
 
-Follow-up suggestions now invite exploration across the portfolio. Shared guidance supplies both the system prompt and tool description: the current question and summary provide a starting point, but deeper questions, related work, and other supported areas are all welcome. A suggestion need not be a subtopic or have a supporting receipt. This change does not loosen factual grounding for answers or receipt validation.
+Follow-up suggestions build on the conversation. Shared guidance supplies both the system prompt and tool description: suggestions relate to the current inquiry, the answer just given, or subjects discussed in the conversation, with the current question and summary given the most weight. A suggestion does not require a supporting receipt. This change does not loosen factual grounding for answers or receipt validation.
 
 There is no minimum or exact-three requirement. The tool delivers up to three questions in provider order, and the navigation replaces the originating starter with whatever nonempty set arrives. Empty output leaves that starter available. Existing flat identities and lineage remain intact; suggestions from another turn do not replace it. There is no new generation or repair call to obtain suggestions.
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { COLOPHON_PAGE_QUERY_RESULT, Table } from "@/sanity.types";
 import { MermaidDiagram } from "./mermaid-diagram";
 import { SectionLink } from "./section-link";
+import { ArticleActions } from "./article-actions";
 
 export type ColophonPage = NonNullable<COLOPHON_PAGE_QUERY_RESULT>;
 
@@ -25,7 +26,7 @@ export function editorialHref(value: unknown) {
   catch { return undefined; }
 }
 
-const components: PortableTextComponents = {
+const components = {
   block: {
     normal: ({ children }) => <p data-slot="colophon-paragraph">{children}</p>,
     h2: ({ children }) => <h2 data-slot="colophon-h2">{children}</h2>,
@@ -53,12 +54,23 @@ const components: PortableTextComponents = {
       <pre data-slot="code-block"><code>{value.code}</code></pre>
     </figure>,
   },
-};
+} satisfies PortableTextComponents;
 
 export function ColophonContent({ page }: { page: ColophonPage }) {
   const sections = (page.sections ?? []).map(section => ({ ...section,
     anchorId: section.anchorId || `section-${section._key}`, heading: section.heading || "Section",
   }));
+  const closingBody = sections.at(-1)?.body ?? page.body;
+  const closingBlock = closingBody?.at(-1);
+  const articleComponents: PortableTextComponents = {
+    ...components,
+    block: {
+      ...components.block,
+      normal: ({ children, value }) => <p data-slot="colophon-paragraph">{children}
+        {value._key === closingBlock?._key && <ArticleActions title={page.title ?? "Making of joestein.dev"} />}
+      </p>,
+    },
+  };
   return <article data-slot="colophon-article">
     <header data-slot="colophon-introduction">
       {page.eyebrow && <p data-slot="colophon-eyebrow">{page.eyebrow}</p>}
@@ -77,9 +89,9 @@ export function ColophonContent({ page }: { page: ColophonPage }) {
           <h2 id={section.anchorId} tabIndex={-1} data-slot="colophon-h2">{section.heading}</h2>
           <SectionLink anchorId={section.anchorId} heading={section.heading} />
         </header>
-        {section.body?.length ? <PortableText value={section.body} components={components} /> : null}
+        {section.body?.length ? <PortableText value={section.body} components={section._key === sections.at(-1)?._key ? articleComponents : components} /> : null}
       </section>)}
-    </> : page.body?.length ? <PortableText value={page.body} components={components} /> : <p data-slot="colophon-paragraph">Engineering notes are being prepared.</p>}
+    </> : page.body?.length ? <PortableText value={page.body} components={articleComponents} /> : <p data-slot="colophon-paragraph">Engineering notes are being prepared.</p>}
     <footer data-slot="colophon-footer"><Link href="/?mode=prompt" prefetch={false}>Ask Joe’s portfolio a question</Link></footer>
   </article>;
 }

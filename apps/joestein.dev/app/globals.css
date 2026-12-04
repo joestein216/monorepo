@@ -318,6 +318,8 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="section-copy-link"] { display: inline-flex; align-items: center; justify-content: center; min-inline-size: var(--touch-target-small); min-block-size: var(--touch-target-small); padding: var(--space-sm); border: 0; border-radius: var(--radius-starter); background: transparent; color: var(--color-ink-tech); cursor: pointer; }
 [data-slot="section-link-icon"] { inline-size: var(--size-section-link-icon); block-size: var(--size-section-link-icon); fill: none; stroke: currentColor; stroke-width: var(--stroke); stroke-linecap: round; stroke-linejoin: round; }
 [data-slot="section-link-fallback"] { font-family: var(--font-mono), monospace; font-size: var(--font-size-small); }
+[data-slot="article-action-button"] { font: inherit; color: inherit; background: transparent; border: 0; padding: var(--space-xs) 0; min-block-size: var(--touch-target-small); text-decoration: underline; cursor: pointer; }
+[data-slot="article-action-button"]:disabled { text-decoration: none; cursor: default; opacity: 1; }
 [data-slot="colophon-h2"], [data-slot="colophon-h3"], [data-slot="colophon-h4"] { font-family: var(--font-display), serif; font-weight: var(--weight-normal); line-height: var(--line-title); color: var(--color-ink); margin-block: var(--space-3xl) var(--space-xl); }
 [data-slot="colophon-h2"] { font-size: var(--font-size-query); }
 [data-slot="colophon-h3"] { font-size: var(--font-size-body); font-family: var(--font-sans), sans-serif; font-weight: var(--weight-semibold); }

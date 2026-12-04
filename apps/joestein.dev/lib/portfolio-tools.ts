@@ -51,7 +51,7 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
       },
     }),
     showReceipts: tool({
-      description: "Optional supporting evidence for experience, project, technology, education, and engineering answers. General factual answers need no receipt call. After a concise third-person prose summary, call once. " + receiptSelectionGuidance(maximum) + " Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the relevant recorded facts and reflections into a self-contained narrative. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
+      description: "Optional supporting evidence for experience, project, technology, education, and engineering answers. General factual answers need no receipt call. After a concise third-person prose summary, call at most once per generation. If asked to enrich an already completed summary, use that summary as context without rewriting it. " + receiptSelectionGuidance(maximum) + " Select exact ids from SANITY_PORTFOLIO_JSON.receiptCatalog, an honest relevanceScore from 1–100, an optional matchReason, and a complete 2–3 sentence third-person tailoredNarrative weaving the relevant recorded facts and reflections into a self-contained narrative. Do not supply a type field. The server owns receipt type and metadata and sorts by relevance; unknown or ambiguous IDs are discarded. Do not use for explicit download or full-overview requests.",
       inputSchema: createReceiptsInputSchema(maximum),
       execute: async ({ receipts }) => {
         const hydrated = [];
@@ -104,4 +104,4 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
 }
 
 export type PortfolioReceipt = InferUITools<ReturnType<typeof createPortfolioTools>>["showReceipts"]["output"][number];
-export type PortfolioMessage = UIMessage<unknown, { trace: TurnDiagnostic; receiptPolicy: { maximum: number } }, InferUITools<ReturnType<typeof createPortfolioTools>>>;
+export type PortfolioMessage = UIMessage<unknown, { trace: TurnDiagnostic; receiptPolicy: { maximum: number }; answerAttempt: { attempt: number } }, InferUITools<ReturnType<typeof createPortfolioTools>>>;

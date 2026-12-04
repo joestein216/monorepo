@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { guardPortfolioStream, recoveryMessage } from "../lib/chat-stream.ts";
-import { textOnlyHistory } from "../lib/portfolio-history.ts";
+import { activeAttemptParts, textOnlyHistory } from "../lib/portfolio-history.ts";
 const text = { type: "text-delta", id: "text", delta: "Joe built a grounded system." };
 const call = name => [
   { type: "tool-input-available", toolName: name, toolCallId: name, input: {} },
@@ -114,4 +114,21 @@ test("old malformed assistant history is cleaned while visitor text and diagnost
     { id: "old", role: "assistant", parts: [{ type: "text", text: 'Joe builds systems.' }] },
     { id: "visitor", role: "user", parts: [{ type: "text", text: `Why did it print ${marker}?` }] },
   ]);
+});
+
+test("answer boundaries supersede earlier response parts but preserve diagnostics and policy", async () => {
+  const trace = { type: "data-trace", data: { event: "generation.decision" } };
+  const policy = { type: "data-receiptPolicy", data: { maximum: 3 } };
+  const reset = { type: "data-answerAttempt", data: { attempt: 2 } };
+  const old = { type: "text", text: "Discarded fragment" };
+  const fresh = { type: "text", text: "Confirmed answer" };
+  const parts = [policy, old, trace, reset, fresh];
+  assert.deepEqual(activeAttemptParts(parts), [policy, trace, reset, fresh]);
+  assert.deepEqual(textOnlyHistory([{ id: "a", role: "assistant", parts }])[0].parts, [fresh]);
+  let delivered;
+  const output = await guarded([{ type: "text-start", id: "old" }, { type: "text-delta", id: "old", delta: "Discarded fragment" },
+    reset, { type: "text-start", id: "text" }, text, { type: "text-end", id: "text" },
+    { type: "finish", finishReason: "stop" }], undefined, { onComplete: result => { delivered = result; } });
+  assert.equal(prose(activeAttemptParts(output)), text.delta);
+  assert.equal(delivered.summary, text.delta);
 });

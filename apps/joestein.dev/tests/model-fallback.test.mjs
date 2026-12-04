@@ -6,6 +6,7 @@ import { portfolioModelIds, isRateLimitError, isServiceUnavailableError, ModelsU
 import { streamPortfolioTurn } from "../lib/portfolio-generation.ts";
 import { createPortfolioTools } from "../lib/portfolio-tools.ts";
 import { guardPortfolioStream, rateLimitMessage, recoveryMessage } from "../lib/chat-stream.ts";
+import { activeAttemptParts } from "../lib/portfolio-history.ts";
 
 const params = { prompt: [] };
 const limited = () => Object.assign(new Error("Quota exceeded"), { statusCode: 429 });
@@ -155,4 +156,64 @@ test("shared cancellation prevents additional model attempts", async () => {
     await assert.rejects(() => fallback.model.doStream({ ...params, abortSignal: controller.signal }));
     assert.equal(unused.model.doStreamCalls.length, 0);
   }
+});
+
+function turn(fallback, tools = createPortfolioTools({ about: null, roles: [], projects: [], technologies: [] })) {
+  return streamPortfolioTurn({ model: fallback.model, messages: [{ role: "user", content: "Test portfolio rendering." }],
+    tools, maxRetries: 0, onError: () => {},
+  }, { getModelId: fallback.getModelId, restartModel: fallback.restart, onError: () => "Unexpected error" });
+}
+const deliveredProse = chunks => activeAttemptParts(chunks).filter(chunk => chunk.type === "text-delta").map(chunk => chunk.delta).join("");
+
+test("discarding a tool-only attempt releases model affinity for a fresh answer", async () => {
+  let calls = 0;
+  const first = candidate("primary", () => {
+    if (++calls > 1) throw unavailable();
+    return { stream: simulateReadableStream({ chunks: [
+      { type: "tool-call", toolCallId: "orphan", toolName: "showReceipts", input: '{"receipts":[]}' },
+      { ...finish, finishReason: { unified: "tool-calls", raw: undefined } },
+    ] }) };
+  });
+  const second = candidate("secondary", text);
+  const fallback = portfolioFallbackModel([first, second]);
+  const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(chunks.filter(chunk => chunk.type === "data-answerAttempt").length, 1);
+  assert.equal(chunks.some(chunk => chunk.toolCallId === "orphan"), false);
+  assert.equal(fallback.getModelId(), "secondary");
+});
+
+test("interrupted unconfirmed prose is superseded, and evidence enrichment retains the successful model", async () => {
+  let calls = 0;
+  const first = candidate("primary", () => {
+    if (++calls === 1) return { stream: simulateReadableStream({ chunks: [text[0], { ...text[1], delta: "Incomplete..." }, { type: "error", error: unavailable() }] }) };
+    if (calls === 2) return { stream: simulateReadableStream({ chunks: text }) };
+    throw unavailable();
+  });
+  const unused = candidate("unused", text);
+  const fallback = portfolioFallbackModel([first, unused]);
+  const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(calls, 3);
+  assert.equal(unused.model.doStreamCalls.length, 0);
+  assert.equal(chunks.some(chunk => chunk.type === "error"), false);
+});
+
+test("a native receipt phase confirms the summary even if supplementary output fails", async () => {
+  let calls = 0;
+  const first = candidate("primary", () => {
+    if (++calls > 1) throw unavailable();
+    return { stream: simulateReadableStream({ chunks: [
+      ...text.slice(0, -1),
+      { type: "tool-call", toolCallId: "receipt", toolName: "showReceipts", input: '{"receipts":[]}' },
+      { type: "error", error: unavailable() },
+    ] }) };
+  });
+  const unused = candidate("unused", text);
+  const fallback = portfolioFallbackModel([first, unused]);
+  const chunks = await Array.fromAsync(turn(fallback).pipeThrough(guardPortfolioStream(new AbortController().signal)));
+  assert.equal(deliveredProse(chunks), text[1].delta);
+  assert.equal(chunks.some(chunk => chunk.type === "data-answerAttempt"), false);
+  assert.equal(calls, 2);
+  assert.equal(unused.model.doStreamCalls.length, 0);
 });

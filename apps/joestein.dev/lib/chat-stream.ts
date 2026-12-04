@@ -2,7 +2,7 @@ import type { UIMessageChunk } from "ai";
 import type { DiagnosticRecorder, TurnDiagnostic } from "./turn-diagnostics";
 import { createAssistantProseFilter } from "./assistant-prose";
 
-type PortfolioChunk = UIMessageChunk<unknown, { trace: TurnDiagnostic }>;
+type PortfolioChunk = UIMessageChunk<unknown, { trace: TurnDiagnostic; answerAttempt: { attempt: number }; receiptPolicy: { maximum: number } }>;
 
 export const recoveryMessage = "Joe’s portfolio assistant couldn’t complete this response. Please ask another way, or use Overview Mode for Joe’s career highlights, projects, and contact information.";
 export const rateLimitMessage = "The portfolio assistant is at capacity across its available models.";
@@ -20,7 +20,7 @@ export function guardPortfolioStream(signal: AbortSignal, onFailure?: (diagnosti
   const completed = new Set<string>();
   const openText = new Set<string>();
   const text: string[] = [];
-  const proseFilter = createAssistantProseFilter();
+  let proseFilter = createAssistantProseFilter();
   let lastTextId: string | undefined;
   const receipts: unknown[] = [], suggestions: unknown[] = [];
   let fault: string | undefined, finished = false;
@@ -65,6 +65,15 @@ export function guardPortfolioStream(signal: AbortSignal, onFailure?: (diagnosti
   return new TransformStream<PortfolioChunk, PortfolioChunk>({
     transform(chunk, controller) {
       if (finished) return;
+      if (chunk.type === "data-answerAttempt") {
+        // Close SDK text parts before starting a replacement, but do not flush
+        // discarded prose or retain any tool state from the superseded attempt.
+        for (const id of openText) controller.enqueue({ type: "text-end", id });
+        openText.clear(); calls.clear(); buffers.clear(); completed.clear();
+        text.length = 0; receipts.length = 0; suggestions.length = 0;
+        proseFilter = createAssistantProseFilter(); lastTextId = undefined; fault = undefined;
+        controller.enqueue(chunk); return;
+      }
       if (chunk.type.startsWith("tool-") && "toolCallId" in chunk) {
         const id = chunk.toolCallId;
         if ("toolName" in chunk && typeof chunk.toolName === "string") calls.set(id, chunk.toolName);

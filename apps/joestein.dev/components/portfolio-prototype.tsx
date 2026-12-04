@@ -5,7 +5,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, generateId } from "ai";
 import type { PortfolioContext } from "@/lib/sanity-context";
 import type { PortfolioMessage } from "@/lib/portfolio-tools";
-import { textOnlyHistory } from "@/lib/portfolio-history";
+import { activeAttemptParts, textOnlyHistory } from "@/lib/portfolio-history";
 import { getPromptSuggestions, type PromptSuggestion } from "@/lib/portfolio-navigation";
 import { promptInputSchema } from "@/lib/prompt-input";
 import { followConversation } from "@/lib/conversation-follow";
@@ -35,7 +35,8 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const [suggestionTyping, setSuggestionTyping] = useState(false);
   const [visibleCharacters, setVisibleCharacters] = useState(0);
   const [starterTurns, setStarterTurns] = useState<Record<string, string>>({});
-  const { messages, sendMessage, status, error, setMessages, clearError } = useChat<PortfolioMessage>({ transport });
+  const { messages: rawMessages, sendMessage, status, error, setMessages, clearError } = useChat<PortfolioMessage>({ transport });
+  const messages = rawMessages.map(message => ({ ...message, parts: activeAttemptParts(message.parts) }));
   const busy = status === "submitted" || status === "streaming";
   const pending = status === "submitted";
   const conversationState = messages.length === 0 ? "idle" : "active";

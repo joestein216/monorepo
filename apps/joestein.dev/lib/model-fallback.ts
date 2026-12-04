@@ -44,13 +44,14 @@ export class ModelsUnavailableError extends Error {
   }
 }
 
-// One request-scoped wrapper is shared by the initial and completion steps.
-// Buffer only provider bookkeeping. Once answer/tool chunks escape, switching
-// models is unsafe and the existing partial-answer recovery UI takes over.
+// A provider stream cannot switch models mid-attempt. The orchestrator may
+// explicitly release affinity when it discards an unconfirmed answer; a
+// confirmed answer and its optional enrichment retain the selected model.
 export function portfolioFallbackModel(candidates: Candidate[], record: DiagnosticRecorder = () => {}) {
   if (!candidates.length) throw new Error("At least one portfolio model is required.");
   let selected = 0;
   let committed = false;
+  let exhausted = false;
   const model = wrapLanguageModel({
     model: candidates[0].model,
     middleware: {
@@ -116,12 +117,21 @@ export function portfolioFallbackModel(candidates: Candidate[], record: Diagnost
             if (params.abortSignal?.aborted || committed || !reason) throw error;
             record("model.fallback", candidates[selected + 1] ? rateLimited ? "Switched model after rate limiting" : "Switched model after service unavailability" : "All available models were rate limited or unavailable", { previousModel: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, rule: "availability-fallback-before-output", reason }, "notice");
             console.warn("[Portfolio Model Fallback]:", { model: candidate.id, nextModel: candidates[selected + 1]?.id ?? null, reason });
-            if (selected === candidates.length - 1) throw new ModelsUnavailableError();
+            if (selected === candidates.length - 1) { exhausted = true; throw new ModelsUnavailableError(); }
           }
         }
+        exhausted = true;
         throw new ModelsUnavailableError();
       },
     },
   });
-  return { model, getModelId: () => candidates[selected]?.id };
+  return { model, getModelId: () => candidates[selected]?.id,
+    // A discarded answer has no model affinity. Retry the last available model
+    // first, then resume the ordered availability fallback if necessary.
+    restart: () => {
+      if (exhausted || selected >= candidates.length) return false;
+      committed = false;
+      return true;
+    },
+  };
 }

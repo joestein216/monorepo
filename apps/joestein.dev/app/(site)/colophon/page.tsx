@@ -5,10 +5,11 @@ import { PortfolioHeader } from "@/components/portfolio-header";
 import { PortfolioFooter } from "@/components/portfolio-footer";
 import { getSitePresentation } from "@/lib/site-presentation";
 import { getColophonPage, getSiteSettings } from "@/lib/sanity-context";
+import { socialMetadata } from "@/lib/social-metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getColophonPage();
-  return { title: page?.title ?? "Making of joestein.dev", description: page?.subtitle ?? undefined };
+  return socialMetadata("colophon", { title: page?.title, description: page?.subtitle });
 }
 
 export default async function Colophon() {

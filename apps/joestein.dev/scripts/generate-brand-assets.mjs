@@ -1,7 +1,8 @@
 import { createRequire } from "node:module";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { generateSocialAssets } from "./generate-social-assets.mjs";
 
 // Next already ships Sharp for image processing; no app/runtime package needed.
 const require = createRequire(import.meta.url);
@@ -79,4 +80,33 @@ await writeFile(path.join(root, "app/manifest.webmanifest"), JSON.stringify({
     { src: "/icons/app-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
 }, null, 2) + "\n");
-console.log("Generated theme favicons, transparent brand marks, Apple icon, and app/manifest assets.");
+await generateSocialAssets({ root, sharp, ink, paper, muted: token("--color-ink-tech"), border: token("--color-border") });
+
+// A committed reference point for every generated deliverable, not a runtime API.
+const social = JSON.parse(await readFile(path.join(root, "assets/brand/social-cards.json"), "utf8"));
+const assets = [
+  ...Object.entries(brandMetadata).map(([theme, asset]) => ({ file: `public${asset.src}`, purpose: `Transparent ${theme}-ink brand mark` })),
+  ...["light", "dark"].flatMap(theme => [
+    { file: `public/icons/favicon-${theme}.svg`, purpose: `${theme} browser theme favicon` },
+    ...[32, 48].map(size => ({ file: `public/icons/favicon-${theme}-${size}.png`, purpose: `${theme} theme raster favicon alternative` })),
+  ]),
+  { file: "app/favicon.ico", purpose: "Legacy/browser fallback: 16, 32 and 48px entries" },
+  { file: "public/icons/apple-touch-icon.png", purpose: "Apple home-screen icon" },
+  ...[192, 512].map(size => ({ file: `public/icons/app-${size}.png`, purpose: "Manifest app icon" })),
+  { file: "public/icons/app-maskable-512.png", purpose: "Manifest maskable icon with safe-zone padding" },
+  { file: "app/manifest.webmanifest", purpose: "App install metadata; no offline service worker" },
+  ...Object.values(social.cards).map(card => ({ file: `public${card.src}`, purpose: `Open Graph / large summary card for ${card.path}`, alt: card.alt })),
+];
+for (const asset of assets) {
+  asset.bytes = (await stat(path.join(root, asset.file))).size;
+  if (/\.(png|svg)$/.test(asset.file)) {
+    const info = await sharp(path.join(root, asset.file)).metadata();
+    Object.assign(asset, { width: info.width, height: info.height, format: info.format });
+  }
+}
+await writeFile(path.join(root, "assets/brand/inventory.json"), JSON.stringify({
+  generator: "pnpm --filter joestein.dev brand:generate",
+  sources: ["assets/brand/mark.svg", "app/globals.css", "assets/brand/social-cards.json", "assets/brand/fonts/"],
+  assets,
+}, null, 2) + "\n");
+console.log(`Generated ${assets.length} brand, icon, manifest, and social assets; inventory: assets/brand/inventory.json`);

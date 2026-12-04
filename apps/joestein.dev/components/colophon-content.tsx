@@ -1,9 +1,21 @@
 import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import Link from "next/link";
-import type { COLOPHON_PAGE_QUERY_RESULT } from "@/sanity.types";
+import type { COLOPHON_PAGE_QUERY_RESULT, Table } from "@/sanity.types";
 import { MermaidDiagram } from "./mermaid-diagram";
 
 export type ColophonPage = NonNullable<COLOPHON_PAGE_QUERY_RESULT>;
+
+function ArticleTable({ value }: { value: Table }) {
+  return <table data-slot="colophon-table">
+    <caption data-slot="colophon-table-caption">{value.caption}</caption>
+    <thead data-slot="colophon-table-head"><tr data-slot="colophon-table-row">
+      {(value.headers ?? []).map((header, column) => <th key={column} scope="col" data-slot="colophon-table-heading">{header}</th>)}
+    </tr></thead>
+    <tbody data-slot="colophon-table-body">{(value.rows ?? []).map(row => <tr key={row._key} data-slot="colophon-table-row">
+      {(row.cells ?? []).map((cell, column) => <td key={column} data-slot="colophon-table-cell">{cell}</td>)}
+    </tr>)}</tbody>
+  </table>;
+}
 
 export function editorialHref(value: unknown) {
   if (typeof value !== "string") return undefined;
@@ -33,6 +45,7 @@ const components: PortableTextComponents = {
     },
   },
   types: {
+    table: ({ value }) => <ArticleTable value={value} />,
     mermaidDiagram: ({ value }) => <MermaidDiagram code={value.code ?? ""} caption={value.caption} />,
     codeBlock: ({ value }) => <figure data-slot="code-figure">
       {value.language && <figcaption data-slot="code-caption">{value.language}</figcaption>}

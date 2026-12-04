@@ -313,6 +313,10 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="colophon-paragraph"], [data-slot="colophon-list"] { margin-block: var(--space-xl); }
 [data-slot="colophon-list"] { padding-inline-start: var(--space-2xl); }
 [data-slot="colophon-list-item"] { margin-block: var(--space-lg); }
+[data-slot="colophon-table"] { inline-size: 100%; border-collapse: collapse; margin-block: var(--space-2xl); font-size: var(--font-size-small); overflow-wrap: anywhere; }
+[data-slot="colophon-table-caption"] { text-align: start; font-weight: var(--weight-semibold); color: var(--color-ink); padding-block-end: var(--space-md); }
+[data-slot="colophon-table-heading"], [data-slot="colophon-table-cell"] { text-align: start; vertical-align: top; padding: var(--space-md); border-block-end: var(--stroke) solid var(--color-border); }
+[data-slot="colophon-table-heading"] { background: var(--color-card-inset); color: var(--color-ink); font-weight: var(--weight-semibold); }
 [data-slot="colophon-quote"] { margin: var(--space-2xl) 0; border-inline-start: var(--stroke-quote) solid var(--color-border-strong); padding-inline-start: var(--space-xl); }
 [data-slot="inline-code"] { font-family: var(--font-mono), monospace; font-size: var(--font-size-small); background: var(--color-card-inset); color: var(--color-ink-stamp); padding-inline: var(--space-xxs); border-radius: var(--radius-starter); }
 [data-slot="code-figure"], [data-slot="diagram-block"] { margin: var(--space-2xl) 0; padding: var(--space-xl); border: var(--stroke) solid var(--color-border); border-radius: var(--radius-card); background: var(--color-card-surface); min-inline-size: 0; }

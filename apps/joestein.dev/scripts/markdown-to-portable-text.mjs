@@ -25,36 +25,60 @@ export function markdownToPortableText(markdown) {
     }
     return { _key: key("block"), _type: "block", style: "normal", ...extra, children: spans(tokens), markDefs };
   }
+  function inlineText(tokens) {
+    return tokens.map(token => {
+      if (token.type === "link") return `${inlineText(token.tokens)} (${token.href})`;
+      if (token.type === "br") return "\n";
+      return token.tokens ? inlineText(token.tokens) : token.text ?? token.raw;
+    }).join("");
+  }
   function convert(tokens, extra = {}) {
-    return tokens.flatMap((token) => {
+    let heading = "Article table";
+    const consumed = new Set();
+    return tokens.flatMap((token, index) => {
+      if (consumed.has(token)) return [];
       switch (token.type) {
         case "space": case "hr": return [];
-        case "heading": return token.depth === 1 ? [] : [block(token.tokens, { style: `h${Math.min(4, token.depth)}` })];
+        case "heading":
+          heading = inlineText(token.tokens);
+          return token.depth === 1 ? [] : [block(token.tokens, { style: `h${Math.min(4, token.depth)}` })];
         case "paragraph": case "text": return [block(token.tokens ?? marked.lexer(token.text, { gfm: true })[0]?.tokens ?? [], extra)];
         case "blockquote": return convert(token.tokens, { ...extra, style: "blockquote" });
         case "list": return token.items.flatMap((item) => convert(item.tokens, { listItem: token.ordered ? "number" : "bullet", level: (extra.level ?? 0) + 1 }));
-        case "code": return [{ _key: key(token.text), _type: token.lang === "mermaid" ? "mermaidDiagram" : "codeBlock",
-          ...(token.lang === "mermaid" ? { caption: token.text.startsWith("stateDiagram") ? "Independent conversation state and request status" : "Published content, grounded generation, and server-hydrated receipts" } : { language: token.lang ?? "text" }), code: token.text }];
+        case "code": {
+          if (token.lang !== "mermaid") return [{ _key: key(token.text), _type: "codeBlock", language: token.lang ?? "text", code: token.text }];
+          // Preserve an immediately following italic caption as diagram data,
+          // rather than replacing every diagram's label with the same template.
+          const next = tokens.slice(index + 1).find(item => item.type !== "space");
+          const hasCaption = next?.type === "paragraph" && next.tokens?.every(item => item.type === "em");
+          if (hasCaption) consumed.add(next);
+          return [{ _key: key(token.text), _type: "mermaidDiagram", caption: hasCaption ? inlineText(next.tokens) : heading, code: token.text }];
+        }
         case "table":
-          // No tables occur in the supplied article. Preserve future imported
-          // table values as labeled list rows rather than dropping custom data.
-          return token.rows.map((row) => block(marked.Lexer.lexInline(row.map((cell, i) => `**${token.header[i].text}:** ${cell.text}`).join("; ")), { listItem: "bullet", level: 1 }));
+          return [{ _key: key("table"), _type: "table", caption: heading,
+            headers: token.header.map(cell => inlineText(cell.tokens)),
+            rows: token.rows.map(row => ({ _key: key("table-row"), _type: "tableRow", cells: row.map(cell => inlineText(cell.tokens)) })),
+          }];
         default: throw new Error(`Unsupported Markdown block: ${token.type}`);
       }
     });
   }
   const tokens = marked.lexer(markdown, { gfm: true });
   // The document owns the h1 and subtitle; avoid repeating them in the body.
-  const intro = tokens.findIndex(token => token.type === "paragraph");
+  const titleIndex = tokens.findIndex(token => token.type === "heading" && token.depth === 1);
+  const intro = titleIndex < 0 ? -1 : tokens.findIndex((token, index) => index > titleIndex && token.type !== "space");
   if (intro >= 0 && tokens[intro].tokens?.every(token => token.type === "em")) tokens.splice(intro, 1);
   return convert(tokens);
 }
 
 export function buildColophonDocument(markdown) {
+  const tokens = marked.lexer(markdown, { gfm: true });
+  const titleIndex = tokens.findIndex(token => token.type === "heading" && token.depth === 1);
+  const introduction = titleIndex < 0 ? undefined : tokens.slice(titleIndex + 1).find(token => token.type !== "space");
   return {
-    _id: "page-colophon", title: "How joestein.dev Was Built", slug: { _type: "slug", current: "colophon" },
+    _id: "page-colophon", title: tokens.find(token => token.type === "heading" && token.depth === 1)?.text ?? "How joestein.dev Was Built", slug: { _type: "slug", current: "colophon" },
     eyebrow: "Colophon · Grounded AI & Agentic CMS Architecture",
-    subtitle: "How a prompt-first, grounded AI engineering portfolio was architected, modeled, tested, and styled—and the delivery workflow behind it.",
+    subtitle: introduction?.tokens?.every(token => token.type === "em") ? introduction.tokens.map(token => token.text).join("") : undefined,
     body: markdownToPortableText(markdown),
   };
 }

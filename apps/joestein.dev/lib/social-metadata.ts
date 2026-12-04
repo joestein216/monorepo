@@ -4,7 +4,10 @@ import social from "@/assets/brand/social-cards.json";
 export function socialMetadata(kind: keyof typeof social.cards, content?: { title?: string | null; description?: string | null }): Metadata {
   const card = social.cards[kind];
   const title = content?.title?.trim() || card.title;
-  const description = content?.description?.trim() || card.description;
+  // Editorial subtitles can be intentionally short. Prefer the dedicated social
+  // description over padding one just to meet LinkedIn's preview recommendation.
+  const editorialDescription = content?.description?.trim();
+  const description = editorialDescription && editorialDescription.length >= 100 ? editorialDescription : card.description;
   const url = new URL(card.path, social.origin).href;
   const image = { url: new URL(card.src, social.origin).href, width: social.width, height: social.height, alt: card.alt, type: "image/png" };
   return {

@@ -22,12 +22,16 @@ test("portfolio and article metadata have distinct complete preview contracts an
     assert.equal(result.twitter.images[0].url, result.openGraph.images[0].url);
     assert.equal(result.openGraph.images[0].alt, card.alt);
   }
-  const article = socialMetadata("colophon", { title: "Updated editorial title", description: "Published subtitle" });
+  const description = "How Joe built a conversational portfolio with structured content, grounded AI responses, and accessible interactions backed by server validation.";
+  const article = socialMetadata("colophon", { title: "Updated editorial title", description });
   assert.equal(article.title, "Updated editorial title");
   assert.equal(article.openGraph.title, article.title);
-  assert.equal(article.twitter.description, "Published subtitle");
+  assert.equal(article.twitter.description, description);
   assert.equal(article.openGraph.images[0].url, "https://joestein.dev/social/colophon-v1.png");
   assert.equal(socialMetadata("colophon", { title: " ", description: null }).description, config.cards.colophon.description);
+  const shortSubtitle = socialMetadata("colophon", { description: "Structured content, conversational interfaces, and AI-assisted software engineering." });
+  assert.equal(shortSubtitle.description, config.cards.colophon.description);
+  assert.ok(shortSubtitle.description.length >= 100);
 });
 
 test("committed asset inventory matches real deliverables; social images are opaque and preview-sized", async () => {

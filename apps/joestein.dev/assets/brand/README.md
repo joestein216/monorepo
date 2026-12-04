@@ -16,7 +16,7 @@ Commit the outputs and inventory together. Generation is a development task; bui
 - `app/globals.css`: authoritative concrete semantic palette tokens. Exported artwork resolves these to colors at generation time.
 - `social-cards.json`: canonical production origin, card paths, fallback metadata, static artwork copy, and image descriptions. For another project, change this configuration and source artwork/palette together.
 - `fonts/`: bundled Instrument Serif Regular and JetBrains Mono Regular with their SIL Open Font Licenses. Sources: [Google Fonts Instrument Serif](https://github.com/google/fonts/tree/main/ofl/instrumentserif) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono/tree/master/fonts/ttf). These files are generator inputs; the website continues to use `next/font`. Keeping the font files avoids machine-installed-font differences or network requests during regeneration.
-- Sanity's published Colophon title/subtitle supply article metadata when present. No schema/content migration was needed. Card artwork is intentionally curated separately and does not regenerate when Sanity text changes.
+- Sanity's published Colophon title supplies article metadata when present. Its subtitle supplies the description when at least 100 characters long; shorter subtitles use the dedicated social description in `social-cards.json`, meeting LinkedIn's preview recommendation without padding editorial copy. The visible subtitle stays unchanged. No schema/content migration was needed. Card artwork is intentionally curated separately and does not regenerate when Sanity text changes.
 
 ## Sharing contract
 

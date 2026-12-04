@@ -36,11 +36,36 @@ test("invalid editorial entries are skipped without hiding valid questions", () 
   assert.deepEqual(getStarterTopics(context), [{ id: "valid", question: "How does Joe work with coding agents?" }]);
 });
 
-test("suggestFollowUps validates exactly three questions and returns their contents", async () => {
-  const tool = createPortfolioTools(empty()).suggestFollowUps;
+test("suggestFollowUps keeps zero to three questions without requiring a complete set", async () => {
+  const events = [];
+  const tool = createPortfolioTools(empty(), (...event) => events.push(event)).suggestFollowUps;
   const input = await tool.inputSchema.parseAsync({ suggestions: suggestions("Systems") });
   assert.deepEqual(await tool.execute(input, { toolCallId: "test", messages: [] }), input.suggestions);
-  for (const count of [0, 2, 4]) assert.equal(tool.inputSchema.safeParse({ suggestions: Array.from({ length: count }, () => suggestions("Test")[0]) }).success, false);
+  for (const count of [0, 1, 2, 3, 4]) {
+    const candidates = Array.from({ length: count }, (_, index) => ({ question: `What can Joe explain about topic ${index}?` }));
+    const parsed = tool.inputSchema.parse({ suggestions: candidates });
+    assert.deepEqual(await tool.execute(parsed, { toolCallId: "test", messages: [] }), candidates.slice(0, 3));
+  }
+  const parsed = tool.inputSchema.parse({ suggestions: [null, { question: 123 }, { question: " " }, { question: "a".repeat(201) },
+    { question: "  What can Joe share about consulting?  " }, { question: "How can visitors contact Joe?" }] });
+  assert.deepEqual(await tool.execute(parsed, { toolCallId: "mixed", messages: [] }), [
+    { question: "What can Joe share about consulting?" }, { question: "How can visitors contact Joe?" },
+  ]);
+  assert.equal(events.at(-1)[2].classification.excluded.length, 4);
+  const longer = { question: "What can Joe share about building software across different teams and product domains?" };
+  assert.deepEqual(await tool.execute(tool.inputSchema.parse({ suggestions: [longer] }), { toolCallId: "longer", messages: [] }), [longer]);
+  assert.equal(tool.inputSchema.safeParse({ suggestions: "not-an-array" }).success, false);
+});
+
+test("one or two exploration prompts replace only their starter, including broader subjects", () => {
+  const starters = [{ id: "payments", question: "How does Joe handle payments?" }, { id: "ai", question: "How does Joe use AI?" }];
+  for (const questions of [[{ question: "How can I contact Joe?" }], [{ question: "How can I contact Joe?" }, { question: "What did Joe study?" }]]) {
+    const messages = [{ id: "turn", role: "user", parts: [] }, assistant(questions)];
+    const items = getPromptSuggestions(starters, messages, { payments: "turn" });
+    assert.deepEqual(items.map(item => item.prompt), [...questions.map(item => item.question), starters[1].question]);
+    assert.ok(items.slice(0, questions.length).every(item => item.tier === "contextual" && item.originTopicId === "payments"));
+    assert.equal(items.at(-1).tier, "starter");
+  }
 });
 
 test("contextual suggestions are scoped to their starter turn, not other conversation turns", () => {

@@ -9,7 +9,8 @@ export function MermaidDiagram({ code, caption }: { code: string; caption?: stri
   const [failedSource, setFailedSource] = useState<string | null>(null);
   useEffect(() => {
     let disposed = false;
-    void renderPortfolioDiagram(`diagram-${id}`, code).then((svg) => {
+    // Mermaid measures text before placing nodes. Wait for the theme's fonts.
+    void Promise.resolve(document.fonts?.ready).then(() => renderPortfolioDiagram(`diagram-${id}`, code)).then((svg) => {
       if (!disposed) target.current?.replaceChildren(svg);
     }).catch(() => { if (!disposed) setFailedSource(code); });
     return () => { disposed = true; };

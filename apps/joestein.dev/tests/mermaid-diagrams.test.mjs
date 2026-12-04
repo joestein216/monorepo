@@ -21,8 +21,9 @@ test("all editorial diagrams parse and render sanitized, fluid SVG with inspecta
       const svg = await renderPortfolioDiagram(`test-diagram-${index}`, diagram.code);
       assert.equal(svg.localName, "svg");
       assert.ok(svg.getAttribute("viewBox"));
-      assert.equal(svg.hasAttribute("width"), false);
-      assert.equal(svg.hasAttribute("height"), false);
+      const bounds = svg.getAttribute("viewBox").split(/[\s,]+/).map(Number);
+      assert.equal(Number(svg.getAttribute("width")), bounds[2]);
+      assert.equal(Number(svg.getAttribute("height")), bounds[3]);
       assert.equal(svg.querySelector("style, script, foreignObject, [style]"), null);
       assert.equal(svg.getAttribute("aria-hidden"), "true");
       assert.ok(svg.textContent.length > 30);

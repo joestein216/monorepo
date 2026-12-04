@@ -1,7 +1,7 @@
 import { tool, type InferUITools, type UIMessage } from "ai";
 import { z } from "zod";
 import type { PortfolioData } from "./portfolio-topics";
-import { followUpsSchema } from "./portfolio-topics";
+import { followUpsSchema, followUpGuidance, MAX_FOLLOW_UPS, MAX_FOLLOW_UP_CHARACTERS } from "./portfolio-topics";
 import { getReceiptCatalog } from "./receipt-catalog";
 import type { DiagnosticRecorder, TurnDiagnostic } from "./turn-diagnostics";
 import { DEFAULT_MAX_RECEIPTS, getReceiptPolicy, receiptSelectionGuidance } from "./receipt-policy";
@@ -31,11 +31,23 @@ export function createPortfolioTools(context: PortfolioData, record: DiagnosticR
   const catalog = new Map(getReceiptCatalog(context, record).map((record) => [record.id, record]));
   return {
     suggestFollowUps: tool({
-      description: "Optional follow-up questions, alongside a summary-only answer or supporting receipts in the same step to render three contextual question buttons. Omit only when the portfolio cannot support three useful grounded questions. Suggest three short questions that go deeper into the current question using the prose summary just written and its supporting evidence. Each question is the exact visible button text and submitted prompt: one focus, usually 5–10 words, at most 65 characters. Explore a documented mechanism, decision, or outcome within the current subject, rather than unrelated adjacent topics. Prefer questions beyond what the summary already fully answered. Older conversation is background, not the current topic. Suggestions are first-class prompts with contextual origin, not a navigation hierarchy.",
+      description: followUpGuidance,
       inputSchema: followUpsSchema,
       execute: async ({ suggestions }) => {
-        record("suggestions.checked", "Prepared 3 follow-up questions", { input: suggestions, rule: "three-questions-at-most-65-characters-each", action: "deliver-contextual-prompts", output: suggestions });
-        return suggestions;
+        const output: Array<{ question: string }> = [];
+        const excluded: Array<{ index: number; reason: string }> = [];
+        for (const [index, item] of suggestions.entries()) {
+          const question = item.question.trim();
+          const reason = !question ? "empty-or-malformed-question" : question.length > MAX_FOLLOW_UP_CHARACTERS ? "question-too-long" : output.length >= MAX_FOLLOW_UPS ? "suggestion-limit" : undefined;
+          if (reason) excluded.push({ index, reason });
+          else output.push({ question });
+        }
+        record("suggestions.checked", `Prepared ${output.length} exploration questions`, {
+          input: suggestions, rule: "nonempty-text-bounded-length-and-count", maximum: MAX_FOLLOW_UPS, maxCharacters: MAX_FOLLOW_UP_CHARACTERS,
+          classification: { accepted: output.length, excluded }, action: "deliver-valid-questions-individually", output,
+          note: "No application-level topic or relevance filtering. Malformed candidates normalize to empty questions; original provider arguments remain in the model trace.",
+        });
+        return output;
       },
     }),
     showReceipts: tool({

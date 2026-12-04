@@ -23,7 +23,7 @@ test("real SDK streaming preserves hydrated receipts when optional suggestions a
       { type: "tool-call", toolCallId: "receipts", toolName: "showReceipts", input: JSON.stringify({ receipts: [{
         id: "booking", type: "role", relevanceScore: 95, tailoredNarrative: "Joe built standalone booking. He decoupled the legacy APIs.",
       }] }) },
-      ...(invalidSuggestions ? [{ type: "tool-call", toolCallId: "suggestions", toolName: "suggestFollowUps", input: JSON.stringify({ suggestions: [] }) }] : []),
+      ...(invalidSuggestions ? [{ type: "tool-call", toolCallId: "suggestions", toolName: "suggestFollowUps", input: JSON.stringify({ suggestions: "not-an-array" }) }] : []),
       { type: "finish", finishReason: { unified: "tool-calls", raw: undefined }, usage: {
         inputTokens: { total: 10, noCache: 10 }, outputTokens: { total: 20, text: 20 },
       } },
@@ -121,8 +121,22 @@ test("live tool parts replace only their originating starter with three contextu
 
 test("invalid optional suggestions do not block completion of a missing summary", async () => {
   const { model, chunks } = await runTurn([response([receiptChunk, {
-    type: "tool-call", toolCallId: "bad-suggestions", toolName: "suggestFollowUps", input: JSON.stringify({ suggestions: [] }),
+    type: "tool-call", toolCallId: "bad-suggestions", toolName: "suggestFollowUps", input: JSON.stringify({ suggestions: "not-an-array" }),
   }], "tool-calls"), response(summaryChunks)]);
   assert.equal(model.doStreamCalls.length, 2);
   assert.equal(chunks.some(chunk => chunk.type === "error"), false);
+});
+
+test("real SDK preserves a partial exploration set through tool execution, UI validation, and starter replacement", async () => {
+  const questions = ["How can I contact Joe?", "What did Joe study?"];
+  const { model, chunks, message } = await runTurn([response([...summaryChunks, {
+    type: "tool-call", toolCallId: "explore", toolName: "suggestFollowUps", input: JSON.stringify({ suggestions: [null, { question: " " }, ...questions.map(question => ({ question }))] }),
+  }], "tool-calls")]);
+  assert.equal(model.doStreamCalls.length, 1);
+  const part = message.parts.find(part => part.type === "tool-suggestFollowUps");
+  assert.deepEqual(part.output, questions.map(question => ({ question })));
+  assert.equal(chunks.some(chunk => chunk.type === "tool-input-error" || chunk.type === "error"), false);
+  await validateUIMessages({ messages: [message], tools: createPortfolioTools(context) });
+  const items = getPromptSuggestions([{ id: "legacy", question: "How does Joe modernize legacy systems?" }], [{ id: "turn", role: "user", parts: [] }, message], { legacy: "turn" });
+  assert.deepEqual(items.map(item => item.prompt), questions);
 });

@@ -11,7 +11,7 @@ export function getTurnFollowUps(messages: PortfolioMessage[], turnId: string | 
   for (const message of messages.slice(start + 1)) {
     if (message.role === "user") break;
     for (const part of message.parts) {
-      if (part.type === "tool-suggestFollowUps" && part.state === "output-available" && part.output.length === 3) {
+      if (part.type === "tool-suggestFollowUps" && part.state === "output-available" && part.output.length > 0) {
         suggestions = part.output;
       }
     }
@@ -39,7 +39,7 @@ export function getPromptSuggestions(
     // Preserve the wording actually clicked, even if CMS copy later changes.
     const originLabel = messages.find((message) => message.id === turnId && message.role === "user")?.parts
       .filter((part) => part.type === "text").map((part) => part.text).join("\n") || starter.question;
-    return suggestions.length === 3 ? suggestions.map((suggestion, index) => ({
+    return suggestions.length > 0 ? suggestions.map((suggestion, index) => ({
       id: `${starter.id}:${turnId}:${index}`,
       prompt: suggestion.question,
       tier: "contextual",

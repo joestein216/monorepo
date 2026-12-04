@@ -1,0 +1,1516 @@
+{
+  "_createdAt": "2026-11-18T15:12:13Z",
+  "_id": "page-colophon",
+  "_rev": "aFkORZ3DZgksX0JjR103Mf",
+  "_system": {
+    "base": {
+      "id": "page-colophon",
+      "rev": "bJxaquuulFczpKv9q6LFbP"
+    }
+  },
+  "_type": "page",
+  "_updatedAt": "2026-11-28T23:42:17Z",
+  "body": [
+    {
+      "_key": "2ce2581067189705",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "14a711f67fe3c935",
+          "_type": "span",
+          "marks": [],
+          "text": "1. Product Philosophy: Prompt-First, Dual-Mode & Beyond the Resume"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "66fbe99ca37cd045",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cb8aad133bb76db4",
+          "_type": "span",
+          "marks": [],
+          "text": "A chronological resume is useful for scanning, but it often hides the implementation decisions behind an achievement. A conversational portfolio can expose that depth while introducing different risks: invented facts, first-person impersonation, and an interface that makes visitors work too hard to find evidence."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "9b11cde4d70bb083",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "86bdd62da6ff0456",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "joestein.dev"
+        },
+        {
+          "_key": "a2ae95607dfaa0a4",
+          "_type": "span",
+          "marks": [],
+          "text": " starts with a question and supports a traditional overview, while keeping its engineering evidence in a normalized Sanity content graph."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bcedb6149d7bfe58",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "58aea3517b220acc",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Prompt-first, with a traditional alternative:"
+        },
+        {
+          "_key": "f59392f3c40250be",
+          "_type": "span",
+          "marks": [],
+          "text": " Visitors land on Prompt Mode and can switch to Overview Mode or download a resume. Prompt Mode is the primary product; its answers are not constrained to mirror the overview’s selected bullets. Both modes use the same published content and semantic renderers."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a4ffc0d8febfc0a0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "25a9a4af5a7bd681",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "A transparent third-person guide:"
+        },
+        {
+          "_key": "91a00a1b88f67809",
+          "_type": "span",
+          "marks": [],
+          "text": " The assistant is instructed to speak about Joe as Joe, he, and him. It answers as an engineering peer rather than impersonating him. Those instructions guide generation; they are not a mathematical guarantee of factual prose."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "53863cd64ade03ee",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "b7092161c7c9a971",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "A unified evidence pool:"
+        },
+        {
+          "_key": "10e41f00923ae0fc",
+          "_type": "span",
+          "marks": [],
+          "text": " Career achievements and independent projects—Luff.Photo, Archtypica’s storefront and Discogs companion, Freaky Frank’s EPK, and joestein.dev—are ranked together. The server preserves each receipt’s achievement/project type for future presentation choices. Long vignettes can expand inline, without a separate engineering-details accordion."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "205a933518fd7d00",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "6b9953a40460cff5",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Integrity scaled to consequences:"
+        },
+        {
+          "_key": "81e01db4d7c31652",
+          "_type": "span",
+          "marks": [],
+          "text": " This is a personal portfolio, not a mission-critical decision system. Deterministic code verifies selectable identities, resolves authoritative metadata, and filters unsafe link protocols. The model still synthesizes narrative and subjective relevance scores. Structural validation is not proof of narrative accuracy, and failures stay visible with a retry action."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "142c914e609f8e5b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "20728774450bfc53",
+          "_type": "span",
+          "marks": [],
+          "text": "2. Phase 1 & 1.5: Semantic Core, Sanity CMS & Direct Context Grounding"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "b8dd321f1742b9de",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "445cf16dcec59929",
+          "_type": "span",
+          "marks": [],
+          "text": "The first functional prototype deliberately used browser-default semantic HTML before custom typography and visual layout. Small disposable wireframe styles were introduced during iteration; the principle was to settle content, interaction, and reading order before designing a theme. Semantic elements and explicit "
+        },
+        {
+          "_key": "fb84ff9eb7b1ba7a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "data-slot"
+        },
+        {
+          "_key": "0c891eda52241360",
+          "_type": "span",
+          "marks": [],
+          "text": " contracts became the stable foundation for the later visual layer."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "6e455a65fbbcedb2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9b880b6faca3dc3e",
+          "_type": "span",
+          "marks": [],
+          "text": "Normalized Career & Project Graph"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "28bdc7543f73bf38",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "70ffab3b585f2adb",
+          "_type": "span",
+          "marks": [],
+          "text": "The portfolio uses four core document types: "
+        },
+        {
+          "_key": "3b9cca8c59bc1e0a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "technology"
+        },
+        {
+          "_key": "67f8b93c95654b77",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "445a877a30c84722",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "role"
+        },
+        {
+          "_key": "6e56a807fe92dca5",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "2c71287a2467308a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "project"
+        },
+        {
+          "_key": "7c949400bde53b9f",
+          "_type": "span",
+          "marks": [],
+          "text": ", and an "
+        },
+        {
+          "_key": "2e27b2cb900bb798",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "about"
+        },
+        {
+          "_key": "d2b8beb2edbdb0ee",
+          "_type": "span",
+          "marks": [],
+          "text": " singleton. Achievements live inside roles, with stable "
+        },
+        {
+          "_key": "10d05d393874506c",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "_key"
+        },
+        {
+          "_key": "cebbff63d5937105",
+          "_type": "span",
+          "marks": [],
+          "text": " identifiers, track tags, technology references, and "
+        },
+        {
+          "_key": "fb9aad92ea243ff0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "includeInDefaultOverview"
+        },
+        {
+          "_key": "b79abd394c9ff99d",
+          "_type": "span",
+          "marks": [],
+          "text": " flags. Projects reference the same technology catalog. About owns the introduction, story, contact details, resume assets, and editor-curated starter questions. A reusable "
+        },
+        {
+          "_key": "2fe084726761cbeb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "page"
+        },
+        {
+          "_key": "4be77b7a5ea6c034",
+          "_type": "span",
+          "marks": [],
+          "text": " type now stores this colophon as Portable Text."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "204e6b0e969b9352",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "474482e8f6819041",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Resume ingestion through connected tools:"
+        },
+        {
+          "_key": "612e42c6326a4164",
+          "_type": "span",
+          "marks": [],
+          "text": " Dropbox MCP provided source resumes. Sanity MCP and the Sanity best-practices skill supported deduplication, canonical technology references, and content ingestion. Later editorial work added stories and projects beyond those resumes, so counts are intentionally not frozen in this article."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4cd27d8e4c525b5b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9bc3fdcf8556e790",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Direct context rather than vector search:"
+        },
+        {
+          "_key": "592a0f41ca7f05d9",
+          "_type": "span",
+          "marks": [],
+          "text": " A GROQ projection fetches published portfolio data and injects a typed JSON representation into the system prompt. This keeps a portfolio-sized corpus understandable without an embeddings index. It is direct context grounding, not a separate vector-retrieval pipeline."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "8e7b72c2e88eb775",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9d4ee7ed8d553ba7",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Fresh content and live answers:"
+        },
+        {
+          "_key": "cd07cb9802cd0b5e",
+          "_type": "span",
+          "marks": [],
+          "text": " Server reads use the published perspective, "
+        },
+        {
+          "_key": "8ae8a0d8fd27015b",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "useCdn: false"
+        },
+        {
+          "_key": "16e512c193187423",
+          "_type": "span",
+          "marks": [],
+          "text": ", and "
+        },
+        {
+          "_key": "4d5b792ff0d56b76",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "cache: \"no-store\""
+        },
+        {
+          "_key": "1f098e54f8f26777",
+          "_type": "span",
+          "marks": [],
+          "text": ". React "
+        },
+        {
+          "_key": "a384f37a204f59ff",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "cache()"
+        },
+        {
+          "_key": "a1d650faf344f6ae",
+          "_type": "span",
+          "marks": [],
+          "text": " deduplicates reads within a server render; it is not a cross-visitor 60-second TTL. Generated answers are neither canned nor cached."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "79f15b9bb52cad1b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "65c6851f6922c530",
+          "_type": "span",
+          "marks": [],
+          "text": "Flat Evidence Catalog, ID-Pointer Hydration & Bounded Completion"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "9a3f05e986fa3634",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "93eb37a0147dae31",
+          "_type": "span",
+          "marks": [],
+          "text": "Gemini sees a flat catalog of selectable achievement keys and project IDs. Role summaries supply background without exposing role IDs as selectable evidence. Ambiguous identifiers are excluded from the catalog."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "00350567e403035c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f4a0518c80240dca",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "ID-pointer server hydration:"
+        },
+        {
+          "_key": "3373e566ad82dc3c",
+          "_type": "span",
+          "marks": [],
+          "text": " The model proposes an exact catalog ID, a score from 1–100, an optional match reason, and a concise third-person engineering vignette, normally two or three sentences. Zod validates the argument shape and score range. Server lookup discards unknown identifiers, deduplicates selections, sorts by relevance, and hydrates company, role, dates, technology tags, and project URLs from Sanity. These metadata fields are not copied from model-generated arguments."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "aede8535ba8397a0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d072b805cb7bf77f",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Three receipts are a ceiling, not a quota:"
+        },
+        {
+          "_key": "997b87027edc777f",
+          "_type": "span",
+          "marks": [],
+          "text": " Achievements and projects share one relevance scale, with zero to three genuinely relevant cards. An empty array is valid when the published portfolio contains no matching evidence. Scores are the model’s assessment of relevance, not calibrated probabilities."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3ac7003490ff98f2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1643ffa951a4e98f",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Bounded two-step completion:"
+        },
+        {
+          "_key": "336c22a8727c1100",
+          "_type": "span",
+          "marks": [],
+          "text": " A healthy response contains a concise summary and one core renderer—"
+        },
+        {
+          "_key": "d0d9f211f99f296d",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "showReceipts"
+        },
+        {
+          "_key": "9e6b0dad86ed7985",
+          "_type": "span",
+          "marks": [],
+          "text": ", or an explicitly requested "
+        },
+        {
+          "_key": "f5fb9744f8811de7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "showDownloads"
+        },
+        {
+          "_key": "c87e2f8f9c3368f6",
+          "_type": "span",
+          "marks": [],
+          "text": " or "
+        },
+        {
+          "_key": "ddd8c91fe04b5157",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "showOverview"
+        },
+        {
+          "_key": "accdf6bcba6d6a47",
+          "_type": "span",
+          "marks": [],
+          "text": "—in one generation step. Three contextual suggestions are requested alongside that output but remain nonfatal when missing. A clean prose-only or tool-only result permits one completion step to supply the missing core output. Both steps share a 50-second deadline. The application does not loop indefinitely or spend another step solely to obtain suggestions."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d996d943047dc058",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "88369e56db6ede5e",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Safe quota fallback before output:"
+        },
+        {
+          "_key": "fdf93cbe81f11dba",
+          "_type": "span",
+          "marks": [],
+          "text": " The default chain is "
+        },
+        {
+          "_key": "441b7384940ad1be",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "gemini-3.5-flash-lite"
+        },
+        {
+          "_key": "df05b6a6b393777e",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "0b2a90e1200bae17",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "gemini-3.1-flash-lite"
+        },
+        {
+          "_key": "159e58b5eb502121",
+          "_type": "span",
+          "marks": [],
+          "text": ", "
+        },
+        {
+          "_key": "6956589c4bb088bf",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "gemini-3.8-flash"
+        },
+        {
+          "_key": "becef246bc9550d7",
+          "_type": "span",
+          "marks": [],
+          "text": ", then "
+        },
+        {
+          "_key": "5a55c04baedee095",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "gemini-3.6-flash"
+        },
+        {
+          "_key": "da9dd8434f19f445",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        },
+        {
+          "_key": "9580c7964449abd6",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "GEMINI_MODEL"
+        },
+        {
+          "_key": "324239dbb02dd8e8",
+          "_type": "span",
+          "marks": [],
+          "text": " can replace the primary, and duplicates are removed. With zero SDK transport retries, pre-output 429/quota failures advance to the next model. Provider bookkeeping can be buffered, but once answer or tool chunks start, the turn cannot change models—even during a completion step. Non-quota errors retain normal failure handling, and only quota exhaustion across the chain produces the capacity-specific banner. Availability and independent quotas are not guaranteed."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "4df976e9e16ab5a8",
+      "_type": "mermaidDiagram",
+      "caption": "Published content, grounded generation, and server-hydrated receipts",
+      "code": "flowchart TD\n    subgraph CMS[\"Sanity Content Lake: published content\"]\n        ROLES[\"Roles and achievement keys\"]\n        PROJECTS[\"Projects and project IDs\"]\n        TECH[\"Canonical technology references\"]\n        ABOUT[\"About, downloads and editorial starters\"]\n        PAGE[\"Colophon prose and technical blocks\"]\n    end\n    subgraph SERVER[\"Next.js App Router: /api/chat\"]\n        GROQ[\"Fresh GROQ projection: no CDN or TTL\"]\n        CATALOG[\"Flat selectable evidence catalog\"]\n        HISTORY[\"Validated question and text-only history\"]\n        LLM[\"Gemini: quota fallback only before output\"]\n        TOOLS[\"Zod arguments and server ID hydration\"]\n        TURN[\"At most two generation steps: shared 50-second deadline\"]\n    end\n    subgraph UI[\"Semantic UI and presentation tokens\"]\n        SUMMARY[\"Leading summary paragraph\"]\n        CARDS[\"Zero to three ranked receipt cards\"]\n        TOPICS[\"Flat starter and contextual suggestions\"]\n    end\n    ROLES --> GROQ\n    PROJECTS --> GROQ\n    TECH --> GROQ\n    ABOUT --> GROQ\n    PAGE --> GROQ\n    GROQ --> CATALOG\n    GROQ --> LLM\n    UI -->|\"Question and conversation\"| HISTORY\n    HISTORY --> LLM\n    CATALOG --> LLM\n    LLM -->|\"IDs, vignettes and tool arguments\"| TOOLS\n    LLM -->|\"Prose\"| TURN\n    TOOLS --> TURN\n    TURN --> SUMMARY\n    TURN --> CARDS\n    TURN --> TOPICS"
+    },
+    {
+      "_key": "1ca19b561abb784d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e4c5fcceea814856",
+          "_type": "span",
+          "marks": [],
+          "text": "LLM Guardrails and Deterministic Validation of Model Outputs"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "aa90e159a5b6a80c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "975246abb41e51d6",
+          "_type": "span",
+          "marks": [],
+          "text": "Client-supplied tool outputs are not trusted as portfolio facts. The server validates incoming messages, forwards only text history, and loads fresh authoritative content before each answer. Conversation context helps with meaning; the interface does not promise citation-style references to earlier receipt numbers."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "36236f3dc3dd62d1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d68dc5a68a46e554",
+          "_type": "span",
+          "marks": [],
+          "text": "Invalid or incomplete core output is disclosed. Optional follow-up navigation can fail independently without spoiling a complete answer. A receipt remains useful without a match reason; in that case the UI keeps the score and vignette and omits the reasoning disclosure."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "db78aedef754fbb1",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "9fe3431712a28bf6",
+          "_type": "span",
+          "marks": [],
+          "text": "The implementation intentionally stops short of claim-by-claim verification, externally calibrated relevance scores, adversarial certification, or approval gates appropriate to a consequential workflow. For this portfolio, the goal is useful live exploration with clear evidence boundaries and recoverable failures. A mission-critical product would need stronger domain-specific evaluation, monitoring, and potentially human approval."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "59210a5b0504f2ab",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "f395e7a5159683a2",
+          "_type": "span",
+          "marks": [],
+          "text": "3. Phase 2.0: Prompt-First UX & White-Label Design Tokens"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "ed258aa17ff389e2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "dd399a0097e64a2d",
+          "_type": "span",
+          "marks": [],
+          "text": "The visual layer was developed from a working HTML/CSS reference mock after the core interaction model had settled. Automated DOM, schema-boundary, geometry, and AI SDK stream tests protect behavior independently of the theme; builds, lint, TypeGen, and TypeScript checks complement those tests. Passing them is not a substitute for browser or accessibility review."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "49d5faada98b99bb",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e90d6d0831cd421c",
+          "_type": "span",
+          "marks": [],
+          "text": "Helping Visitors Ask Useful Questions"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "c5ac59e83ca08346",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ad5007f80588cc3d",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Prompt scaffolding:"
+        },
+        {
+          "_key": "a693b4b211692ebd",
+          "_type": "span",
+          "marks": [],
+          "text": " The placeholder offers concrete starting points: “Ask about a problem like yours, gauge depth in a tech stack, or paste a job/project brief…” Editor-curated starters offer recognition-based entry points without constraining freeform questions."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2254acde6929b67a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "bbefb2de0ce1c468",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Accessible length validation:"
+        },
+        {
+          "_key": "e11fda17090d999f",
+          "_type": "span",
+          "marks": [],
+          "text": " The textarea accepts pasted briefs without a hard "
+        },
+        {
+          "_key": "39853568f2a1d254",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "maxLength"
+        },
+        {
+          "_key": "a7b31c9a48aec662",
+          "_type": "span",
+          "marks": [],
+          "text": ". A tabular counter warns at 10,800 characters and identifies an exceeded limit above 12,000 with text and "
+        },
+        {
+          "_key": "f666e13edcf46413",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "aria-invalid"
+        },
+        {
+          "_key": "0f215e1109b5e242",
+          "_type": "span",
+          "marks": [],
+          "text": ", disabling submission while preserving the full input. The server applies the same acceptance boundary."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "bf894e22b891a468",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "d602b9c314651ff3",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Flat suggestions with explicit origin:"
+        },
+        {
+          "_key": "7b9692da70abbeb2",
+          "_type": "span",
+          "marks": [],
+          "text": " Clicking a starter immediately submits that exact question. If that turn returns three contextual questions, they replace only the clicked starter in a single flat list. They are first-class prompts, not children in a navigation tree. "
+        },
+        {
+          "_key": "7fa273a56e24c65f",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "data-tier"
+        },
+        {
+          "_key": "627508943a3a8a55",
+          "_type": "span",
+          "marks": [],
+          "text": " and "
+        },
+        {
+          "_key": "4b8579ac59ac88b4",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "data-origin-id"
+        },
+        {
+          "_key": "f7c87b4b29ee5498",
+          "_type": "span",
+          "marks": [],
+          "text": " preserve provenance for future themes. Missing suggestions leave the starter intact."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "61c057b9705e1383",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1ff657d802421336",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Visible equivalence to typing:"
+        },
+        {
+          "_key": "890c0aa8e92f14a6",
+          "_type": "span",
+          "marks": [],
+          "text": " A clicked suggestion reveals in the existing textarea without delaying its request. Reduced-motion users see the full question immediately. Submitted text clears when the request finishes, while a draft edited during generation is preserved."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "c3e61c74a501c27d",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8a5bbef6d022dc96",
+          "_type": "span",
+          "marks": [],
+          "text": "Separate Conversation State from Request Status"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "9c5d458c9c3567e6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "5794963f23f19e5d",
+          "_type": "span",
+          "marks": [],
+          "text": "The shell exposes "
+        },
+        {
+          "_key": "e83491b667815886",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "data-conversation-state=\"idle|active\""
+        },
+        {
+          "_key": "ddc638e513dd952a",
+          "_type": "span",
+          "marks": [],
+          "text": " independently of "
+        },
+        {
+          "_key": "1942430b846dc866",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "data-request-state"
+        },
+        {
+          "_key": "25e332b399f174a7",
+          "_type": "span",
+          "marks": [],
+          "text": ". "
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "10c9592217fd04ac",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "8d68f2b97d34838c",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Idle:"
+        },
+        {
+          "_key": "e1d7d7e510b14214",
+          "_type": "span",
+          "marks": [],
+          "text": " An editorial invitation in Instrument Serif sits beside the starter questions on desktop and above them on smaller screens."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b304cc716d121f26",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "1ee4c17796a29544",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Active:"
+        },
+        {
+          "_key": "30783f2c5897376a",
+          "_type": "span",
+          "marks": [],
+          "text": " As soon as a user message is added, the same textarea moves into the bottom command deck without unmounting. Desktop uses a 50/50 composer/topic split. Mobile places a horizontal contextual strip and click-triggered "
+        },
+        {
+          "_key": "478900d47a5f433a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "Topics +"
+        },
+        {
+          "_key": "205d9bf56af8150f",
+          "_type": "span",
+          "marks": [],
+          "text": " expansion above the composer. Textarea type remains at least one rem on mobile."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "b7f73f0974d197ec",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "516fd342a7071556",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Submitted and streaming:"
+        },
+        {
+          "_key": "bdcf57c290215b8f",
+          "_type": "span",
+          "marks": [],
+          "text": " A disabled submit button overlays a “Pulling receipts…” ticker on retained label geometry, so the loading label does not widen the button. A conversation-level status stays visible before prose, during receipt loading, and through bounded completion. A blinking cursor follows actual streamed prose. Reduced motion disables animation. "
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "28c149b89597da2e",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "559ff885f6ee3c5a",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Bounded page auto-follow:"
+        },
+        {
+          "_key": "98c1a68d3ff41cd8",
+          "_type": "span",
+          "marks": [],
+          "text": " Measured question, content, header, tray, and visual-viewport bounds help keep new content visible above the tray. Following stops at the question’s top boundary below the header. Wheel, touch, pointer, click, or keyboard interaction cancels motion and relinquishes that turn; a new question or explicit retry can rearm it. Reduced motion uses immediate positioning. Reading remains ordinary document scrolling, without an inner conversation scroll panel."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "3d6e89c30060d936",
+      "_type": "mermaidDiagram",
+      "caption": "Independent conversation state and request status",
+      "code": "stateDiagram-v2\n    state Portfolio {\n        state Conversation {\n            [*] --> Idle\n            Idle --> Active: User message added\n            Active --> Active: Another question or retry\n            Active --> Idle: Reset conversation\n            Idle: Editorial invitation and starter prompts\n            Active: Same composer in bottom command deck\n        }\n        --\n        state Request {\n            [*] --> Ready\n            Ready --> Submitted: Submit question\n            Submitted --> Streaming: Provider output starts\n            Submitted --> Error: Request fails\n            Streaming --> Streaming: Optional bounded core completion\n            Streaming --> Ready: Turn finishes\n            Streaming --> Error: Incomplete or failed turn\n            Error --> Submitted: Explicit retry or new question\n            Submitted: Ticker and visible progress status\n            Streaming: Prose cursor and persistent progress status\n        }\n    }"
+    },
+    {
+      "_key": "0c9bb3326c999ec6",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "e453027d57dae52b",
+          "_type": "span",
+          "marks": [],
+          "text": "Visual System & Accessibility Invariants"
+        }
+      ],
+      "markDefs": [],
+      "style": "h3"
+    },
+    {
+      "_key": "b9d5e012b22d4bd9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "cc657da07c19fb99",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Dark bookends and archival paper:"
+        },
+        {
+          "_key": "e7663fc1ad72b00d",
+          "_type": "span",
+          "marks": [],
+          "text": " Header and active tray use dark-cover semantic tokens around a warm paper canvas and subtle blueprint grid. Instrument Serif, Plus Jakarta Sans, and JetBrains Mono are assigned display, prose/UI, and technical roles through CSS custom properties. The primary ink/surface pair has high contrast; the design targets AAA primary text and AA secondary text. This is a design constraint, not a claim of whole-site WCAG certification."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "5dd3bf129f5ad10f",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "27d19df05e25f5b7",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Titleless quote receipts:"
+        },
+        {
+          "_key": "cc090ce0502638ef",
+          "_type": "span",
+          "marks": [],
+          "text": " CSS multi-column layout and "
+        },
+        {
+          "_key": "2e0d369b6eea5525",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "break-inside: avoid"
+        },
+        {
+          "_key": "6a90a71943812694",
+          "_type": "span",
+          "marks": [],
+          "text": " arrange varying card lengths without JavaScript masonry. Each card begins with a tailored narrative, followed by a piped technology list, authoritative footer metadata, and a radial relevance score. Stories over roughly 320 characters have an inline "
+        },
+        {
+          "_key": "18d5b4d687b8f13a",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "more..."
+        },
+        {
+          "_key": "8647c46f156a3038",
+          "_type": "span",
+          "marks": [],
+          "text": "/"
+        },
+        {
+          "_key": "1e16809b755a45cb",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "less"
+        },
+        {
+          "_key": "30835d259640c11b",
+          "_type": "span",
+          "marks": [],
+          "text": " control, so not every long narrative is initially shown in full."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "54b3be70d1df394a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3160b32edde6d07e",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Click-only disclosures:"
+        },
+        {
+          "_key": "e0dda4c7d0a0886d",
+          "_type": "span",
+          "marks": [],
+          "text": " Base UI provides the relevance popover and mobile topic disclosure. The score’s "
+        },
+        {
+          "_key": "2c28d57bbe8220a0",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "(i)"
+        },
+        {
+          "_key": "59c4be914ef44ffb",
+          "_type": "span",
+          "marks": [],
+          "text": " button appears only when a match reason exists, with hover activation disabled. Keyboard and touch users can open disclosures, and Escape/outside interaction can close them. Source order, labels, focus behavior, and status announcements belong to the functional core rather than the theme."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "d255b136887032e2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ade86bf2b69dd653",
+          "_type": "span",
+          "marks": [],
+          "text": "4. Agentic Engineering Workflow"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "48295620b9d8a2a7",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "052acf5908d3d2ff",
+          "_type": "span",
+          "marks": [],
+          "text": "The delivery process joined conversational product framing, a working reference mock, scoped implementation requests to OpenAI Codex, and iterative review of behavior and diffs. Sanity MCP and its best-practices skill supplied concrete content-modeling and ingestion capabilities; agents were implementation teammates rather than an excuse to accept generated code without architectural scrutiny."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "368aba0f5420109b",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "7af2a4986b29e757",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "An evolving repository constitution:"
+        },
+        {
+          "_key": "10b1a63f25e5501b",
+          "_type": "span",
+          "marks": [],
+          "text": " "
+        },
+        {
+          "_key": "81ec1858cd07a8db",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "AGENTS.md"
+        },
+        {
+          "_key": "527ac0dfbf81486e",
+          "_type": "span",
+          "marks": [],
+          "text": " captured package-manager rules, workspace boundaries, normalized content modeling, semantic HTML, accessibility, and design-token constraints. Some of these principles were explicit in requests; others were refined through prototype iterations and then recorded for future work. "
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "45a7bb1dbf488bf2",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "74395fd78e0c3a66",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Structure and presentation are separate contracts:"
+        },
+        {
+          "_key": "7bc1380e394fe338",
+          "_type": "span",
+          "marks": [],
+          "text": " Domain JSX exposes meaningful "
+        },
+        {
+          "_key": "2bb0cf57605d4fc7",
+          "_type": "span",
+          "marks": [
+            "code"
+          ],
+          "text": "data-slot"
+        },
+        {
+          "_key": "94c3fc53a03cd7b2",
+          "_type": "span",
+          "marks": [],
+          "text": ", conversation/request state, and prompt-origin attributes. Colors, typography, spacing, and layout live in semantic CSS token layers. The aim is theme portability and a foundation for white-label work."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "2eb4220b9f238f3a",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "3a8709ac18d07d3c",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Rule conflicts become explicit trade-offs:"
+        },
+        {
+          "_key": "cacdaf9f2f05830a",
+          "_type": "span",
+          "marks": [],
+          "text": " When a shortcut would compromise a documented value, the workflow calls for identifying the conflict, offering a compliant approach, and obtaining approval for a scoped exception. Human review remains part of the delivery loop."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "788de97e56162bb9",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "ea58645491f04fec",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "Explicit contracts support handoffs:"
+        },
+        {
+          "_key": "08ea5ba606479f3d",
+          "_type": "span",
+          "marks": [],
+          "text": " A new implementation session can inspect repository instructions, types, tests, and the existing semantic structure. That reduces dependence on conversational memory. The evidence supports a repeatable handoff pattern between independent agents without shared context."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "a025d539cfa1988c",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "db4ee6d169c568e1",
+          "_type": "span",
+          "marks": [
+            "strong"
+          ],
+          "text": "The portfolio is also a product-engineering example:"
+        },
+        {
+          "_key": "a90f8cb1979a7202",
+          "_type": "span",
+          "marks": [],
+          "text": " Repeatedly testing real questions changed the requirements: hard receipt limits became acceptable once scores were inspectable; generated starter questions became editorial; hierarchical bubbles became flat prompts with lineage; completion and quota handling became bounded policies. Product judgment and engineering design developed together."
+        }
+      ],
+      "level": 1,
+      "listItem": "bullet",
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "phase26-heading",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "phase26-heading-text",
+          "_type": "span",
+          "marks": [],
+          "text": "Phase 2.6: Shared Behavior, Explicit Context, Editable Language"
+        }
+      ],
+      "markDefs": [],
+      "style": "h2"
+    },
+    {
+      "_key": "phase26-origin",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "phase26-origin-text",
+          "_type": "span",
+          "marks": [],
+          "text": "The header and footer evolved independently through user testing. Their presentation still serves different purposes, but both had begun owning the same mode names, destinations, and switching behavior. Joe used that duplication as the boundary for a small iteration: share mode behavior while keeping each placement independently themeable."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "phase26-contract",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "phase26-contract-text",
+          "_type": "span",
+          "marks": [],
+          "text": "The shared ModeControl receives its current mode, optional transition callback, editorial labels, and header or footer placement through props. It does not inspect the DOM, infer context from the route, or fetch its own configuration. Semantic HTML and data-slot/data-placement hooks expose structure to themes; idle and active remain separate conversation facts. On the portfolio it switches local state; on editorial pages it renders ordinary destination links. The footer offers alternatives rather than assuming a binary next mode. Modes remain exclusive views of the portfolio; a page or an MCP interface is not automatically another mode."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "phase26-settings",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "phase26-settings-text",
+          "_type": "span",
+          "marks": [],
+          "text": "A Sanity Site Settings singleton owns shared brand wording, mode labels, navigation copy, prompt invitation and composer copy, and editorial starter questions. Stable mode IDs, supported behavior, routes, provider secrets, and theme geometry remain application-owned. Renaming Prompt to Ask Joe changes language without changing capability. Starter questions were copied from About with their original array keys, strings, and order preserved. The old About field remains hidden and read-only for compatibility and rollback, while the new runtime reads only Site Settings. Missing UI copy has deterministic defaults, but missing starter questions never trigger fabricated prompts or cached AI answers."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "phase26-scope",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "phase26-scope-text",
+          "_type": "span",
+          "marks": [],
+          "text": "This is an incremental white-label foundation rather than a generic site builder. Shared behavior does not require identical presentation, and editorial control does not grant configuration the power to invent application behavior. Regression checks cover renamed labels against stable IDs and routes, header/footer representations, callback-based switching, standalone page links, safe copy defaults, and starter-question order and identity."
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    },
+    {
+      "_key": "17b1ca379be0",
+      "_type": "block",
+      "children": [
+        {
+          "_key": "99ae97785082",
+          "_type": "span",
+          "marks": [],
+          "text": ""
+        }
+      ],
+      "markDefs": [],
+      "style": "normal"
+    }
+  ],
+  "eyebrow": "Colophon · Grounded AI & Agentic CMS Architecture",
+  "slug": {
+    "_type": "slug",
+    "current": "colophon"
+  },
+  "subtitle": "How a prompt-first, grounded AI engineering portfolio was architected, modeled, tested, and styled—and the delivery workflow behind it.",
+  "title": "How joestein.dev Was Built"
+}

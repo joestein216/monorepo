@@ -11,6 +11,7 @@ export const pageType = defineType({
     defineField({ name: "subtitle", type: "string" }),
     defineField({ name: "eyebrow", type: "string" }),
     defineField({ name: "body", type: "array", of: [
+      defineArrayMember({ type: "table" }),
       defineArrayMember({ type: "block", styles: [
         { title: "Paragraph", value: "normal" }, { title: "Heading 2", value: "h2" },
         { title: "Heading 3", value: "h3" }, { title: "Heading 4", value: "h4" },

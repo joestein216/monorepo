@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { buildColophonDocument } from "../scripts/markdown-to-portable-text.mjs";
 import { renderPortfolioDiagram } from "../lib/mermaid-renderer.ts";
 
-test("both editorial diagrams parse and render sanitized, fluid SVG with inspectable source", async () => {
+test("all editorial diagrams parse and render sanitized, fluid SVG with inspectable source", async () => {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { pretendToBeVisual: true });
   const keys = ["window", "document", "Element", "HTMLElement", "SVGElement", "CSSStyleSheet", "getComputedStyle"];
   const previous = Object.fromEntries(keys.map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
@@ -16,7 +16,7 @@ test("both editorial diagrams parse and render sanitized, fluid SVG with inspect
   dom.window.SVGElement.prototype.getBBox = function () { return { x: 0, y: 0, width: Math.max(100, (this.textContent?.length ?? 0) * 7), height: 20 }; };
   dom.window.SVGElement.prototype.getComputedTextLength = function () { return (this.textContent?.length ?? 0) * 7; };
   try {
-    const document = buildColophonDocument(readFileSync(new URL("../content/making-of-joestein-dev.md", import.meta.url), "utf8"));
+    const document = buildColophonDocument(readFileSync(new URL("../content/drafts/making-of-joestein-dev-0.9-preview.md", import.meta.url), "utf8"));
     for (const [index, diagram] of document.body.filter(block => block._type === "mermaidDiagram").entries()) {
       const svg = await renderPortfolioDiagram(`test-diagram-${index}`, diagram.code);
       assert.equal(svg.localName, "svg");

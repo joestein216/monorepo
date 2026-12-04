@@ -8,7 +8,8 @@ export const PORTFOLIO_CONTEXT_QUERY = defineQuery(`{
   },
   "colophonSummary": *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{
     title, subtitle, "plainText": pt::text(body),
-    "technicalBlocks": body[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code}
+    "technicalBlocks": body[_type in ["mermaidDiagram", "codeBlock"]]{_key, _type, caption, language, code},
+    "tables": body[_type == "table"]{_key, caption, headers, rows[]{_key, cells}}
   },
   "about": *[_type == "about" && _id == "about"][0]{
     _id, headline, intro, story, nextRole, advisory, contact,

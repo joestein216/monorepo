@@ -161,6 +161,8 @@ The Markdown importer also generates sections from h2 headings, assigning collis
 
 Regression checks cover lossless splitting, anchor collisions, TOC targets, clipboard success/failure, flat-body compatibility, and the actual GROQ projections used for both page rendering and Gemini context.
 
+The closing paragraph also offers Copy Article Link and Share Article alongside its editorial links. Both use the current origin plus `/colophon`, excluding query parameters and section anchors. Native sharing runs directly from the button activation; unsupported or failed sharing uses the Clipboard API, while cancellation leaves the UI unchanged. Completed actions become disabled checkmarked confirmations with a polite announcement. If clipboard access also fails, a normal article link is available for manual copying; no custom sharing dialog or clipboard workaround is introduced. Browser-reported share completion is not proof of delivery to a recipient.
+
 ## Brand marks and app icons
 
 `assets/brand/mark.svg` preserves the supplied gramophone vector. The header uses a transparent light-ink PNG and the shared footer uses its dark-ink companion; both are decorative beside the accessible brand name. Intrinsic image dimensions come from generated asset metadata, while `--size-brand-header` and `--size-brand-footer` control display size within the existing rows.

@@ -36,6 +36,12 @@ test("section rendering provides matching TOC anchors and copy controls without 
   assert.equal((html.match(/data-slot="section-copy-link"/g) ?? []).length, 8);
   assert.equal((html.match(/data-slot="colophon-table"/g) ?? []).length, 5);
   assert.equal((html.match(/data-slot="diagram-source"/g) ?? []).length, 11);
+  assert.equal((html.match(/>Copy Article Link</g) ?? []).length, 1);
+  assert.equal((html.match(/>Share Article</g) ?? []).length, 1);
+  const closingParagraph = html.match(/<p data-slot="colophon-paragraph">[^]*?Explore joestein.dev[^]*?<\/p>/)?.[0];
+  assert.ok(closingParagraph?.includes("View on GitHub"));
+  assert.ok(closingParagraph?.includes("Copy Article Link"));
+  assert.ok(closingParagraph?.includes("Share Article"));
 });
 
 test("real queries use section content exclusively for AI text, diagrams, tables and heading context", async () => {
@@ -50,7 +56,7 @@ test("real queries use section content exclusively for AI text, diagrams, tables
   for (const section of sections) assert.ok(prompt.colophonSummary.plainText.includes(section.heading));
   assert.deepEqual(prompt.receiptCatalog, []);
   const editorial = await (await evaluate(parse(COLOPHON_PAGE_QUERY), { dataset })).get();
-  assert.deepEqual(editorial.sections, sections.map(({ _type, ...section }) => section));
+  assert.deepEqual(editorial.sections, sections.map(({ _key, heading, anchorId, body }) => ({ _key, heading, anchorId, body })));
   assert.equal(editorial.plainText, prompt.colophonSummary.plainText);
 });
 

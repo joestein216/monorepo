@@ -6,19 +6,25 @@ import type { PromptSuggestion } from "@/lib/portfolio-navigation";
 import { PROMPT_CHAR_LIMIT, promptLimitState } from "@/lib/prompt-input";
 import { ExamplePromptSelect } from "./example-prompts";
 
-export function PromptComposer({ copy = defaultSitePresentation.prompt, input, visibleInput, busy, idle, suggestions, promptRef, selectRef, onChange, onChoose, onSubmit }: {
+export function PromptComposer({ copy = defaultSitePresentation.prompt, input, visibleInput, busy, idle, lastSubmissionWasExample, suggestions, promptRef, selectRef, onChange, onChoose, onSubmit }: {
   copy?: SitePresentation["prompt"];
-  input: string; visibleInput: string; busy: boolean; idle: boolean;
+  input: string; visibleInput: string; busy: boolean; idle: boolean; lastSubmissionWasExample: boolean;
   suggestions: PromptSuggestion[]; promptRef: RefObject<HTMLTextAreaElement | null>; selectRef: RefObject<HTMLSelectElement | null>;
   onChange: (value: string) => void; onChoose: (item: PromptSuggestion) => void; onSubmit: () => void;
 }) {
   const limitState = promptLimitState(input.length);
+  const hasExamples = suggestions.length > 0;
+  const placeholder = idle ? copy.idlePlaceholder : !hasExamples ? "Ask a follow-up question." : lastSubmissionWasExample ? copy.activeExamplePlaceholder : copy.activePlaceholder;
+  const selectLabel = idle ? copy.idleSelectLabel : lastSubmissionWasExample ? copy.activeExampleSelectLabel : copy.activeSelectLabel;
   return <section data-slot="prompt-composer" aria-label="Ask Joe’s portfolio">
-    {idle && <h2 data-slot="hero-headline">{copy.invitation}</h2>}
+    {idle && <div data-slot="prompt-invitation">
+      <h2 data-slot="hero-headline">{copy.invitation}</h2>
+      {hasExamples && <p data-slot="hero-subtitle">{copy.invitationContinuation}</p>}
+    </div>}
     <form data-slot="composer-card" data-limit-state={limitState} noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      <label htmlFor="portfolio-prompt" data-slot="visually-hidden">Your question or brief</label>
+      <label htmlFor="portfolio-prompt" data-slot="visually-hidden">Your question</label>
       <header data-slot="composer-meta">
-        <ExamplePromptSelect items={suggestions} disabled={busy} onChoose={onChoose} selectRef={selectRef} />
+        <ExamplePromptSelect label={selectLabel} items={suggestions} disabled={busy} onChoose={onChoose} selectRef={selectRef} />
         <span id="prompt-counter" data-slot="composer-counter" data-limit-state={limitState}>
           {input.length.toLocaleString("en-US")} / {PROMPT_CHAR_LIMIT.toLocaleString("en-US")}
           {limitState === "approaching" && " · Near limit"}{limitState === "exceeded" && " · ! over limit"}
@@ -26,7 +32,7 @@ export function PromptComposer({ copy = defaultSitePresentation.prompt, input, v
       </header>
       <textarea ref={promptRef} id="portfolio-prompt" name="prompt" data-slot="prompt-textarea" value={visibleInput} rows={4} disabled={busy}
         aria-invalid={limitState === "exceeded" ? true : undefined}
-        placeholder={copy.placeholder}
+        placeholder={placeholder}
         aria-describedby="prompt-counter prompt-limit-status"
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {

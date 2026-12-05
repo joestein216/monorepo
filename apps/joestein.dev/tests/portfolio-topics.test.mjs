@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getStarterTopics } from "../lib/portfolio-topics.ts";
+import { getStarterTopics, MAX_STARTER_TOPICS } from "../lib/portfolio-topics.ts";
 import { getTurnFollowUps, getPromptSuggestions } from "../lib/portfolio-navigation.ts";
 import { createPortfolioTools } from "../lib/portfolio-tools.ts";
 
@@ -19,6 +19,13 @@ test("starter questions preserve the editor’s wording, order, and stable keys"
   ]);
   context.siteSettings.promptExperience.starterQuestions.reverse();
   assert.equal(getStarterTopics(context)[0].id, "ai");
+});
+
+test("editorial capacity supports thirteen valid questions without altering their order", () => {
+  const starterQuestions = Array.from({ length: 14 }, (_, i) => ({ _key: `starter-${i}`, question: `Question ${i}?` }));
+  const context = { ...empty(), siteSettings: { promptExperience: { starterQuestions } } };
+  assert.equal(MAX_STARTER_TOPICS, 13);
+  assert.deepEqual(getStarterTopics(context), starterQuestions.slice(0, 13).map(item => ({ id: item._key, question: item.question })));
 });
 
 test("absent or empty editorial questions never synthesize a replacement menu", () => {
@@ -93,10 +100,27 @@ test("flat prompt suggestions retain stable lineage across independent starter r
   assert.equal(items.length, 6);
   assert.equal(new Set(items.map((item) => item.id)).size, 6);
   assert.ok(items.every((item) => item.tier === "contextual"));
-  assert.ok(items.slice(0, 3).every((item) => item.originTopicId === "ai" && item.originLabel === starters[0].question));
-  assert.ok(items.slice(3).every((item) => item.originTopicId === "payments" && item.originLabel === starters[1].question));
+  assert.ok(items.slice(0, 3).every((item) => item.originTopicId === "payments" && item.originLabel === starters[1].question));
+  assert.ok(items.slice(3).every((item) => item.originTopicId === "ai" && item.originLabel === starters[0].question));
+  assert.deepEqual(items.map(item => item.prompt), [...suggestions("Payments"), ...suggestions("Agents")].map(item => item.question));
   assert.deepEqual(getPromptSuggestions(starters, messages, {}), starters.map(({ id, question }) => ({ id, prompt: question, tier: "starter" })));
   assert.deepEqual(getPromptSuggestions([], messages, {}), []);
   const editedStarters = [{ ...starters[0], question: "How does Joe collaborate with Codex?" }];
   assert.equal(getPromptSuggestions(editedStarters, messages, { ai: "agents-turn" })[0].originLabel, starters[0].question);
+});
+
+test("latest contextual group leads both older groups and remaining editorial starters", () => {
+  const starters = ["first", "second", "third", "fourth"].map(id => ({ id, question: `Ask about ${id}?` }));
+  const messages = [
+    { id: "third-turn", role: "user", parts: [] }, assistant(suggestions("Third")),
+    { id: "first-turn", role: "user", parts: [] }, assistant(suggestions("First")),
+    { id: "manual", role: "user", parts: [] }, assistant(suggestions("Manual")),
+  ];
+  const items = getPromptSuggestions(starters, messages, { third: "third-turn", first: "first-turn" });
+  assert.deepEqual(items.map(item => item.prompt), [
+    ...suggestions("First").map(item => item.question),
+    ...suggestions("Third").map(item => item.question),
+    starters[1].question, starters[3].question,
+  ]);
+  assert.equal(items[0].id, "first:first-turn:0");
 });

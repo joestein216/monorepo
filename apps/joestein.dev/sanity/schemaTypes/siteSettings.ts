@@ -1,6 +1,7 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { CogIcon } from "@sanity/icons/Cog";
 import { DEFAULT_MAX_RECEIPTS, MAX_RECEIPTS } from "../../lib/receipt-policy";
+import { MAX_STARTER_TOPICS } from "../../lib/portfolio-topics";
 
 const modeCopy = (name: "prompt" | "overview") => defineField({
   name, type: "object", description: "The mode ID and behavior belong to the application. Only visitor-facing wording is editable.",
@@ -31,7 +32,7 @@ export const siteSettings = defineType({
       defineField({ name: "pendingLabel", type: "string", validation: (rule) => rule.required().min(1).max(40) }),
       defineField({ name: "starterQuestions", type: "array",
         description: "Ordered example questions. Each question is both the visible text and submitted prompt. Leave empty to hide starters; freeform chat remains available.",
-        validation: (rule) => rule.max(8),
+        validation: (rule) => rule.max(MAX_STARTER_TOPICS),
         of: [defineArrayMember({ name: "starterQuestion", type: "object", fields: [
           defineField({ name: "question", type: "string", description: "One short question, usually 5–10 words.", validation: (rule) => rule.required().max(65) }),
         ], preview: { select: { title: "question" } } })],

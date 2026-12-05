@@ -31,7 +31,6 @@ export const siteSettings = defineType({
       defineField({ name: "idlePlaceholder", type: "string", description: "Guidance before the first question. Unset uses the application default.", validation: (rule) => rule.max(120) }),
       defineField({ name: "activePlaceholder", type: "string", description: "Guidance after a typed question. Unset uses the application default.", validation: (rule) => rule.max(120) }),
       defineField({ name: "activeExamplePlaceholder", type: "string", description: "Guidance after a selected example question. Unset uses the application default.", validation: (rule) => rule.max(120) }),
-      defineField({ name: "placeholder", type: "text", title: "Legacy placeholder", description: "Retained for compatibility with earlier deployments; the current composer uses state-specific guidance.", rows: 2, readOnly: true, validation: (rule) => rule.max(300) }),
       defineField({ name: "submitLabel", type: "string", validation: (rule) => rule.required().min(1).max(40) }),
       defineField({ name: "pendingLabel", type: "string", validation: (rule) => rule.required().min(1).max(40) }),
       defineField({ name: "starterQuestions", type: "array",

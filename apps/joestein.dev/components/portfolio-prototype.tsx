@@ -172,11 +172,11 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
         <section data-slot="turn-list" aria-label="Conversation turns">
           {messages.map((message) => <article key={message.id} data-slot={message.role === "user" ? "user-turn" : "assistant-turn"}
             aria-busy={message.role === "assistant" ? busy && message.id === messages.at(-1)?.id : undefined}>
-            <PortfolioResponse message={message} streaming={busy && message.id === messages.at(-1)?.id} />
+            <PortfolioResponse message={message} streaming={busy && message.id === messages.at(-1)?.id}
+              onResetConversation={!busy && message.role === "assistant" && message.id === messages.at(-1)?.id ? resetConversation : undefined} />
           </article>)}
           {busy && messages.at(-1)?.role !== "assistant" && <ResponseProgress />}
         </section>
-        {messages.length > 0 && <footer data-slot="conversation-actions"><button type="button" disabled={busy} onClick={resetConversation}>Start a new conversation</button></footer>}
       </section>
       <section aria-label="Question composer and example questions" data-slot="prompt-dock" data-surface="paper" data-conversation-state={conversationState}>
         <section data-slot="prompt-dock-inner" aria-label="Conversation controls">

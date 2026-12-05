@@ -55,17 +55,21 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(textarea.hasAttribute("maxlength"), false);
     const companion = document.querySelector('[data-slot="example-prompts"]');
     const scrollport = companion.querySelector('[data-slot="topic-scroll"]');
-    // JSDOM does not perform layout. Simulate overflow independently of count.
-    Object.defineProperty(scrollport, "clientHeight", { configurable: true, value: 80 });
-    Object.defineProperty(scrollport, "scrollHeight", { configurable: true, value: 250 });
-    await act(() => window.dispatchEvent(new dom.window.Event("resize")));
+    // The disclosure is always available; geometry and scroll-state hints are CSS-owned.
     const toggle = () => document.querySelector('[data-slot="examples-toggle"]');
     assert.equal(toggle().getAttribute("aria-label"), "Expand example prompts");
     assert.equal(toggle().getAttribute("aria-expanded"), "false");
-    assert.ok(companion.querySelector('[data-slot="example-scroll-hint"]'));
+    assert.equal(scrollport.tabIndex, 0);
+    assert.equal(companion.querySelector('[data-slot="example-scroll-hint"]'), null);
     assert.equal(companion.querySelectorAll('[data-slot="topic-item"][hidden]').length, 0);
     await act(() => toggle().click());
     assert.equal(companion.dataset.expanded, "true");
+    assert.equal(toggle().getAttribute("aria-label"), "Collapse example prompts");
+    assert.equal(toggle().getAttribute("aria-expanded"), "true");
+    await act(() => scrollport.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    assert.equal(companion.dataset.expanded, "false");
+    assert.equal(document.activeElement, toggle());
+    await act(() => toggle().click());
     scrollport.scrollTop = 60;
     await act(() => button(context.starterTopics[0].question).click());
     assert.equal(requestCount, 0, "the typing reveal precedes submission");

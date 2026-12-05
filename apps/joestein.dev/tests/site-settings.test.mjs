@@ -4,7 +4,6 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { getSitePresentation, defaultSitePresentation } from "../lib/site-presentation.ts";
-import { ModeControl } from "../components/mode-control.tsx";
 import { PortfolioHeader } from "../components/portfolio-header.tsx";
 import { PortfolioFooter } from "../components/portfolio-footer.tsx";
 import { PortfolioPrototype } from "../components/portfolio-prototype.tsx";
@@ -33,63 +32,44 @@ test("editorial wording changes do not change supported mode identity or routes"
     assert.equal(home.getAttribute("href"), "/");
     assert.equal(home.textContent, settings.identity.brandName);
     assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
-    const modes = [...doc.querySelectorAll('[data-slot="mode-control"] a')];
+    const modes = [...doc.querySelectorAll('[data-slot="portfolio-navigation"] a')];
     assert.deepEqual(modes.map(link => [link.dataset.mode, link.textContent, link.getAttribute("href")]), [
       ["prompt", "Ask me", "/?mode=prompt"], ["overview", "Career index", "/?mode=overview"],
     ]);
     assert.equal(doc.querySelector('[data-slot="colophon-link"]'), null, "omit the current editorial destination");
-    assert.equal(doc.querySelector('[data-slot="mode-control"]').dataset.placement, "header");
+    assert.equal(doc.querySelector('[data-slot="portfolio-navigation"]').dataset.placement, "header");
   } finally { dom.window.close(); }
 });
 
-test("both placements show only alternatives, using action labels for mode switches and short labels for editorial links", () => {
+test("header and footer each render two destinations separated by a non-interactive middle dot", () => {
   const presentation = getSitePresentation(settings);
-  for (const placement of ["header", "footer"]) {
-    for (const [mode, alternative, label] of [
-      ["prompt", "overview", "Browse the evidence"],
-      ["overview", "prompt", "Start a conversation"],
-    ]) {
-      const dom = markup(ModeControl, { placement, mode, labels: presentation.modes, onModeChange() {} });
+  for (const [Component, placement] of [[PortfolioHeader, "header"], [PortfolioFooter, "footer"]]) {
+    const cases = [
+      { props: { mode: "prompt", onModeChange() {} }, destinations: [["A", "Behind the build", "/colophon"], ["BUTTON", "Browse the evidence", null]] },
+      { props: { mode: "overview", onModeChange() {} }, destinations: [["A", "Behind the build", "/colophon"], ["BUTTON", "Start a conversation", null]] },
+      { props: { colophon: true }, destinations: [["A", "Ask me", "/?mode=prompt"], ["A", "Career index", "/?mode=overview"]] },
+    ];
+    for (const { props, destinations } of cases) {
+      const dom = markup(Component, { ...props, presentation });
       try {
         const doc = dom.window.document;
-        const buttons = [...doc.querySelectorAll("button")];
-        assert.deepEqual(buttons.map(button => [button.dataset.mode, button.textContent]), [[alternative, label]]);
-        assert.equal(doc.querySelector('[data-slot="mode-control"]').dataset.placement, placement);
-        assert.equal(doc.querySelector("a"), null);
+        const nav = doc.querySelector('[data-slot="portfolio-navigation"]');
+        assert.equal(nav.dataset.placement, placement);
+        assert.equal(doc.querySelectorAll("nav").length, 1);
+        assert.equal(nav.children.length, 3);
+        assert.deepEqual([...nav.querySelectorAll("a, button")].map(el => [el.tagName, el.textContent.trim(), el.getAttribute("href")]), destinations);
+        const separator = nav.children[1];
+        assert.equal(separator.tagName, "SPAN");
+        assert.equal(separator.textContent, "·");
+        assert.equal(separator.getAttribute("aria-hidden"), "true");
+        assert.equal(separator.closest("a, button"), null);
+        if (props.colophon) assert.equal(nav.querySelector('[data-slot="colophon-link"]'), null);
+        const home = doc.querySelector('[data-slot="brand-home-link"]');
+        assert.equal(home.getAttribute("href"), "/");
+        assert.equal(home.textContent, settings.identity.brandName);
+        assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
       } finally { dom.window.close(); }
     }
-  }
-  for (const [Component, placement] of [[PortfolioHeader, "header"], [PortfolioFooter, "footer"]]) {
-    const dom = markup(Component, { colophon: true, presentation });
-    try {
-      const doc = dom.window.document;
-      assert.deepEqual([...doc.querySelectorAll('[data-slot="mode-control"] a')].map(link => [link.dataset.mode, link.textContent, link.getAttribute("href")]), [
-        ["prompt", "Ask me", "/?mode=prompt"], ["overview", "Career index", "/?mode=overview"],
-      ]);
-      assert.equal(doc.querySelector('[data-slot="colophon-link"]'), null);
-      assert.equal(doc.querySelector('[data-slot="mode-control"]').dataset.placement, placement);
-      assert.equal(doc.querySelector("nav nav"), null);
-      const separators = [...doc.querySelectorAll('[data-slot="nav-separator"]')];
-      assert.equal(separators.length, 1);
-      assert.equal(separators[0].textContent, "·");
-      assert.equal(separators[0].getAttribute("aria-hidden"), "true");
-      assert.equal(separators[0].closest("a, button"), null);
-      const home = doc.querySelector('[data-slot="brand-home-link"]');
-      assert.equal(home.getAttribute("href"), "/");
-      assert.equal(home.textContent, settings.identity.brandName);
-      assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
-    } finally { dom.window.close(); }
-    const portfolio = markup(Component, { mode: "prompt", onModeChange() {}, presentation });
-    try {
-      const doc = portfolio.window.document;
-      assert.equal(doc.querySelector('[data-slot="colophon-link"]').textContent, "Behind the build");
-      assert.equal(doc.querySelector('[data-slot="mode-control"] button').textContent, "Browse the evidence");
-      assert.equal(doc.querySelectorAll('[data-slot="mode-control"] button').length, 1);
-      const separators = [...doc.querySelectorAll('[data-slot="nav-separator"]')];
-      assert.equal(separators.length, 1);
-      assert.equal(separators[0].textContent, "·");
-      assert.equal(separators[0].closest("a, button"), null);
-    } finally { portfolio.window.close(); }
   }
 });
 

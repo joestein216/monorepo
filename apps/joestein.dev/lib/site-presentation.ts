@@ -1,11 +1,7 @@
 import type { SITE_SETTINGS_QUERY_RESULT } from "@/sanity.types";
 
 // Supported behavior and routes are code-owned; editorial labels never select them.
-export const portfolioModes = [
-  { id: "prompt", href: "/?mode=prompt" },
-  { id: "overview", href: "/?mode=overview" },
-] as const;
-export type PortfolioMode = (typeof portfolioModes)[number]["id"];
+export type PortfolioMode = "prompt" | "overview";
 
 export const defaultSitePresentation = {
   brandName: "joestein.dev",

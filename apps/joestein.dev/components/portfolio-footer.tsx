@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { BrandHomeLink } from "./brand-mark";
-import { ModeControl } from "./mode-control";
+import { PortfolioNavigation } from "./portfolio-navigation";
 import { defaultSitePresentation, type PortfolioMode, type SitePresentation } from "@/lib/site-presentation";
 
 export function PortfolioFooter({ mode, onModeChange, colophon = false, presentation = defaultSitePresentation }: {
@@ -11,12 +10,6 @@ export function PortfolioFooter({ mode, onModeChange, colophon = false, presenta
 }) {
   return <footer data-slot="portfolio-footer">
     <small data-slot="footer-brand"><BrandHomeLink tone="dark" name={presentation.brandName} /></small>
-    <section data-slot="footer-links" aria-label="Footer navigation">
-      {!colophon && <>
-        <Link data-slot="colophon-link" href="/colophon" prefetch={false}>{presentation.colophonLabel}</Link>
-        <span data-slot="nav-separator" aria-hidden="true">·</span>
-      </>}
-      <ModeControl placement="footer" mode={mode} onModeChange={onModeChange} labels={presentation.modes} />
-    </section>
+    <PortfolioNavigation placement="footer" mode={mode} onModeChange={onModeChange} colophon={colophon} presentation={presentation} />
   </footer>;
 }

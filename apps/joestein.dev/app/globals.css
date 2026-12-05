@@ -105,6 +105,7 @@
   --height-textarea-min: 5.5rem;
   --height-textarea-max: 9rem;
   --height-example-vertical-collapsed: 50cqb;
+  --height-processing-max: min(18rem, 40dvh);
   --size-brand-header: 2em;
   --size-brand-footer: 2em;
   --size-gauge: 2rem;
@@ -202,11 +203,13 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
    Receipts already choose lanes from the width of their own list. */
 [data-slot="conversation-canvas"] { container: conversation / inline-size; overflow-anchor: none; }
 [data-slot="portfolio-welcome"] { max-inline-size: var(--measure-prose); margin-block-end: var(--space-4xl); }
-[data-slot="welcome-questions"] { padding-inline-start: var(--space-2xl); margin-block: var(--space-xl); }
+[data-slot="welcome-eyebrow"] { margin: 0 0 var(--space-sm); font-family: var(--font-mono), monospace; font-size: var(--font-size-mono); color: var(--color-ink-tech); text-transform: uppercase; }
+[data-slot="portfolio-welcome"] > p:not([data-slot]) { margin-block: var(--space-xl); color: var(--color-ink-secondary); line-height: var(--line-prose); }
+[data-slot="welcome-questions"] { list-style: none; padding: 0; margin-block: var(--space-xl); }
+[data-slot="welcome-closing"] { border-block-start: var(--stroke) solid var(--color-border); padding-block-start: var(--space-md); color: var(--color-ink-tech); font-size: var(--font-size-small); }
 [data-slot="welcome-questions"] button { appearance: none; background: transparent; border: 0; padding: var(--space-xs) 0; min-block-size: var(--touch-target); text-align: start; color: var(--color-ink); text-decoration: underline; text-underline-offset: var(--space-xxs); overflow-wrap: anywhere; }
 [data-slot="welcome-questions"] button:disabled { opacity: var(--opacity-disabled); }
 [data-slot="hero-headline"] { margin: 0; font-family: var(--font-display), serif; font-size: var(--font-size-prompt-invitation); font-weight: var(--weight-normal); line-height: var(--line-hero); letter-spacing: var(--letter-title); }
-[data-slot="hero-subtitle"] { margin: var(--space-sm) 0 0; font-family: var(--font-display), serif; font-size: var(--font-size-body); font-style: italic; color: var(--color-ink-tech); }
 [data-slot="turn-list"]:empty { display: none; }
 [data-slot="turn-list"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
 [data-slot="user-turn"]:not(:first-child) { margin-block-start: var(--space-4xl); }
@@ -361,10 +364,12 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 }
 @media (max-height: 34rem) {
   [data-slot="portfolio-shell"] { --font-size-prompt-invitation: var(--font-size-query); }
-  [data-slot="portfolio-shell"] [data-slot="prompt-composer"] { --composer-textarea-min: var(--touch-target); --composer-padding: var(--space-md); }
-  [data-slot="prompt-textarea"] { block-size: var(--touch-target); }
   [data-slot="control-widgets"] { padding-block: var(--space-sm); }
   [data-slot="top-cover"] { padding-block: var(--space-xs); }
+}
+@media (max-height: 34rem) and (width < 48rem) {
+  [data-slot="portfolio-shell"] [data-slot="prompt-composer"] { --composer-textarea-min: var(--touch-target); --composer-padding: var(--space-md); }
+  [data-slot="prompt-textarea"] { block-size: var(--touch-target); }
 }
 [data-slot="portfolio-shell"][data-viewport-constrained="true"] { --example-companion-display: none; }
 [data-slot="portfolio-shell"][data-viewport-constrained="true"] [data-slot="prompt-composer"] { --composer-textarea-min: var(--touch-target); --composer-padding: var(--space-md); }
@@ -465,7 +470,7 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 /* First-pass execution trail. Details stay in document flow and use the same
    quiet type hierarchy as request progress; themes own all presentation. */
 [data-slot="processing-trail"] { font-family: var(--font-mono), monospace; font-size: var(--font-size-small); color: var(--color-ink-tech); margin-block: var(--space-xl); }
-[data-slot="processing-steps"] { list-style: none; margin: 0; padding: 0; }
+[data-slot="processing-steps"] { list-style: none; margin: 0; padding: var(--space-xs); max-block-size: var(--height-processing-max); overflow-y: auto; scrollbar-gutter: stable; }
 [data-slot="processing-step"] { padding-block: var(--space-chip); }
 [data-slot="processing-step"][data-latest="true"] { display: flex; align-items: flex-start; gap: var(--space-xxs); padding-block: 0; }
 [data-slot="processing-step"][data-latest="true"] [data-slot="processing-disclosure"] { min-inline-size: 0; }

@@ -18,7 +18,9 @@ import { PortfolioFooter } from "./portfolio-footer";
 import { Control } from "./control";
 import { PortfolioLayout } from "./portfolio-layout";
 import { observePromptViewport } from "@/lib/prompt-viewport";
-import { getSitePresentation, type PortfolioMode } from "@/lib/site-presentation";
+import { getSitePresentation, welcomePresentation, type PortfolioMode, type WelcomeQuestion } from "@/lib/site-presentation";
+
+type PromptChoice = PromptSuggestion | WelcomeQuestion;
 
 const transport = new DefaultChatTransport<PortfolioMessage>({ api: "/api/chat",
   prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: textOnlyHistory(messages) } }),
@@ -45,7 +47,6 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const pending = status === "submitted";
   const conversationState = messages.length === 0 ? "idle" : "active";
   const presentation = getSitePresentation(context.siteSettings);
-  const starters = getPromptSuggestions(context.starterTopics ?? [], [], {});
   const suggestions = getPromptSuggestions(context.starterTopics ?? [], messages, starterTurns);
   const questionId = messages.findLast((message) => message.role === "user")?.id;
 
@@ -111,16 +112,16 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     if (exampleScrollRef.current) exampleScrollRef.current.scrollTop = 0;
   }
 
-  const send = (text: string, selectedTopic: PromptSuggestion | undefined, startedAt: number) => {
+  const send = (text: string, selectedTopic: PromptChoice | undefined, startedAt: number) => {
     if (busy || !promptInputSchema.safeParse(text).success) return;
     resetCompanion();
-    const matchesSelection = (item: PromptSuggestion) => item.id === selectedSuggestionId && item.prompt === text;
-    const topic = selectedTopic ?? suggestions.find(matchesSelection) ?? starters.find(matchesSelection);
+    const matchesSelection = (item: PromptChoice) => item.id === selectedSuggestionId && item.prompt === text;
+    const topic = selectedTopic ?? suggestions.find(matchesSelection) ?? welcomePresentation.questions.find(matchesSelection);
     setLastSubmissionWasExample(Boolean(topic));
     const turnId = generateId();
     requestStarted.current = startedAt;
     focusQuestionId.current = turnId;
-    if (topic?.tier === "starter") setStarterTurns((turns) => ({ ...turns, [topic.id]: turnId }));
+    if (topic && "tier" in topic && topic.tier === "starter") setStarterTurns((turns) => ({ ...turns, [topic.id]: turnId }));
     clearError();
     setInput(text);
     setSelectedSuggestionId(null);
@@ -149,7 +150,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     return () => cancelAnimationFrame(frame);
   }, [suggestionTyping, input, selectedSuggestionId]);
 
-  function choose(item: PromptSuggestion) {
+  function choose(item: PromptChoice) {
     if (busy) return;
     setSelectedSuggestionId(item.id);
     setInput(item.prompt);
@@ -171,7 +172,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     {loadError && <p data-slot="error-banner" role="alert">Portfolio data could not be loaded. Please refresh to try again.</p>}
     {mode === "overview" ? <><section data-slot="overview-canvas" aria-label="Portfolio overview"><Overview context={context} /></section><PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} /></> : <PortfolioLayout
       conversation={<Conversation
-        welcome={<PortfolioWelcome copy={presentation.prompt} starters={starters} busy={busy} onChoose={choose} />}
+        welcome={<PortfolioWelcome busy={busy} onChoose={choose} />}
         messages={messages} busy={busy} onResetConversation={resetConversation} />}
       control={<Control copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}
         busy={busy} idle={conversationState === "idle"} lastSubmissionWasExample={lastSubmissionWasExample}

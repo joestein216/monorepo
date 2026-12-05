@@ -61,7 +61,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(container.querySelectorAll('[data-slot="topic-item"]:not([hidden])').length, 8);
     assert.ok(container.querySelector('[data-slot="examples-toggle"]'));
     const welcome = container.querySelector('[data-slot="portfolio-welcome"]');
-    assert.equal(welcome.querySelectorAll("button").length, 8);
+    assert.equal(welcome.querySelectorAll("button").length, 4);
     assert.equal(welcome.nextElementSibling.dataset.slot, "turn-list");
     const originalTextarea = container.querySelector("textarea");
     findButton("What is chapter 0?").focus();
@@ -106,20 +106,22 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="contextual"]').length, 6);
     assert.equal(nav.querySelector('[data-topic-id="chapter-0"]'), null);
     assert.equal(container.querySelector('[data-slot="portfolio-welcome"]'), welcome);
-    assert.equal(welcome.querySelectorAll("button").length, 8, "editorial starters remain available when contextual replacements arrive");
-    assert.ok(findButton("What is chapter 0?"), "the original starter remains available in the welcome");
+    assert.equal(welcome.querySelectorAll("button").length, 4, "introductory questions remain available when contextual replacements arrive");
+    assert.equal(findButton("What is chapter 0?"), undefined, "the welcome is independent of the starter catalogue");
     assert.ok(findButton("What is turn 1 detail 0?"));
     assert.ok(findButton("What is turn 3 detail 0?"));
     assert.equal(nav.querySelectorAll('[data-origin-id="chapter-0"]').length, 3);
     assert.equal(nav.querySelectorAll('[data-origin-id="chapter-1"]').length, 3);
     assert.equal(nav.querySelectorAll("ul").length, 1);
     assert.equal(nav.querySelector("ul").children.length, 12);
-    // An original starter is still actionable after its Control entry was replaced.
-    await chooseAndSend("What is chapter 0?");
-    assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "What is chapter 0?");
-    assert.ok(findButton("What is turn 4 detail 0?"));
-    assert.equal(findButton("What is turn 1 detail 0?"), undefined);
+    // Introductory questions use the shared path without replacing a CMS starter.
+    await chooseAndSend("Who is Joe?");
+    assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "Who is Joe?");
+    assert.ok(findButton("What is turn 1 detail 0?"));
+    assert.equal(findButton("What is turn 4 detail 0?"), undefined);
     assert.equal(nav.querySelectorAll('[data-origin-id="chapter-0"]').length, 3);
+    assert.equal(nav.querySelector("ul").children.length, 12);
+    assert.equal(originalTextarea.placeholder, "Ask a follow-up or try another example question.");
     assert.equal(container.querySelector('[data-slot="portfolio-welcome"]'), welcome);
     await click(findButton("Start a new conversation"));
     assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "idle");

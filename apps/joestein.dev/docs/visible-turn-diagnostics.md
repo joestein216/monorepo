@@ -4,9 +4,9 @@ This first pass makes the portfolio’s execution path inspectable inside each a
 
 ## Experience
 
-A quiet, append-only processing trail appears beneath the summary and any supporting results. Native details/summary disclosures reveal each event’s structured JSON. Step identity stays stable while later events arrive, preserving an open disclosure and the visitor’s reading position. The existing bounded page-follow behavior releases control when the visitor interacts.
+A quiet processing trail appears beneath the summary and any supporting results, displaying the append-only event stream newest first. Native details/summary disclosures reveal each event’s structured JSON. Step identity stays stable while later events arrive, preserving an open disclosure. The latest step has an inline activity indicator while processing. The existing bounded page-follow behavior releases control when the visitor interacts.
 
-Copy turn diagnostics copies the complete trace collected so far plus the summary and receipts selected for rendering. A full JSON disclosure supports manual copying if clipboard access is unavailable. Details are available during processing; copying early produces a partial snapshot.
+On completion, the latest step’s indicator becomes a quiet copy icon that copies the complete chronological trace plus the rendered summary and supporting results. A checkmark or X provides copy feedback; the same button supports retry. Each event remains independently expandable; no full-bundle disclosure is rendered. The conversation reset action appears only after the latest response completes, before its diagnostics.
 
 Events are held in the current conversation’s browser memory and disappear on refresh or reset. They are sent to that visitor, not an administrative log viewer. Nothing is stored in Supabase or another logging service.
 

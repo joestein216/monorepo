@@ -89,6 +89,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(document.querySelector('[data-slot="ticker-track"]'), null);
     assert.equal(document.querySelector('[data-slot="submit-button"]').textContent, "Pulling Receipts...");
     assert.equal(textarea.disabled, true);
+    assert.equal(button("Start a new conversation"), undefined, "reset is absent during processing");
     const activeQuestion = document.querySelector('[data-slot="user-query"]');
     assert.equal(document.activeElement, activeQuestion);
     assert.equal(activeQuestion.tabIndex, -1);
@@ -137,6 +138,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
       emit({ type: "finish-step" }); emit({ type: "finish", finishReason: "tool-calls" }); controller.close();
     });
     assert.equal(document.querySelector('[data-slot="assistant-turn"]').getAttribute("aria-busy"), "false");
+    assert.ok(button("Start a new conversation").closest('[data-slot="assistant-turn"]'));
     assert.equal(document.querySelector('[data-slot="receipts-status"]'), null);
     assert.equal(document.querySelector("textarea"), textarea);
     assert.equal(document.querySelector('nav[aria-label="Example questions"]').querySelectorAll("ul").length, 1);

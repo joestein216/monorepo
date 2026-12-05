@@ -9,7 +9,7 @@ export function ResponseProgress() {
   return <p data-slot="receipts-status" role="status" aria-live="polite">Pulling receipts…</p>;
 }
 
-export function PortfolioResponse({ message, streaming = false }: { message: PortfolioMessage; streaming?: boolean }) {
+export function PortfolioResponse({ message, streaming = false, onResetConversation }: { message: PortfolioMessage; streaming?: boolean; onResetConversation?: () => void }) {
   const textParts = message.parts.filter((part) => part.type === "text");
   const proseStreaming = streaming && textParts.some((part) => part.state === "streaming");
   const summary = [...new Set(message.parts
@@ -58,6 +58,7 @@ export function PortfolioResponse({ message, streaming = false }: { message: Por
         ? <DownloadsSection key={part.toolCallId} downloads={part.output} />
         : <Overview key={part.toolCallId} context={part.output} />;
     })}
+    {message.role === "assistant" && !streaming && onResetConversation && <footer data-slot="conversation-actions"><button type="button" onClick={onResetConversation}>Start a new conversation</button></footer>}
     {message.role === "assistant" && <TurnTrace events={events} streaming={streaming} delivered={{ summary, receipts: visibleReceipts,
       sections: message.parts.filter(part => (part.type === "tool-showDownloads" || part.type === "tool-showOverview") && part.state === "output-available") }} />}
   </>;

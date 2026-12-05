@@ -82,8 +82,15 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.deepEqual([...nav.querySelector("ul").children].slice(0, 4).map((item) => item.textContent), [
       "What is turn 1 detail 0?", "What is turn 1 detail 1?", "What is turn 1 detail 2?", "What is chapter 1?",
     ]);
-    assert.ok(container.querySelector('[data-slot="processing-trail"]'));
+    const trace = container.querySelector('[data-slot="processing-trail"]');
+    assert.ok(trace);
+    assert.equal(trace.previousElementSibling.dataset.slot, "conversation-actions");
+    assert.ok(trace.querySelector('[data-slot="copy-diagnostics"]'));
     await chooseAndSend("What is turn 1 detail 0?");
+    assert.equal(container.querySelectorAll('[data-slot="conversation-actions"]').length, 1);
+    assert.equal(container.querySelectorAll('[data-slot="processing-trail"]').length, 2);
+    assert.equal(container.querySelectorAll('[data-slot="copy-diagnostics"]').length, 2);
+    assert.equal(container.querySelector('[data-slot="conversation-actions"]').closest("article"), container.querySelectorAll('[data-slot="assistant-turn"]')[1]);
     assert.equal(originalTextarea.placeholder, "Ask a follow-up or try another example question.", "contextual examples count as selected questions");
     assert.ok(requests.at(-1).messages.every(message => message.parts.every(part => part.type === "text")));
     assert.equal(JSON.stringify(requests.at(-1)).includes("diagnostic-only-do-not-send-back"), false);

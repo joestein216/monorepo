@@ -15,6 +15,7 @@ export function PromptComposer({ copy = defaultSitePresentation.prompt, input, v
   const limitState = promptLimitState(input.length);
   const hasExamples = suggestions.length > 0;
   const placeholder = idle ? copy.idlePlaceholder : !hasExamples ? "Ask a follow-up question." : lastSubmissionWasExample ? copy.activeExamplePlaceholder : copy.activePlaceholder;
+  const selectLabel = idle ? copy.idleSelectLabel : lastSubmissionWasExample ? copy.activeExampleSelectLabel : copy.activeSelectLabel;
   return <section data-slot="prompt-composer" aria-label="Ask Joe’s portfolio">
     {idle && <div data-slot="prompt-invitation">
       <h2 data-slot="hero-headline">{copy.invitation}</h2>
@@ -23,7 +24,7 @@ export function PromptComposer({ copy = defaultSitePresentation.prompt, input, v
     <form data-slot="composer-card" data-limit-state={limitState} noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <label htmlFor="portfolio-prompt" data-slot="visually-hidden">Your question</label>
       <header data-slot="composer-meta">
-        <ExamplePromptSelect items={suggestions} disabled={busy} onChoose={onChoose} selectRef={selectRef} />
+        <ExamplePromptSelect label={selectLabel} items={suggestions} disabled={busy} onChoose={onChoose} selectRef={selectRef} />
         <span id="prompt-counter" data-slot="composer-counter" data-limit-state={limitState}>
           {input.length.toLocaleString("en-US")} / {PROMPT_CHAR_LIMIT.toLocaleString("en-US")}
           {limitState === "approaching" && " · Near limit"}{limitState === "exceeded" && " · ! over limit"}

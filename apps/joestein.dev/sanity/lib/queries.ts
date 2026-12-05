@@ -4,7 +4,7 @@ export const PORTFOLIO_CONTEXT_QUERY = defineQuery(`{
   "siteSettings": *[_type == "siteSettings" && _id == "site-settings"][0]{
     identity{brandName}, modes{prompt{label, navigationLabel}, overview{label, navigationLabel}},
     navigation{colophonLabel},
-    promptExperience{maxReceipts, invitation, invitationContinuation, idlePlaceholder, activePlaceholder, activeExamplePlaceholder, submitLabel, pendingLabel, starterQuestions[]{_key, question}}
+    promptExperience{maxReceipts, invitation, invitationContinuation, idlePlaceholder, activePlaceholder, activeExamplePlaceholder, idleSelectLabel, activeSelectLabel, activeExampleSelectLabel, submitLabel, pendingLabel, starterQuestions[]{_key, question}}
   },
   "colophonSummary": *[_type == "page" && slug.current == "colophon"] | order(_updatedAt desc)[0]{
     title, subtitle,
@@ -50,6 +50,6 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
   *[_type == "siteSettings" && _id == "site-settings"][0]{
     identity{brandName}, modes{prompt{label, navigationLabel}, overview{label, navigationLabel}},
     navigation{colophonLabel},
-    promptExperience{maxReceipts, invitation, invitationContinuation, idlePlaceholder, activePlaceholder, activeExamplePlaceholder, submitLabel, pendingLabel, starterQuestions[]{_key, question}}
+    promptExperience{maxReceipts, invitation, invitationContinuation, idlePlaceholder, activePlaceholder, activeExamplePlaceholder, idleSelectLabel, activeSelectLabel, activeExampleSelectLabel, submitLabel, pendingLabel, starterQuestions[]{_key, question}}
   }
 `);

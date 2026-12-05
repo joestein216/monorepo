@@ -102,8 +102,7 @@
   --height-textarea-idle: 5.5rem;
   --height-textarea-active: 5.5rem;
   --height-textarea-max: 9rem;
-  --height-topics-desktop: 8.75rem;
-  --height-topics-mobile: 38dvh;
+  --height-example-vertical-collapsed: 50cqb;
   --size-brand-header: 2em;
   --size-brand-footer: 2em;
   --size-gauge: 2rem;
@@ -206,10 +205,11 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="relevance-popover"] { inline-size: min(var(--width-popover), calc(100vw - var(--space-3xl))); background: var(--color-cover-surface); color: var(--color-cover-ink); border: var(--stroke) solid var(--color-cover-border); border-radius: var(--radius-card); padding: var(--space-md) var(--space-lg); font-family: var(--font-sans), sans-serif; font-size: var(--font-size-small); line-height: var(--line-controls); box-shadow: var(--shadow-popover); }
 [data-slot="relevance-title"] { margin: 0; font-family: var(--font-mono), monospace; font-size: var(--font-size-mono); }
 [data-slot="popover-close"] { color: var(--color-cover-ink); background: var(--color-cover-surface-elevated); border: var(--stroke) solid var(--color-cover-border); border-radius: var(--radius-starter); padding: var(--space-xs) var(--space-chip); }
-/* The shell assigns space; the two widget containers own their internals. */
-[data-slot="prompt-dock"] { inline-size: 100%; container: prompt-dock / inline-size; padding-block-end: env(safe-area-inset-bottom); }
+/* Control owns its internal arrangement. The layout may allocate a definite
+   block size and enable size containment; the current dock stays auto-height. */
+[data-slot="prompt-dock"] { inline-size: 100%; min-inline-size: 0; container: control / inline-size; display: flex; flex-direction: column; padding-block-end: env(safe-area-inset-bottom); }
 [data-slot="prompt-dock-inner"] { inline-size: 100%; max-inline-size: var(--width-shell); margin-inline: auto; padding: var(--space-section) max(var(--space-page-x), env(safe-area-inset-right)) var(--space-sm) max(var(--space-page-x), env(safe-area-inset-left)); display: flex; flex-direction: column; gap: var(--space-xl); }
-[data-conversation-state="idle"] [data-slot="prompt-dock"] { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+[data-conversation-state="idle"] [data-slot="prompt-dock"] { flex: 1; justify-content: center; }
 [data-conversation-state="active"] [data-slot="prompt-dock"] { position: sticky; bottom: var(--viewport-bottom-inset, 0px); z-index: var(--layer-dock); background: var(--color-page-surface); border-top: var(--stroke) solid var(--color-border); }
 [data-conversation-state="active"] [data-slot="prompt-dock-inner"] { padding-block: var(--space-md); }
 [data-slot="prompt-composer"] { container: composer / inline-size; min-inline-size: 0; }
@@ -243,13 +243,8 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 /* Idle exposes the full editorial collection in document flow. Only the active
    reading tray needs independent scrolling and an expansion handle. */
 [data-conversation-state="active"] [data-slot="example-prompts"] { padding-block-start: calc(var(--height-example-handle) / 2); }
-/* The collapsed companion has no intrinsic block-size contribution. Its
-   available height comes from the composer; expansion releases containment. */
-[data-conversation-state="active"] [data-slot="example-prompts"][data-expanded="false"] { contain: size; align-self: stretch; }
 [data-slot="topic-bladder"] { position: relative; display: flex; flex-direction: column; flex: 1; min-inline-size: 0; min-block-size: 0; gap: var(--space-xs); background: var(--color-widget-surface); border: var(--stroke) solid var(--color-widget-border); border-radius: var(--radius-card); box-shadow: var(--shadow-widget); padding: var(--space-md); }
 [data-conversation-state="active"] [data-slot="topic-bladder"] { padding-block-start: calc(var(--space-md) + var(--height-example-handle) / 2); }
-[data-conversation-state="active"] [data-slot="example-prompts"][data-expanded="false"] [data-slot="topic-bladder"] { max-block-size: 100%; }
-[data-conversation-state="active"] [data-slot="example-prompts"][data-expanded="true"] [data-slot="topic-bladder"] { max-block-size: max(0px, calc(var(--height-example-expanded) - var(--height-example-handle) / 2)); }
 [data-slot="topic-scroll"] { min-block-size: 0; min-inline-size: 0; }
 [data-conversation-state="active"] [data-slot="topic-scroll"] { border-radius: var(--radius-card); overflow-y: auto; overflow-anchor: none; scrollbar-gutter: stable; scrollbar-width: auto; scrollbar-color: var(--color-ink-tech) var(--color-card-inset); }
 [data-slot="topic-list"] { list-style: none; margin: 0; padding: var(--space-xs); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-chip); align-content: start; }
@@ -293,10 +288,24 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
   [data-slot="topic-scroll"]::before, [data-slot="topic-scroll"]::after { display: none; }
 }
 
-@container prompt-dock (min-width: 64rem) {
+/* Horizontal: only row siblings share the composer's collapsed height. */
+@container control (min-width: 64rem) {
   [data-slot="prompt-dock-inner"] { flex-direction: row; align-items: flex-end; }
   [data-slot="prompt-dock-inner"] > :is([data-slot="prompt-composer"], [data-slot="example-prompts"]) { flex: 1 1 0; }
-  [data-slot="example-prompts"] { display: var(--example-companion-display, flex); }
+  [data-slot="example-prompts"] { display: var(--example-companion-display, var(--horizontal-companion-display, flex)); }
+  [data-conversation-state="active"] [data-slot="example-prompts"][data-expanded="false"] { contain: size; align-self: stretch; }
+  [data-conversation-state="active"] [data-slot="example-prompts"][data-expanded="false"] [data-slot="topic-bladder"] { max-block-size: 100%; }
+  [data-conversation-state="active"] [data-slot="example-prompts"][data-expanded="true"] [data-slot="topic-bladder"] { max-block-size: max(0px, calc(var(--height-example-expanded) - var(--height-example-handle) / 2)); }
+}
+/* Vertical: requires a definite block-size allocation (size containment).
+   The composer keeps its intrinsic height; the companion shares the remaining
+   space, with expansion releasing its proportional collapsed cap. */
+@container control (min-width: 16rem) and (width < 64rem) and (min-height: 20rem) {
+  [data-conversation-state="active"] [data-slot="prompt-dock-inner"] { flex: 1; min-block-size: 0; }
+  [data-conversation-state="active"] [data-slot="prompt-composer"] { flex: none; }
+  [data-conversation-state="active"] [data-slot="example-prompts"] { display: var(--example-companion-display, flex); flex: 1 1 0; align-items: stretch; }
+  [data-conversation-state="active"] [data-slot="example-prompts"][data-expanded="false"] { max-block-size: var(--height-example-vertical-collapsed); }
+  [data-conversation-state="active"] [data-slot="topic-bladder"] { max-block-size: 100%; }
 }
 @container composer (max-width: 26rem) {
   [data-slot="composer-card"] { --composer-padding: var(--space-md); }
@@ -313,7 +322,7 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 }
 /* Height belongs to the outer environment, not device-specific leaf rules. */
 @media (max-height: 44rem) {
-  [data-slot="portfolio-shell"] { --example-companion-display: none; }
+  [data-slot="portfolio-shell"] { --horizontal-companion-display: none; }
 }
 @media (max-height: 34rem) {
   [data-slot="portfolio-shell"] { --font-size-prompt-invitation: var(--font-size-query); }

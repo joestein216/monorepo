@@ -14,8 +14,7 @@ import { Overview } from "./portfolio-content";
 import { Conversation } from "./conversation";
 import { PortfolioHeader } from "./portfolio-header";
 import { PortfolioFooter } from "./portfolio-footer";
-import { PromptComposer } from "./prompt-composer";
-import { ExamplePrompts } from "./example-prompts";
+import { Control } from "./control";
 import { observePromptViewport } from "@/lib/prompt-viewport";
 import { getSitePresentation, type PortfolioMode } from "@/lib/site-presentation";
 
@@ -168,18 +167,12 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     {loadError && <p data-slot="error-banner" role="alert">Portfolio data could not be loaded. Please refresh to try again.</p>}
     {mode === "overview" ? <><section data-slot="overview-canvas" aria-label="Portfolio overview"><Overview context={context} /></section><PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} /></> : <section aria-label="Portfolio assistant" data-slot="prompt-mode">
       <Conversation messages={messages} busy={busy} onResetConversation={resetConversation} />
-      <section aria-label="Question composer and example questions" data-slot="prompt-dock" data-surface="paper" data-conversation-state={conversationState}>
-        <section data-slot="prompt-dock-inner" aria-label="Conversation controls">
-          <PromptComposer copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}
-            busy={busy} idle={conversationState === "idle"} lastSubmissionWasExample={lastSubmissionWasExample}
-            suggestions={suggestions} promptRef={promptRef} selectRef={selectRef}
-            onChange={(value) => { setSuggestionTyping(false); setSelectedSuggestionId(null); setInput(value); }}
-            onChoose={choose} onSubmit={() => send(input, undefined, Date.now())} />
-          <ExamplePrompts items={suggestions} disabled={busy} selectRef={selectRef} scrollRef={exampleScrollRef}
-            idle={conversationState === "idle"} expanded={examplesExpanded} onExpandedChange={setExamplesExpanded} onChoose={choose} />
-        </section>
-        <PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} />
-      </section>
+      <Control copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}
+        busy={busy} idle={conversationState === "idle"} lastSubmissionWasExample={lastSubmissionWasExample}
+        suggestions={suggestions} expanded={examplesExpanded} promptRef={promptRef} selectRef={selectRef} scrollRef={exampleScrollRef}
+        onChange={(value) => { setSuggestionTyping(false); setSelectedSuggestionId(null); setInput(value); }}
+        onChoose={choose} onSubmit={() => send(input, undefined, Date.now())} onExpandedChange={setExamplesExpanded}
+        footer={<PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} />} />
     </section>}
   </main>;
 }

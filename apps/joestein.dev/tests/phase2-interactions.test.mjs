@@ -55,22 +55,13 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(textarea.hasAttribute("maxlength"), false);
     const companion = document.querySelector('[data-slot="example-prompts"]');
     const scrollport = companion.querySelector('[data-slot="topic-scroll"]');
-    // The disclosure is always available; geometry and scroll-state hints are CSS-owned.
+    // Idle is a full editorial collection, not a scrollable disclosure.
     const toggle = () => document.querySelector('[data-slot="examples-toggle"]');
-    assert.equal(toggle().getAttribute("aria-label"), "Expand example prompts");
-    assert.equal(toggle().getAttribute("aria-expanded"), "false");
-    assert.equal(scrollport.tabIndex, 0);
+    assert.equal(toggle(), null);
+    assert.equal(scrollport.hasAttribute("tabindex"), false);
     assert.equal(companion.querySelector('[data-slot="example-scroll-hint"]'), null);
+    assert.equal(companion.querySelectorAll('[data-slot="topic-item"]').length, context.starterTopics.length);
     assert.equal(companion.querySelectorAll('[data-slot="topic-item"][hidden]').length, 0);
-    await act(() => toggle().click());
-    assert.equal(companion.dataset.expanded, "true");
-    assert.equal(toggle().getAttribute("aria-label"), "Collapse example prompts");
-    assert.equal(toggle().getAttribute("aria-expanded"), "true");
-    await act(() => scrollport.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    assert.equal(companion.dataset.expanded, "false");
-    assert.equal(document.activeElement, toggle());
-    await act(() => toggle().click());
-    scrollport.scrollTop = 60;
     await act(() => button(context.starterTopics[0].question).click());
     assert.equal(requestCount, 0, "the typing reveal precedes submission");
     assert.ok(context.starterTopics[0].question.startsWith(textarea.value));
@@ -78,8 +69,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     await fill(textarea, "An edited draft");
     await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 650)); });
     assert.equal(requestCount, 0, "editing cancels a pending suggestion submission");
-    assert.equal(companion.dataset.expanded, "true", "editing a preview does not prepare the submission layout");
-    assert.equal(scrollport.scrollTop, 60);
+    assert.equal(toggle(), null, "editing a preview keeps the idle layout");
     assert.equal(textarea.value, "An edited draft");
     await act(() => button(context.starterTopics[0].question).click());
     await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 650)); });
@@ -88,6 +78,9 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(companion.dataset.expanded, "false");
     assert.equal(scrollport.scrollTop, 0);
     assert.equal(document.querySelector('[data-slot="topic-scroll"]'), scrollport);
+    assert.equal(toggle().getAttribute("aria-label"), "Expand example prompts");
+    assert.equal(toggle().getAttribute("aria-expanded"), "false");
+    assert.equal(scrollport.tabIndex, 0);
     assert.equal(document.querySelector('[data-slot="submit-button"]').dataset.pending, "true");
     assert.equal(document.querySelector('[data-slot="submit-button"]').getAttribute("aria-busy"), "true");
     assert.equal(document.querySelector('[data-slot="ticker-track"]'), null);
@@ -148,6 +141,13 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(textarea.disabled, false);
     assert.equal(document.activeElement, readerTarget, "completion never steals focus back from the reader");
     assert.equal(focusCalls.filter(call => call.slot === "user-query").length, 1);
+    await act(() => toggle().click());
+    assert.equal(companion.dataset.expanded, "true");
+    assert.equal(toggle().getAttribute("aria-label"), "Collapse example prompts");
+    assert.equal(toggle().getAttribute("aria-expanded"), "true");
+    await act(() => scrollport.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    assert.equal(companion.dataset.expanded, "false");
+    assert.equal(document.activeElement, toggle());
     const card = document.querySelector('[data-slot="receipt-card"]');
     assert.ok(card.textContent.includes(narrative));
     assert.equal(card.querySelector('[data-slot="receipt-more"]'), null);

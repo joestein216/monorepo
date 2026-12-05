@@ -29,6 +29,10 @@ test("editorial wording changes do not change supported mode identity or routes"
     const doc = dom.window.document;
     assert.equal(doc.querySelector('[data-slot="brand-title"]').textContent, settings.identity.brandName);
     assert.equal(doc.querySelector("h1"), null, "an editorial page retains its own page heading");
+    const home = doc.querySelector('[data-slot="brand-home-link"]');
+    assert.equal(home.getAttribute("href"), "/");
+    assert.equal(home.textContent, settings.identity.brandName);
+    assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
     const modes = [...doc.querySelectorAll('[data-slot="mode-control"] a')];
     assert.deepEqual(modes.map(link => [link.dataset.mode, link.textContent, link.getAttribute("href")]), [
       ["prompt", "Ask me", "/?mode=prompt"], ["overview", "Career index", "/?mode=overview"],
@@ -54,6 +58,10 @@ test("placement changes the representation without inferring a page's current mo
     assert.equal(dom.window.document.querySelectorAll('[data-slot="mode-control"] a').length, 2);
     assert.equal(dom.window.document.querySelector('[data-slot="mode-control"] [aria-current]'), null);
     assert.equal(dom.window.document.querySelector("nav nav"), null);
+    const home = dom.window.document.querySelector('[data-slot="brand-home-link"]');
+    assert.equal(home.getAttribute("href"), "/");
+    assert.equal(home.textContent, settings.identity.brandName);
+    assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
   } finally { dom.window.close(); }
 });
 
@@ -67,5 +75,9 @@ test("missing or blank copy has deterministic UI defaults and the home shell use
     assert.equal(doc.querySelector("textarea").placeholder, settings.promptExperience.placeholder);
     assert.equal(doc.querySelector('[data-slot="submit-button"]').textContent, "Ask");
     assert.ok([...doc.querySelectorAll('[data-slot="brand-title"], [data-slot="portfolio-footer"] small')].every(item => item.textContent === settings.identity.brandName));
+    const homeLinks = [...doc.querySelectorAll('[data-slot="brand-home-link"]')];
+    assert.equal(homeLinks.length, 2);
+    assert.ok(homeLinks.every(link => link.getAttribute("href") === "/" && link.textContent === settings.identity.brandName && link.querySelector('[data-slot="brand-mark"]')));
+    assert.ok(doc.querySelector('h1 [data-slot="brand-home-link"]'));
   } finally { dom.window.close(); }
 });

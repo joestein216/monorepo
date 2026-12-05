@@ -184,7 +184,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
             onChange={(value) => { setSuggestionTyping(false); setSelectedSuggestionId(null); setInput(value); }}
             onChoose={choose} onSubmit={() => send(input, undefined, Date.now())} />
           <ExamplePrompts items={suggestions} disabled={busy} selectRef={selectRef} scrollRef={exampleScrollRef}
-            expanded={examplesExpanded} onExpandedChange={setExamplesExpanded} onChoose={choose} />
+            idle={conversationState === "idle"} expanded={examplesExpanded} onExpandedChange={setExamplesExpanded} onChoose={choose} />
         </section>
         <PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} />
       </section>

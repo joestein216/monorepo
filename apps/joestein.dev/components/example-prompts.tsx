@@ -28,11 +28,12 @@ export function ExamplePromptSelect({ items, disabled, onChoose, selectRef }: Pr
 type CompanionProps = Props & {
   selectRef: RefObject<HTMLSelectElement | null>;
   scrollRef: RefObject<HTMLDivElement | null>;
+  idle: boolean;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
 };
 
-export function ExamplePrompts({ items, disabled, onChoose, selectRef, scrollRef, expanded, onExpandedChange }: CompanionProps) {
+export function ExamplePrompts({ items, disabled, onChoose, selectRef, scrollRef, idle, expanded, onExpandedChange }: CompanionProps) {
   const region = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const focusWasInside = useRef(false);
@@ -61,14 +62,14 @@ export function ExamplePrompts({ items, disabled, onChoose, selectRef, scrollRef
       aria-label="Example prompts" data-slot="topic-bladder"
       onFocusCapture={() => { focusWasInside.current = true; }}
       onBlurCapture={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) focusWasInside.current = false; }}
-      onKeyDown={(event) => { if (event.key === "Escape" && expanded) { onExpandedChange(false); trigger.current?.focus(); } }} />}>
-      <Collapsible.Trigger ref={trigger} data-slot="examples-toggle" aria-controls={listId}
+      onKeyDown={(event) => { if (event.key === "Escape" && !idle && expanded) { onExpandedChange(false); trigger.current?.focus(); } }} />}>
+      {!idle && <Collapsible.Trigger ref={trigger} data-slot="examples-toggle" aria-controls={listId}
         aria-label={expanded ? "Collapse example prompts" : "Expand example prompts"}>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d={expanded ? "m6 9 6 6 6-6" : "m6 15 6-6 6 6"} />
         </svg>
-      </Collapsible.Trigger>
-      <div ref={scrollRef} data-slot="topic-scroll" role="group" aria-label="Scrollable example prompts" tabIndex={0}>
+      </Collapsible.Trigger>}
+      <div ref={scrollRef} data-slot="topic-scroll" role={idle ? undefined : "group"} aria-label={idle ? undefined : "Scrollable example prompts"} tabIndex={idle ? undefined : 0}>
         <ul id={listId} data-slot="topic-list" role="list" aria-label="Example prompts">
           {items.map((item) => <li key={item.id} data-slot="topic-item" data-topic-id={item.id}
             data-tier={item.tier} data-origin-id={item.originTopicId}>

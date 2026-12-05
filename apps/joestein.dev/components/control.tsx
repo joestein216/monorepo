@@ -6,8 +6,8 @@ import { ExamplePrompts } from "./example-prompts";
 
 export function Control({
   copy, input, visibleInput, busy, idle, lastSubmissionWasExample,
-  suggestions, expanded, promptRef, selectRef, scrollRef,
-  onChange, onChoose, onSubmit, onExpandedChange, footer,
+  suggestions, promptRef, selectRef, scrollRef,
+  onChange, onChoose, onSubmit, footer,
 }: {
   copy: SitePresentation["prompt"];
   input: string;
@@ -16,14 +16,12 @@ export function Control({
   idle: boolean;
   lastSubmissionWasExample: boolean;
   suggestions: PromptSuggestion[];
-  expanded: boolean;
   promptRef: RefObject<HTMLTextAreaElement | null>;
   selectRef: RefObject<HTMLSelectElement | null>;
   scrollRef: RefObject<HTMLDivElement | null>;
   onChange: (value: string) => void;
   onChoose: (item: PromptSuggestion) => void;
   onSubmit: () => void;
-  onExpandedChange: (expanded: boolean) => void;
   footer?: ReactNode;
 }) {
   return (
@@ -35,7 +33,7 @@ export function Control({
           suggestions={suggestions} promptRef={promptRef} selectRef={selectRef}
           onChange={onChange} onChoose={onChoose} onSubmit={onSubmit} />
         <ExamplePrompts items={suggestions} disabled={busy} selectRef={selectRef} scrollRef={scrollRef}
-          expanded={expanded} onExpandedChange={onExpandedChange} onChoose={onChoose} />
+          onChoose={onChoose} />
       </section>
       {footer}
     </section>

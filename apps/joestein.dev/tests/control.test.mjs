@@ -14,11 +14,11 @@ test("Control independently renders one composer and one companion from the same
   const noop = () => {};
   const props = {
     copy: defaultSitePresentation.prompt, input: "", visibleInput: "", busy: false,
-    idle: true, lastSubmissionWasExample: false, suggestions, expanded: false,
+    idle: true, lastSubmissionWasExample: false, suggestions,
     promptRef: React.createRef(), selectRef: React.createRef(), scrollRef: React.createRef(),
-    onChange: noop, onChoose: noop, onSubmit: noop, onExpandedChange: noop,
+    onChange: noop, onChoose: noop, onSubmit: noop,
   };
-  for (const state of [{ idle: true }, { idle: false }, { idle: false, expanded: true }, { idle: false, busy: true }]) {
+  for (const state of [{ idle: true }, { idle: false }, { idle: false, busy: true }]) {
     const dom = new JSDOM(renderToStaticMarkup(React.createElement(Control, { ...props, ...state })));
     try {
       const doc = dom.window.document;
@@ -30,8 +30,9 @@ test("Control independently renders one composer and one companion from the same
       assert.deepEqual([...doc.querySelectorAll('[data-slot="topic-item"]')].map(item => item.dataset.topicId), suggestions.map(item => item.id));
       assert.equal(doc.querySelector("textarea").disabled, Boolean(state.busy));
       assert.equal(doc.querySelector('[data-slot="example-select"]').disabled, Boolean(state.busy));
-      assert.equal(doc.querySelector('[data-slot="example-prompts"]').dataset.expanded, String(Boolean(state.expanded)));
-      assert.ok(doc.querySelector('[data-slot="examples-toggle"]'), "the companion has the same disclosure before and after submission");
+      assert.equal(doc.querySelector('[data-slot="example-prompts"]').hasAttribute("data-expanded"), false);
+      assert.equal(doc.querySelector('[data-slot="examples-toggle"]'), null);
+      assert.equal(doc.querySelector('[data-slot="topic-scroll"]').tabIndex, 0);
       assert.equal(doc.querySelector('[data-slot="conversation-canvas"]'), null);
     } finally { dom.window.close(); }
   }

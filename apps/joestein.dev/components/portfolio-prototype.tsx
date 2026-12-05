@@ -32,7 +32,6 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
   const exampleScrollRef = useRef<HTMLDivElement>(null);
-  const [examplesExpanded, setExamplesExpanded] = useState(false);
   const [selectedSuggestionId, setSelectedSuggestionId] = useState<string | null>(null);
   const [lastSubmissionWasExample, setLastSubmissionWasExample] = useState(false);
   const focusQuestionId = useRef<string | null>(null);
@@ -108,7 +107,6 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
 
   // Reset companion exploration independently of generation.
   function resetCompanion() {
-    setExamplesExpanded(false);
     if (exampleScrollRef.current) exampleScrollRef.current.scrollTop = 0;
   }
 
@@ -176,9 +174,9 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
         messages={messages} busy={busy} onResetConversation={resetConversation} />}
       control={<Control copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}
         busy={busy} idle={conversationState === "idle"} lastSubmissionWasExample={lastSubmissionWasExample}
-        suggestions={suggestions} expanded={examplesExpanded} promptRef={promptRef} selectRef={selectRef} scrollRef={exampleScrollRef}
+        suggestions={suggestions} promptRef={promptRef} selectRef={selectRef} scrollRef={exampleScrollRef}
         onChange={(value) => { setSuggestionTyping(false); setSelectedSuggestionId(null); setInput(value); }}
-        onChoose={choose} onSubmit={() => send(input, undefined, Date.now())} onExpandedChange={setExamplesExpanded}
+        onChoose={choose} onSubmit={() => send(input, undefined, Date.now())}
         footer={<PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} />} />}
     />}
   </main>;

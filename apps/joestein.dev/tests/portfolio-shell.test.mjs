@@ -50,7 +50,6 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
   const chooseAndSend = async (label) => {
     const before = requests.length;
     const option = findButton(label);
-    if (option?.closest("li")?.hidden) await click(container.querySelector('[data-slot="examples-toggle"]'));
     await click(option);
     assert.equal(requests.length, before + 1, "reduced-motion examples submit immediately without a second click");
   };
@@ -59,7 +58,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "idle");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"]:not([hidden])').length, 8);
-    assert.ok(container.querySelector('[data-slot="examples-toggle"]'));
+    assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null);
     const welcome = container.querySelector('[data-slot="portfolio-welcome"]');
     assert.equal(welcome.querySelectorAll("button").length, 4);
     assert.equal(welcome.nextElementSibling.dataset.slot, "turn-list");
@@ -127,7 +126,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "idle");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
     assert.equal(originalTextarea.placeholder, "Ask about Joe’s experience, technology, or education.");
-    assert.ok(container.querySelector('[data-slot="examples-toggle"]'));
+    assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null);
     const picker = container.querySelector('[data-slot="example-select"]');
     const beforePicker = requests.length;
     await React.act(async () => {

@@ -30,12 +30,9 @@
   --color-widget-shadow: color-mix(in srgb, var(--color-ink) 8%, transparent);
   --shadow-widget: 0 0.375rem 1.25rem var(--color-widget-shadow);
   --blur-tray: 0.5rem;
-  --height-example-handle: var(--touch-target);
-  --width-example-handle: calc(2 * var(--height-example-handle));
   --height-example-scroll-edge: var(--space-4xl);
   --color-example-scroll-frost: color-mix(in srgb, var(--color-cover-surface) 40%, transparent);
   --blur-example-scroll-frost: var(--blur-tray);
-  --height-example-expanded: max(0px, calc(100dvh - var(--height-cover) - 2 * var(--space-section) - var(--space-4xl) - env(safe-area-inset-bottom)));
   --width-example-picker: calc(24ch + var(--space-xl));
   --font-size-composer-meta: var(--font-size-small);
   --size-section-link-icon: 1.125em;
@@ -101,10 +98,8 @@
   --focus-offset: 2px;
   --touch-target: 2.75rem;
   --touch-target-small: 2.375rem;
-  --height-cover: 4.625rem;
   --height-textarea-min: 5.5rem;
   --height-textarea-max: 9rem;
-  --height-example-vertical-collapsed: 50cqb;
   --height-processing-max: min(18rem, 40dvh);
   --size-brand-header: 2em;
   --size-brand-footer: 2em;
@@ -279,19 +274,13 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="submit-button"][data-pending="true"] { opacity: 1; cursor: progress; color: var(--color-ink-secondary); background: var(--color-card-inset); border-color: var(--color-border-strong); }
 [data-slot="prompt-limit-status"] { color: var(--color-danger); font-size: var(--font-size-small); margin: 0; }
 [data-slot="example-prompts"] { display: var(--example-companion-display, none); container: examples / inline-size; min-inline-size: 0; min-block-size: 0; align-items: flex-end; }
-/* The companion has the same bounded presentation throughout exploration. */
-[data-slot="example-prompts"] { padding-block-start: calc(var(--height-example-handle) / 2); }
 [data-slot="topic-bladder"] { position: relative; display: flex; flex-direction: column; flex: 1; min-inline-size: 0; min-block-size: 0; gap: var(--space-xs); background: var(--color-widget-surface); border: var(--stroke) solid var(--color-widget-border); border-radius: var(--radius-card); box-shadow: var(--shadow-widget); padding: var(--space-md); }
-[data-slot="topic-bladder"] { padding-block-start: calc(var(--space-md) + var(--height-example-handle) / 2); }
 [data-slot="topic-scroll"] { min-block-size: 0; min-inline-size: 0; }
 [data-slot="topic-scroll"] { border-radius: var(--radius-card); overflow-y: auto; overflow-anchor: none; scrollbar-gutter: stable; scrollbar-width: auto; scrollbar-color: var(--color-ink-tech) var(--color-card-inset); }
 [data-slot="topic-list"] { list-style: none; margin: 0; padding: var(--space-xs); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-chip); align-content: start; }
 [data-slot="topic-item"] { min-inline-size: 0; }
 [data-slot="topic-item"] button { inline-size: 100%; appearance: none; font-family: var(--font-sans), sans-serif; font-size: var(--font-size-small); font-weight: var(--weight-medium); text-align: start; min-block-size: var(--touch-target); padding: var(--space-xs) var(--space-chip); border-radius: var(--radius-starter); background: var(--color-card-inset); color: var(--color-ink); border: var(--stroke) solid var(--color-border-strong); overflow-wrap: anywhere; }
 [data-slot="topic-item"][data-tier="contextual"] button { border-radius: var(--radius-pill); background: var(--color-widget-surface); border-style: dashed; }
-/* A single bordered handle straddles the companion edge, not the scrollport. */
-[data-slot="examples-toggle"] { position: absolute; inset-block-start: 0; inset-inline: 0; margin-inline: auto; transform: translateY(-50%); z-index: 1; display: flex; align-items: center; justify-content: center; inline-size: var(--width-example-handle); min-block-size: var(--height-example-handle); border: var(--stroke) solid var(--color-border-strong); border-radius: var(--radius-card); background: var(--color-widget-surface); color: var(--color-ink); padding: 0; }
-[data-slot="examples-toggle"] svg { inline-size: var(--size-section-link-icon); block-size: var(--size-section-link-icon); }
 
 /* Native scroll-state affordances are optional presentation only. Negative
    margins cancel the sticky edges' height; no new scroll range or listeners.
@@ -326,26 +315,13 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
   [data-slot="topic-scroll"]::before, [data-slot="topic-scroll"]::after { display: none; }
 }
 
-/* Horizontal: only row siblings share the composer's collapsed height. */
-@container control (min-width: 64rem) {
-  [data-slot="control-widgets"] { flex-direction: row; align-items: flex-end; }
-  [data-slot="control-widgets"] > :is([data-slot="prompt-composer"], [data-slot="example-prompts"]) { flex: 1 1 0; }
-  [data-slot="example-prompts"] { display: var(--example-companion-display, var(--horizontal-companion-display, flex)); }
-  [data-slot="example-prompts"][data-expanded="false"] { contain: size; align-self: stretch; }
-  [data-slot="example-prompts"][data-expanded="false"] [data-slot="topic-bladder"] { max-block-size: 100%; }
-  [data-slot="example-prompts"][data-expanded="true"] [data-slot="topic-bladder"] { max-block-size: max(0px, calc(var(--height-example-expanded) - var(--height-example-handle) / 2)); }
-}
-/* Vertical: requires a definite block-size allocation (size containment).
-   The composer keeps its intrinsic height; the companion shares the remaining
-   space, with expansion releasing its proportional collapsed cap. */
-/* Reserve room for the maximum textarea, wrapped metadata/actions, footer,
-   spacing and a useful scrollport before revealing the companion. */
-@container control (min-width: 16rem) and (width < 64rem) and (min-height: 34rem) {
+/* With a definite block-size allocation, reserve room for the composer and
+   footer before revealing the companion in the remaining space. */
+@container control (min-width: 16rem) and (min-height: 34rem) {
   [data-slot="control-widgets"] { flex: 1; min-block-size: 0; }
   [data-slot="portfolio-footer"] { flex: none; }
   [data-slot="prompt-composer"] { flex: none; }
   [data-slot="example-prompts"] { display: var(--example-companion-display, flex); flex: 1 1 0; align-items: stretch; }
-  [data-slot="example-prompts"][data-expanded="false"] { max-block-size: var(--height-example-vertical-collapsed); }
   [data-slot="topic-bladder"] { max-block-size: 100%; }
 }
 @container composer (max-width: 26rem) {
@@ -359,9 +335,6 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
   [data-slot="topic-list"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Height belongs to the outer environment, not device-specific leaf rules. */
-@media (max-height: 44rem) {
-  [data-slot="portfolio-shell"] { --horizontal-companion-display: none; }
-}
 @media (max-height: 34rem) {
   [data-slot="portfolio-shell"] { --font-size-prompt-invitation: var(--font-size-query); }
   [data-slot="control-widgets"] { padding-block: var(--space-sm); }

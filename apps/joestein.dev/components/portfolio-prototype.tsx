@@ -11,7 +11,7 @@ import { promptInputSchema } from "@/lib/prompt-input";
 import { followConversation } from "@/lib/conversation-follow";
 import { recoveryMessage } from "@/lib/chat-stream";
 import { Overview } from "./portfolio-content";
-import { PortfolioResponse, ResponseProgress } from "./portfolio-response";
+import { Conversation } from "./conversation";
 import { PortfolioHeader } from "./portfolio-header";
 import { PortfolioFooter } from "./portfolio-footer";
 import { PromptComposer } from "./prompt-composer";
@@ -167,17 +167,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     <PortfolioHeader presentation={presentation} mode={mode} onModeChange={changeMode} />
     {loadError && <p data-slot="error-banner" role="alert">Portfolio data could not be loaded. Please refresh to try again.</p>}
     {mode === "overview" ? <><section data-slot="overview-canvas" aria-label="Portfolio overview"><Overview context={context} /></section><PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} /></> : <section aria-label="Portfolio assistant" data-slot="prompt-mode">
-      <section aria-label="Responses" data-slot="conversation-canvas">
-        <h2 data-slot="visually-hidden">Conversation</h2>
-        <section data-slot="turn-list" aria-label="Conversation turns">
-          {messages.map((message) => <article key={message.id} data-slot={message.role === "user" ? "user-turn" : "assistant-turn"}
-            aria-busy={message.role === "assistant" ? busy && message.id === messages.at(-1)?.id : undefined}>
-            <PortfolioResponse message={message} streaming={busy && message.id === messages.at(-1)?.id}
-              onResetConversation={!busy && message.role === "assistant" && message.id === messages.at(-1)?.id ? resetConversation : undefined} />
-          </article>)}
-          {busy && messages.at(-1)?.role !== "assistant" && <ResponseProgress />}
-        </section>
-      </section>
+      <Conversation messages={messages} busy={busy} onResetConversation={resetConversation} />
       <section aria-label="Question composer and example questions" data-slot="prompt-dock" data-surface="paper" data-conversation-state={conversationState}>
         <section data-slot="prompt-dock-inner" aria-label="Conversation controls">
           <PromptComposer copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}

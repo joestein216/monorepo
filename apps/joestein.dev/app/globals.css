@@ -32,7 +32,9 @@
   --blur-tray: 0.5rem;
   --height-example-handle: var(--touch-target);
   --width-example-handle: calc(2 * var(--height-example-handle));
-  --height-example-scroll-edge: var(--space-2xl);
+  --height-example-scroll-edge: var(--space-4xl);
+  --color-example-scroll-frost: color-mix(in srgb, var(--color-cover-surface) 40%, transparent);
+  --blur-example-scroll-frost: var(--blur-tray);
   --height-example-expanded: max(0px, calc(100dvh - var(--height-cover) - 2 * var(--space-section) - var(--space-4xl) - env(safe-area-inset-bottom)));
   --width-example-picker: 18ch;
   --font-size-composer-meta: var(--font-size-small);
@@ -258,14 +260,17 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
   [data-slot="topic-scroll"] { container: suggestion-scroll / scroll-state; scroll-padding-block: var(--height-example-scroll-edge); }
   [data-slot="topic-scroll"]::before, [data-slot="topic-scroll"]::after {
     content: ""; display: block; position: sticky; block-size: var(--height-example-scroll-edge); z-index: 1; pointer-events: none; opacity: 0;
+    background: var(--color-example-scroll-frost);
+    backdrop-filter: blur(var(--blur-example-scroll-frost));
+    -webkit-backdrop-filter: blur(var(--blur-example-scroll-frost));
   }
   [data-slot="topic-scroll"]::before {
     inset-block-start: 0; margin-block-end: calc(-1 * var(--height-example-scroll-edge));
-    background: linear-gradient(to bottom, var(--color-widget-surface), transparent);
+    mask-image: linear-gradient(to bottom, var(--color-cover-surface), transparent);
   }
   [data-slot="topic-scroll"]::after {
     inset-block-end: 0; margin-block-start: calc(-1 * var(--height-example-scroll-edge));
-    background: linear-gradient(to top, var(--color-widget-surface), transparent);
+    mask-image: linear-gradient(to top, var(--color-cover-surface), transparent);
   }
   @container suggestion-scroll scroll-state(scrollable: block-start) {
     [data-slot="topic-scroll"]::before { opacity: 1; }

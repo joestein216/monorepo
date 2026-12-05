@@ -36,7 +36,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
   const { createRoot } = await import("react-dom/client");
   const { PortfolioPrototype } = await import("../components/portfolio-prototype.tsx");
   const root = createRoot(document.querySelector("#root"));
-  const context = { siteSettings: { modes: { prompt: { navigationLabel: "Ask another question" }, overview: { navigationLabel: "Read the overview" } } }, about: null, projects: [], roles: [], technologies: [], starterTopics: [
+  const context = { siteSettings: { modes: { prompt: { navigationLabel: "Ask another question" }, overview: { navigationLabel: "Read the overview" } }, promptExperience: { activeSelectLabel: "Explore an example", activeExampleSelectLabel: "Try another example" } }, about: null, projects: [], roles: [], technologies: [], starterTopics: [
     { id: "agents", question: "How does Joe work with coding agents?" },
     { id: "payments", question: "How does Joe build payment systems?" },
   ] };
@@ -143,6 +143,8 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(textarea.value, "");
     assert.equal(textarea.disabled, false);
     assert.equal(textarea.placeholder, "Ask a follow-up or try another example question.");
+    assert.equal(document.querySelector('[data-slot="example-select"] option').textContent, "Try another example");
+    assert.equal(document.querySelector('[data-slot="example-picker"] label').textContent, "Try another example");
     assert.equal(document.querySelector('[data-slot="hero-subtitle"]'), null);
     assert.equal(document.activeElement, readerTarget, "completion never steals focus back from the reader");
     assert.equal(focusCalls.filter(call => call.slot === "user-query").length, 1);
@@ -241,6 +243,8 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(document.querySelector('[data-slot="submit-button"]').dataset.pending, "false");
     assert.equal(document.activeElement, nextQuestion, "completion leaves focus in the content");
     assert.equal(textarea.placeholder, "Ask a follow-up or try an example question.", "typing identical example text is still freeform");
+    assert.equal(picker.options[0].textContent, "Explore an example");
+    assert.equal(document.querySelector('[data-slot="example-picker"] label').textContent, "Explore an example");
     await act(() => button("Read the overview").click());
     assert.ok(document.querySelector('[data-slot="overview-canvas"]'));
     assert.equal(document.querySelectorAll('[data-slot="portfolio-footer"]').length, 1);

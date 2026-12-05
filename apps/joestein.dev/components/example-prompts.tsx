@@ -6,10 +6,10 @@ import type { PromptSuggestion } from "@/lib/portfolio-navigation";
 
 type Props = { items: PromptSuggestion[]; disabled: boolean; onChoose: (item: PromptSuggestion) => void };
 
-export function ExamplePromptSelect({ items, disabled, onChoose, selectRef }: Props & { selectRef: RefObject<HTMLSelectElement | null> }) {
+export function ExamplePromptSelect({ items, disabled, onChoose, selectRef, label }: Props & { selectRef: RefObject<HTMLSelectElement | null>; label: string }) {
   const id = useId();
   return <span data-slot="example-picker">
-    <label htmlFor={id} data-slot="visually-hidden">Try an example question</label>
+    <label htmlFor={id} data-slot="visually-hidden">{label}</label>
     <select ref={selectRef} id={id} data-slot="example-select" disabled={disabled || !items.length}
       value="" aria-describedby={`${id}-help`}
       onChange={(event) => {
@@ -17,7 +17,7 @@ export function ExamplePromptSelect({ items, disabled, onChoose, selectRef }: Pr
         event.currentTarget.value = "";
         if (item) onChoose(item);
       }}>
-      <option value="">Try an example question</option>
+      <option value="">{label}</option>
       {items.map((item) => <option key={item.id} value={item.id} data-tier={item.tier} data-origin-id={item.originTopicId}>{item.prompt}</option>)}
     </select>
     <span data-slot="example-picker-icon" aria-hidden="true">▾</span>

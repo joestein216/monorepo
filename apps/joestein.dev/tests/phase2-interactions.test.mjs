@@ -54,35 +54,34 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     const textarea = document.querySelector("textarea");
     assert.equal(textarea.hasAttribute("maxlength"), false);
     assert.equal(textarea.placeholder, "Ask about Joe’s experience, technology, or education.");
-    assert.equal(document.querySelector('[data-slot="hero-subtitle"]').textContent, "…or start with an example question.");
+    assert.equal(document.querySelector('[data-slot="hero-headline"]').textContent, "Get to know Joe.");
     assert.equal(document.querySelector('[data-slot="example-select"] option').textContent, "Try an example question");
     const companion = document.querySelector('[data-slot="example-prompts"]');
     const scrollport = companion.querySelector('[data-slot="topic-scroll"]');
-    // Idle is a full editorial collection, not a scrollable disclosure.
-    const toggle = () => document.querySelector('[data-slot="examples-toggle"]');
-    assert.equal(toggle(), null);
-    assert.equal(scrollport.hasAttribute("tabindex"), false);
+    // The welcome remains in the reading lane; Control has one persistent companion.
+    const welcome = document.querySelector('[data-slot="portfolio-welcome"]');
+    assert.equal(welcome.querySelectorAll("button").length, 4);
+    assert.equal(document.querySelector('[data-slot="examples-toggle"]'), null);
+    assert.equal(scrollport.tabIndex, 0);
     assert.equal(companion.querySelector('[data-slot="example-scroll-hint"]'), null);
     assert.equal(companion.querySelectorAll('[data-slot="topic-item"]').length, context.starterTopics.length);
     assert.equal(companion.querySelectorAll('[data-slot="topic-item"][hidden]').length, 0);
-    await act(() => button(context.starterTopics[0].question).click());
-    assert.equal(requestCount, 0, "the typing reveal precedes submission");
-    assert.ok(context.starterTopics[0].question.startsWith(textarea.value));
-    assert.ok(textarea.value.length < context.starterTopics[0].question.length);
+    await act(() => button("Who is Joe?").click());
+    assert.equal(requestCount, 0, "the welcome uses the same typing reveal before submission");
+    assert.ok("Who is Joe?".startsWith(textarea.value));
+    assert.ok(textarea.value.length < "Who is Joe?".length);
     await fill(textarea, "An edited draft");
     await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 650)); });
     assert.equal(requestCount, 0, "editing cancels a pending suggestion submission");
-    assert.equal(toggle(), null, "editing a preview keeps the idle layout");
+    assert.equal(document.querySelector('[data-slot="topic-scroll"]'), scrollport, "editing a preview leaves Control unchanged");
     assert.equal(textarea.value, "An edited draft");
+    scrollport.scrollTop = 60;
     await act(() => button(context.starterTopics[0].question).click());
     await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 650)); });
     assert.equal(textarea.value, context.starterTopics[0].question);
     assert.equal(requestCount, 1, "the example automatically submits after its reveal");
-    assert.equal(companion.dataset.expanded, "false");
     assert.equal(scrollport.scrollTop, 0);
     assert.equal(document.querySelector('[data-slot="topic-scroll"]'), scrollport);
-    assert.equal(toggle().getAttribute("aria-label"), "Expand example questions");
-    assert.equal(toggle().getAttribute("aria-expanded"), "false");
     assert.equal(scrollport.tabIndex, 0);
     assert.equal(document.querySelector('[data-slot="submit-button"]').dataset.pending, "true");
     assert.equal(document.querySelector('[data-slot="submit-button"]').getAttribute("aria-busy"), "true");
@@ -99,7 +98,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.match(document.querySelector('[data-slot="receipts-status"]').textContent, /Pulling receipts/);
     assert.equal(document.querySelector('[data-slot="stop-button"]'), null);
     assert.equal(document.querySelector("textarea"), textarea);
-    assert.equal(document.querySelector('[data-slot="prompt-dock-inner"]').firstElementChild.dataset.slot, "prompt-composer");
+    assert.equal(document.querySelector('[data-slot="control-widgets"]').firstElementChild.dataset.slot, "prompt-composer");
 
     assert.equal(textarea.value, context.starterTopics[0].question, "the question stays visible while processing");
 
@@ -147,16 +146,14 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(textarea.placeholder, "Ask a follow-up or try another example question.");
     assert.equal(document.querySelector('[data-slot="example-select"] option').textContent, "Try another example");
     assert.equal(document.querySelector('[data-slot="example-picker"] label').textContent, "Try another example");
-    assert.equal(document.querySelector('[data-slot="hero-subtitle"]'), null);
+    assert.equal(document.querySelector('[data-slot="portfolio-welcome"]'), welcome);
+    assert.equal(welcome.querySelector('[data-slot="hero-headline"]').textContent, "Get to know Joe.");
+    assert.equal(welcome.nextElementSibling.dataset.slot, "turn-list");
+    assert.equal(welcome.querySelectorAll("button").length, 4);
     assert.equal(document.activeElement, readerTarget, "completion never steals focus back from the reader");
     assert.equal(focusCalls.filter(call => call.slot === "user-query").length, 1);
-    await act(() => toggle().click());
-    assert.equal(companion.dataset.expanded, "true");
-    assert.equal(toggle().getAttribute("aria-label"), "Collapse example questions");
-    assert.equal(toggle().getAttribute("aria-expanded"), "true");
-    await act(() => scrollport.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    assert.equal(companion.dataset.expanded, "false");
-    assert.equal(document.activeElement, toggle());
+    assert.equal(document.querySelector('[data-slot="topic-scroll"]'), scrollport);
+    assert.equal(scrollport.tabIndex, 0);
     const card = document.querySelector('[data-slot="receipt-card"]');
     assert.ok(card.textContent.includes(narrative));
     assert.equal(card.querySelector('[data-slot="receipt-more"]'), null);
@@ -192,11 +189,10 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
 
     await act(() => { mobile = false; viewportListeners.forEach((callback) => callback()); });
     assert.equal(document.querySelector("textarea"), textarea);
-    assert.equal(document.querySelector('[data-slot="prompt-dock-inner"]').firstElementChild.dataset.slot, "prompt-composer");
+    assert.equal(document.querySelector('[data-slot="control-widgets"]').firstElementChild.dataset.slot, "prompt-composer");
     failNext = true;
     const picker = document.querySelector('[data-slot="example-select"]');
     const beforeSelection = requestCount;
-    await act(() => toggle().click());
     scrollport.scrollTop = 60;
     await act(() => {
       picker.focus(); picker.value = "payments";
@@ -208,7 +204,6 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.ok(context.starterTopics[1].question.startsWith(textarea.value));
     await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 650)); });
     assert.equal(requestCount, beforeSelection + 1, "native selection also reveals then auto-submits");
-    assert.equal(companion.dataset.expanded, "false");
     assert.equal(scrollport.scrollTop, 0);
     assert.equal(document.activeElement, document.querySelectorAll('[data-slot="user-query"]')[1]);
     assert.equal(document.querySelector('[data-slot="error-banner"][role="alert"]'), null);
@@ -216,12 +211,10 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(button("Try that question again"), undefined);
     failNext = false;
     await fill(textarea, "How does Joe build payment systems?");
-    await act(() => toggle().click());
     scrollport.scrollTop = 60;
     await act(() => textarea.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
     const nextQuestion = [...document.querySelectorAll('[data-slot="user-query"]')].at(-1);
     assert.equal(document.activeElement, nextQuestion, "a new submission focuses its question");
-    assert.equal(companion.dataset.expanded, "false");
     assert.equal(scrollport.scrollTop, 0);
     assert.ok(document.querySelector('[data-slot="receipts-status"]'), "new questions show progress before any response arrives");
     assert.equal(document.querySelector('[data-slot="submit-button"]').dataset.pending, "true");
@@ -251,7 +244,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.ok(document.querySelector('[data-slot="overview-canvas"]'));
     assert.equal(document.querySelectorAll('[data-slot="portfolio-footer"]').length, 1);
     await act(() => button("Ask another question").click());
-    assert.ok(document.querySelector('[data-slot="prompt-dock"] [data-slot="portfolio-footer"]'));
+    assert.ok(document.querySelector('[data-slot="control"] [data-slot="portfolio-footer"]'));
     assert.ok(document.querySelector('[data-slot="top-cover"][data-surface="cover"]'));
   } finally {
     await act(() => root.unmount());

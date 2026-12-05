@@ -3,7 +3,7 @@
 // CSS remains responsible for density and layout; the document remains scrollable.
 export function observePromptViewport(shell: HTMLElement) {
   if (!window.requestAnimationFrame) return () => {};
-  const dock = shell.querySelector<HTMLElement>('[data-slot="prompt-dock"]');
+  const control = shell.querySelector<HTMLElement>('[data-slot="control"]');
   const header = shell.querySelector<HTMLElement>('[data-slot="top-cover"]');
   const viewport = window.visualViewport;
   let frame = 0;
@@ -16,12 +16,12 @@ export function observePromptViewport(shell: HTMLElement) {
     shell.dataset.viewportConstrained = String(!zoomed && height < window.innerHeight - 1);
     const headerPosition = header ? window.getComputedStyle(header).position : "static";
     const headerHeight = headerPosition === "sticky" || headerPosition === "fixed" ? header?.getBoundingClientRect().height ?? 0 : 0;
-    const occupied = headerHeight + (dock?.getBoundingClientRect().height ?? 0);
+    const occupied = headerHeight + (control?.getBoundingClientRect().height ?? 0);
     shell.dataset.controlsOverflow = String(occupied >= height);
   }
   function schedule() { if (!frame) frame = window.requestAnimationFrame(update); }
   const observer = window.ResizeObserver ? new window.ResizeObserver(schedule) : undefined;
-  if (dock) observer?.observe(dock);
+  if (control) observer?.observe(control);
   if (header) observer?.observe(header);
   window.addEventListener("resize", schedule);
   viewport?.addEventListener("resize", schedule);

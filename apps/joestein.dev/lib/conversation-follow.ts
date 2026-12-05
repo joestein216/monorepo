@@ -2,13 +2,13 @@ type FollowElements = {
   question: HTMLElement;
   content: HTMLElement;
   header: HTMLElement;
-  dock: HTMLElement;
+  control: HTMLElement;
   onRelease?: () => void;
 };
 
 // Scroll the document, never a nested panel. All bounds come from the theme's
 // actual geometry, including the sticky covers and the mobile visual viewport.
-export function followConversation({ question, content, header, dock, onRelease }: FollowElements) {
+export function followConversation({ question, content, header, control, onRelease }: FollowElements) {
   if (!window.ResizeObserver || !window.requestAnimationFrame) return () => {};
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let following = true;
@@ -46,12 +46,18 @@ export function followConversation({ question, content, header, dock, onRelease 
     if (!following || !question.isConnected || !content.isConnected) return;
     const top = topEdge();
     const visibleBottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
-    const bottom = window.getComputedStyle(dock).position === "static"
-      ? visibleBottom : Math.min(visibleBottom, dock.getBoundingClientRect().top);
+    const contentRect = content.getBoundingClientRect();
+    const controlRect = control.getBoundingClientRect();
+    const position = window.getComputedStyle(control).position;
+    // An adjacent sticky lane is not an obstruction to reading. Only a
+    // positioned region intersecting the reading lane can reduce its height.
+    const overlapsReadingLane = controlRect.left < contentRect.right && controlRect.right > contentRect.left;
+    const bottom = (position === "sticky" || position === "fixed") && overlapsReadingLane
+      ? Math.min(visibleBottom, controlRect.top) : visibleBottom;
     const remaining = question.getBoundingClientRect().top - top;
     if (remaining <= 0) { relinquish(); return; }
     if (bottom <= top) return; // An expanded tray/keyboard can leave no reading area.
-    const overflow = content.getBoundingClientRect().bottom - bottom;
+    const overflow = contentRect.bottom - bottom;
     const next = window.scrollY + Math.min(remaining, Math.max(0, overflow));
     if (next <= window.scrollY) { cancelMotion(); return; }
     if (next === target) return;
@@ -72,7 +78,7 @@ export function followConversation({ question, content, header, dock, onRelease 
   viewport?.addEventListener("resize", schedule);
   viewport?.addEventListener("scroll", schedule);
   motion.addEventListener("change", motionChanged);
-  for (const element of [content, question, header, dock]) observer.observe(element);
+  for (const element of [content, question, header, control]) observer.observe(element);
   schedule();
 
   return () => {

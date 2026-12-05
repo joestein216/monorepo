@@ -50,16 +50,18 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
   const chooseAndSend = async (label) => {
     const before = requests.length;
     const option = findButton(label);
-    if (option?.closest("li")?.hidden) await click(container.querySelector('[data-slot="examples-toggle"]'));
     await click(option);
     assert.equal(requests.length, before + 1, "reduced-motion examples submit immediately without a second click");
   };
   try {
     await React.act(async () => root.render(React.createElement(PortfolioPrototype, { context })));
-    assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "idle");
+    assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "idle");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"]:not([hidden])').length, 8);
-    assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null, "idle has no disclosure");
+    assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null);
+    const welcome = container.querySelector('[data-slot="portfolio-welcome"]');
+    assert.equal(welcome.querySelectorAll("button").length, 4);
+    assert.equal(welcome.nextElementSibling.dataset.slot, "turn-list");
     const originalTextarea = container.querySelector("textarea");
     findButton("What is chapter 0?").focus();
     await chooseAndSend("What is chapter 0?");
@@ -67,7 +69,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(document.activeElement.tabIndex, -1, "the reading destination is not an extra Tab stop");
     assert.equal(container.querySelector("textarea"), originalTextarea, "composer node survives engagement");
     assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "What is chapter 0?");
-    assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "active");
+    assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "active");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 7);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="contextual"]').length, 3);
     const nav = container.querySelector('nav[aria-label="Example questions"]');
@@ -101,15 +103,27 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     await chooseAndSend("What is chapter 1?");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 6);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="contextual"]').length, 6);
-    assert.equal(findButton("What is chapter 0?"), undefined);
+    assert.equal(nav.querySelector('[data-topic-id="chapter-0"]'), null);
+    assert.equal(container.querySelector('[data-slot="portfolio-welcome"]'), welcome);
+    assert.equal(welcome.querySelectorAll("button").length, 4, "introductory questions remain available when contextual replacements arrive");
+    assert.equal(findButton("What is chapter 0?"), undefined, "the welcome is independent of the starter catalogue");
     assert.ok(findButton("What is turn 1 detail 0?"));
     assert.ok(findButton("What is turn 3 detail 0?"));
     assert.equal(nav.querySelectorAll('[data-origin-id="chapter-0"]').length, 3);
     assert.equal(nav.querySelectorAll('[data-origin-id="chapter-1"]').length, 3);
     assert.equal(nav.querySelectorAll("ul").length, 1);
     assert.equal(nav.querySelector("ul").children.length, 12);
+    // Introductory questions use the shared path without replacing a CMS starter.
+    await chooseAndSend("Who is Joe?");
+    assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "Who is Joe?");
+    assert.ok(findButton("What is turn 1 detail 0?"));
+    assert.equal(findButton("What is turn 4 detail 0?"), undefined);
+    assert.equal(nav.querySelectorAll('[data-origin-id="chapter-0"]').length, 3);
+    assert.equal(nav.querySelector("ul").children.length, 12);
+    assert.equal(originalTextarea.placeholder, "Ask a follow-up or try another example question.");
+    assert.equal(container.querySelector('[data-slot="portfolio-welcome"]'), welcome);
     await click(findButton("Start a new conversation"));
-    assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "idle");
+    assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "idle");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
     assert.equal(originalTextarea.placeholder, "Ask about Joe’s experience, technology, or education.");
     assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null);

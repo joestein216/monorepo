@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, type RefObject } from "react";
-import { Collapsible } from "@base-ui-components/react/collapsible";
 import type { PromptSuggestion } from "@/lib/portfolio-navigation";
 
 type Props = { items: PromptSuggestion[]; disabled: boolean; onChoose: (item: PromptSuggestion) => void };
@@ -28,16 +27,11 @@ export function ExamplePromptSelect({ items, disabled, onChoose, selectRef, labe
 type CompanionProps = Props & {
   selectRef: RefObject<HTMLSelectElement | null>;
   scrollRef: RefObject<HTMLDivElement | null>;
-  idle: boolean;
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
 };
 
-export function ExamplePrompts({ items, disabled, onChoose, selectRef, scrollRef, idle, expanded, onExpandedChange }: CompanionProps) {
+export function ExamplePrompts({ items, disabled, onChoose, selectRef, scrollRef }: CompanionProps) {
   const region = useRef<HTMLElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   const focusWasInside = useRef(false);
-  const listId = useId();
   const hasItems = items.length > 0;
 
   // CSS owns layout and scroll affordances. Observe visibility only to
@@ -57,20 +51,12 @@ export function ExamplePrompts({ items, disabled, onChoose, selectRef, scrollRef
   }, [hasItems, selectRef]);
 
   if (!hasItems) return null;
-  return <section data-slot="example-prompts" data-expanded={expanded} aria-label="Example question suggestions">
-    <Collapsible.Root open={expanded} onOpenChange={onExpandedChange} render={<nav ref={region}
-      aria-label="Example questions" data-slot="topic-bladder"
+  return <section data-slot="example-prompts" aria-label="Example question suggestions">
+    <nav ref={region} aria-label="Example questions" data-slot="topic-bladder"
       onFocusCapture={() => { focusWasInside.current = true; }}
-      onBlurCapture={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) focusWasInside.current = false; }}
-      onKeyDown={(event) => { if (event.key === "Escape" && !idle && expanded) { onExpandedChange(false); trigger.current?.focus(); } }} />}>
-      {!idle && <Collapsible.Trigger ref={trigger} data-slot="examples-toggle" aria-controls={listId}
-        aria-label={expanded ? "Collapse example questions" : "Expand example questions"}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d={expanded ? "m6 9 6 6 6-6" : "m6 15 6-6 6 6"} />
-        </svg>
-      </Collapsible.Trigger>}
-      <div ref={scrollRef} data-slot="topic-scroll" role={idle ? undefined : "group"} aria-label={idle ? undefined : "Scrollable example questions"} tabIndex={idle ? undefined : 0}>
-        <ul id={listId} data-slot="topic-list" role="list" aria-label="Example questions">
+      onBlurCapture={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) focusWasInside.current = false; }}>
+      <div ref={scrollRef} data-slot="topic-scroll" role="group" aria-label="Scrollable example questions" tabIndex={0}>
+        <ul data-slot="topic-list" role="list" aria-label="Example questions">
           {items.map((item) => <li key={item.id} data-slot="topic-item" data-topic-id={item.id}
             data-tier={item.tier} data-origin-id={item.originTopicId}>
             <button type="button" disabled={disabled}
@@ -79,6 +65,6 @@ export function ExamplePrompts({ items, disabled, onChoose, selectRef, scrollRef
           </li>)}
         </ul>
       </div>
-    </Collapsible.Root>
+    </nav>
   </section>;
 }

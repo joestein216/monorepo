@@ -85,10 +85,11 @@ test("missing or blank copy has deterministic UI defaults and the home shell use
   const dom = markup(PortfolioPrototype, { context: { siteSettings: settings, about: null, projects: [], roles: [], technologies: [], starterTopics: [] } });
   try {
     const doc = dom.window.document;
-    assert.equal(doc.querySelector('[data-slot="hero-headline"]').textContent, settings.promptExperience.invitation);
+    assert.equal(doc.querySelector('[data-slot="hero-headline"]').textContent, "Get to know Joe.", "the temporary editorial welcome is independent of the CMS invitation");
     assert.equal(doc.querySelector("textarea").placeholder, settings.promptExperience.idlePlaceholder);
     assert.equal(doc.querySelector('[data-slot="submit-button"]').textContent, "Ask");
-    assert.equal(doc.querySelector('[data-slot="hero-subtitle"]'), null, "no invitation to unavailable examples");
+    assert.equal(doc.querySelectorAll('[data-slot="welcome-questions"] button').length, 4, "introductory questions do not depend on CMS starter availability");
+    assert.equal(doc.querySelector('[data-slot="example-select"]').disabled, true);
     assert.equal(doc.querySelector('[data-slot="example-select"] option').textContent, settings.promptExperience.idleSelectLabel);
     assert.equal(doc.querySelector('[data-slot="example-picker"] label').textContent, settings.promptExperience.idleSelectLabel);
     assert.ok([...doc.querySelectorAll('[data-slot="brand-title"], [data-slot="portfolio-footer"] small')].every(item => item.textContent === settings.identity.brandName));

@@ -3,6 +3,23 @@ import type { SITE_SETTINGS_QUERY_RESULT } from "@/sanity.types";
 // Supported behavior and routes are code-owned; editorial labels never select them.
 export type PortfolioMode = "prompt" | "overview";
 
+// Temporary editorial welcome for the reading-continuity experiment.
+// Keep the existing CMS invitation fields intact until the welcome is modelled.
+export const welcomePresentation = {
+  eyebrow: "An interactive engineering portfolio",
+  heading: "Get to know Joe.",
+  introduction: "Explore his experience, the systems he’s built, the problems he’s solved, and how he might help with yours.",
+  invitation: "Ask anything, in your own words. Not sure where to begin?",
+  questions: [
+    { id: "welcome:who", prompt: "Who is Joe?" },
+    { id: "welcome:systems", prompt: "What kind of systems does he build?" },
+    { id: "welcome:approach", prompt: "How does he approach engineering?" },
+    { id: "welcome:business", prompt: "Can he help with my business?" },
+  ],
+  closing: "Every conversation is an opportunity to explore his work, with receipts along the way.",
+};
+export type WelcomeQuestion = (typeof welcomePresentation.questions)[number];
+
 export const defaultSitePresentation = {
   brandName: "joestein.dev",
   modes: {

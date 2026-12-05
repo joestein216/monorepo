@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { JSDOM } from "jsdom";
+import { Conversation } from "../components/conversation.tsx";
 import { ReceiptCard } from "../components/portfolio-content.tsx";
 import { PortfolioResponse } from "../components/portfolio-response.tsx";
 
@@ -71,4 +73,46 @@ test("receipts without reasons retain the score and vignette but have no explana
   assert.ok(html.includes('Relevance score 91 out of 100.'));
   assert.equal(html.includes('data-slot="info-trigger"'), false);
   assert.equal(html.includes("Click for reasoning"), false);
+});
+
+
+test("Conversation renders in isolation with one reading sequence and completion action", () => {
+  const receipt = { type: "project", id: "one", relevanceScore: 90, tailoredNarrative: "A receipt.", title: "Project", technologies: [] };
+  const question = { id: "q", role: "user", parts: [{ type: "text", text: "A question?" }] };
+  const answer = { id: "a", role: "assistant", parts: [
+    { type: "text", text: "An answer." },
+    { type: "tool-showReceipts", toolCallId: "one", state: "output-available", input: { receipts: [] }, output: [receipt] },
+    { type: "data-trace", data: { id: "trace", sequence: 0, event: "delivery.completed", label: "Completed response", state: "complete", at: "2026-12-05T00:00:00.000Z", elapsedMs: 100, details: {} } },
+  ] };
+  const markup = (messages, busy) => renderToStaticMarkup(React.createElement(Conversation, { welcome: React.createElement("section", { "data-slot": "test-welcome" }, "Welcome"), messages, busy, onResetConversation() {} }));
+  const dom = new JSDOM(markup([question, answer], false));
+  try {
+    const doc = dom.window.document;
+    const turnList = doc.querySelector('[data-slot="turn-list"]');
+    assert.equal(turnList.previousElementSibling.dataset.slot, "test-welcome");
+    const turns = [...turnList.children];
+    assert.deepEqual(turns.map(turn => turn.dataset.slot), ["user-turn", "assistant-turn"]);
+    assert.equal(turns[0].querySelector("h2").tabIndex, -1);
+    assert.equal(turns[1].getAttribute("aria-busy"), "false");
+    assert.deepEqual([...turns[1].children].map(child => child.dataset.slot ?? child.getAttribute("aria-label")), [
+      "summary-block", "Receipts", "conversation-actions", "processing-trail",
+    ]);
+    assert.equal(doc.querySelectorAll('[data-slot="conversation-actions"]').length, 1);
+    assert.equal(doc.querySelector('[data-slot="control"]'), null);
+  } finally { dom.window.close(); }
+  const streaming = new JSDOM(markup([question, answer], true));
+  try {
+    const doc = streaming.window.document;
+    assert.equal(doc.querySelector('[data-slot="assistant-turn"]').getAttribute("aria-busy"), "true");
+    assert.equal(doc.querySelector('[data-slot="conversation-actions"]'), null);
+    assert.ok(doc.querySelector('[data-slot="processing-activity"]'));
+  } finally { streaming.window.close(); }
+  const next = { ...question, id: "next" };
+  const pending = new JSDOM(markup([question, answer, next], true));
+  try {
+    const doc = pending.window.document;
+    assert.equal(doc.querySelector('[data-slot="assistant-turn"]').getAttribute("aria-busy"), "false");
+    assert.equal(doc.querySelector('[data-slot="conversation-actions"]'), null);
+    assert.ok(doc.querySelector('[data-slot="receipts-status"]'));
+  } finally { pending.window.close(); }
 });

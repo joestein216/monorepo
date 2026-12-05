@@ -17,10 +17,6 @@ export function PromptComposer({ copy = defaultSitePresentation.prompt, input, v
   const placeholder = idle ? copy.idlePlaceholder : !hasExamples ? "Ask a follow-up question." : lastSubmissionWasExample ? copy.activeExamplePlaceholder : copy.activePlaceholder;
   const selectLabel = idle ? copy.idleSelectLabel : lastSubmissionWasExample ? copy.activeExampleSelectLabel : copy.activeSelectLabel;
   return <section data-slot="prompt-composer" aria-label="Ask Joe’s portfolio">
-    {idle && <div data-slot="prompt-invitation">
-      <h2 data-slot="hero-headline">{copy.invitation}</h2>
-      {hasExamples && <p data-slot="hero-subtitle">{copy.invitationContinuation}</p>}
-    </div>}
     <form data-slot="composer-card" data-limit-state={limitState} noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <label htmlFor="portfolio-prompt" data-slot="visually-hidden">Your question</label>
       <header data-slot="composer-meta">

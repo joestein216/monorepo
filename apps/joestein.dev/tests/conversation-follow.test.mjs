@@ -3,12 +3,12 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { followConversation } from "../lib/conversation-follow.ts";
 
-function setup(reducedMotion = true, dockPosition = "sticky", headerPosition = "sticky") {
+function setup(reducedMotion = true, controlPosition = "sticky", headerPosition = "sticky") {
   const dom = new JSDOM("<header></header><section><h2>Question</h2></section><footer></footer>");
   const view = dom.window;
   const previous = globalThis.window;
   globalThis.window = view;
-  const geometry = { questionTop: 500, contentBottom: 900, headerBottom: 80, dockTop: 700 };
+  const geometry = { questionTop: 500, contentBottom: 900, headerBottom: 80, controlTop: 700, controlLeft: 0, controlRight: 800, contentLeft: 0, contentRight: 800 };
   const calls = [];
   const frames = new Map();
   let frameId = 0;
@@ -32,12 +32,12 @@ function setup(reducedMotion = true, dockPosition = "sticky", headerPosition = "
     }
   };
   const elements = { question: view.document.querySelector("h2"), content: view.document.querySelector("section"),
-    header: view.document.querySelector("header"), dock: view.document.querySelector("footer") };
+    header: view.document.querySelector("header"), control: view.document.querySelector("footer") };
   elements.question.getBoundingClientRect = () => ({ top: geometry.questionTop - view.scrollY });
-  elements.content.getBoundingClientRect = () => ({ bottom: geometry.contentBottom - view.scrollY });
+  elements.content.getBoundingClientRect = () => ({ bottom: geometry.contentBottom - view.scrollY, left: geometry.contentLeft, right: geometry.contentRight });
   elements.header.getBoundingClientRect = () => ({ bottom: geometry.headerBottom });
-  elements.dock.getBoundingClientRect = () => ({ top: geometry.dockTop });
-  elements.dock.style.position = dockPosition;
+  elements.control.getBoundingClientRect = () => ({ top: geometry.controlTop, left: geometry.controlLeft, right: geometry.controlRight });
+  elements.control.style.position = controlPosition;
   elements.header.style.position = headerPosition;
   const cleanup = followConversation(elements);
   return { geometry, calls, view, media,
@@ -112,7 +112,7 @@ test("live reduced-motion changes cancel animation and use the current tray geom
   try {
     s.frame();
     s.media.matches = true;
-    s.geometry.dockTop = 600;
+    s.geometry.controlTop = 600;
     s.media.dispatchEvent(new s.view.Event("change"));
     s.frame();
     assert.equal(s.calls.at(-1).behavior, "instant");
@@ -129,4 +129,26 @@ test("cleanup cancels queued work; a fresh turn can follow after a previous turn
   const next = setup();
   try { next.frame(); assert.equal(next.view.scrollY, 200); }
   finally { next.dispose(); }
+});
+
+
+test("adjacent sticky controls never obstruct the reading lane, including after a resize", () => {
+  const s = setup(true, "sticky", "static");
+  try {
+    s.geometry.controlRight = 300;
+    s.geometry.contentLeft = 320;
+    s.geometry.controlTop = 12;
+    s.frame();
+    assert.equal(s.calls.length, 0, "a side lane does not shorten the visible reading area");
+    s.geometry.contentBottom = 1100;
+    s.resize(); s.frame();
+    assert.equal(s.view.scrollY, 200);
+    // Rotate into a stacked arrangement without replacing the elements.
+    s.geometry.controlRight = 800;
+    s.geometry.contentLeft = 0;
+    s.geometry.controlTop = 700;
+    s.geometry.contentBottom = 1120;
+    s.resize(); s.frame();
+    assert.equal(s.view.scrollY, 420, "a lower overlapping control now bounds the reading area");
+  } finally { s.dispose(); }
 });

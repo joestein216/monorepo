@@ -19,7 +19,7 @@ export function TurnTrace({ events, delivered, streaming }: { events: TurnDiagno
   }
   return <section data-slot="processing-trail" aria-label="Under the hood">
     <h3 data-slot="visually-hidden">Under the hood</h3>
-    <ol data-slot="processing-steps" reversed>
+    <ol data-slot="processing-steps" aria-label="Processing steps" tabIndex={0} reversed>
       {ordered.map((event, index) => <li key={event.id} data-slot="processing-step" data-step-state={event.state} data-latest={index === 0}>
         <details data-slot="processing-disclosure">
           <summary data-slot="processing-label"><time dateTime={event.at}>{(event.elapsedMs / 1000).toFixed(1)}s</time> · {event.label}</summary>

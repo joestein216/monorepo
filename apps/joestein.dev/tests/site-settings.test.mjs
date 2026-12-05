@@ -4,7 +4,6 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { getSitePresentation, defaultSitePresentation } from "../lib/site-presentation.ts";
-import { ModeControl } from "../components/mode-control.tsx";
 import { PortfolioHeader } from "../components/portfolio-header.tsx";
 import { PortfolioFooter } from "../components/portfolio-footer.tsx";
 import { PortfolioPrototype } from "../components/portfolio-prototype.tsx";
@@ -33,36 +32,45 @@ test("editorial wording changes do not change supported mode identity or routes"
     assert.equal(home.getAttribute("href"), "/");
     assert.equal(home.textContent, settings.identity.brandName);
     assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
-    const modes = [...doc.querySelectorAll('[data-slot="mode-control"] a')];
+    const modes = [...doc.querySelectorAll('[data-slot="portfolio-navigation"] a')];
     assert.deepEqual(modes.map(link => [link.dataset.mode, link.textContent, link.getAttribute("href")]), [
       ["prompt", "Ask me", "/?mode=prompt"], ["overview", "Career index", "/?mode=overview"],
     ]);
-    assert.equal(doc.querySelector('[aria-current="page"]').textContent, "Behind the build");
-    assert.equal(doc.querySelector('[data-slot="mode-control"]').dataset.placement, "header");
+    assert.equal(doc.querySelector('[data-slot="colophon-link"]'), null, "omit the current editorial destination");
+    assert.equal(doc.querySelector('[data-slot="portfolio-navigation"]').dataset.placement, "header");
   } finally { dom.window.close(); }
 });
 
-test("placement changes the representation without inferring a page's current mode", () => {
-  const labels = getSitePresentation(settings).modes;
-  for (const [placement, expected] of [["header", ["prompt", "overview"]], ["footer", ["overview"]]]) {
-    const dom = markup(ModeControl, { placement, mode: "prompt", labels, onModeChange() {} });
-    try {
-      const buttons = [...dom.window.document.querySelectorAll("button")];
-      assert.deepEqual(buttons.map(button => button.dataset.mode), expected);
-      assert.equal(buttons.filter(button => button.getAttribute("aria-pressed") === "true").length, placement === "header" ? 1 : 0);
-      if (placement === "footer") assert.equal(buttons[0].textContent, "Browse the evidence");
-    } finally { dom.window.close(); }
+test("header and footer each render two destinations separated by a non-interactive middle dot", () => {
+  const presentation = getSitePresentation(settings);
+  for (const [Component, placement] of [[PortfolioHeader, "header"], [PortfolioFooter, "footer"]]) {
+    const cases = [
+      { props: { mode: "prompt", onModeChange() {} }, destinations: [["A", "Behind the build", "/colophon"], ["BUTTON", "Browse the evidence", null]] },
+      { props: { mode: "overview", onModeChange() {} }, destinations: [["A", "Behind the build", "/colophon"], ["BUTTON", "Start a conversation", null]] },
+      { props: { colophon: true }, destinations: [["A", "Ask me", "/?mode=prompt"], ["A", "Career index", "/?mode=overview"]] },
+    ];
+    for (const { props, destinations } of cases) {
+      const dom = markup(Component, { ...props, presentation });
+      try {
+        const doc = dom.window.document;
+        const nav = doc.querySelector('[data-slot="portfolio-navigation"]');
+        assert.equal(nav.dataset.placement, placement);
+        assert.equal(doc.querySelectorAll("nav").length, 1);
+        assert.equal(nav.children.length, 3);
+        assert.deepEqual([...nav.querySelectorAll("a, button")].map(el => [el.tagName, el.textContent.trim(), el.getAttribute("href")]), destinations);
+        const separator = nav.children[1];
+        assert.equal(separator.tagName, "SPAN");
+        assert.equal(separator.textContent, "·");
+        assert.equal(separator.getAttribute("aria-hidden"), "true");
+        assert.equal(separator.closest("a, button"), null);
+        if (props.colophon) assert.equal(nav.querySelector('[data-slot="colophon-link"]'), null);
+        const home = doc.querySelector('[data-slot="brand-home-link"]');
+        assert.equal(home.getAttribute("href"), "/");
+        assert.equal(home.textContent, settings.identity.brandName);
+        assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
+      } finally { dom.window.close(); }
+    }
   }
-  const dom = markup(PortfolioFooter, { colophon: true, presentation: getSitePresentation(settings) });
-  try {
-    assert.equal(dom.window.document.querySelectorAll('[data-slot="mode-control"] a').length, 2);
-    assert.equal(dom.window.document.querySelector('[data-slot="mode-control"] [aria-current]'), null);
-    assert.equal(dom.window.document.querySelector("nav nav"), null);
-    const home = dom.window.document.querySelector('[data-slot="brand-home-link"]');
-    assert.equal(home.getAttribute("href"), "/");
-    assert.equal(home.textContent, settings.identity.brandName);
-    assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
-  } finally { dom.window.close(); }
 });
 
 test("missing or blank copy has deterministic UI defaults and the home shell uses supplied settings", () => {

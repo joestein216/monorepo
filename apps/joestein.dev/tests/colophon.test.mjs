@@ -62,7 +62,7 @@ test("shared header links return to the actual prompt/overview mode and the colo
   const html = renderToStaticMarkup(React.createElement(PortfolioHeader, { colophon: true }));
   assert.ok(html.includes('href="/?mode=overview"'));
   assert.ok(html.includes('href="/?mode=prompt"'));
-  assert.ok(html.includes('aria-current="page"'));
+  assert.equal(html.includes('href="/colophon"'), false, "omit the current editorial destination");
   assert.equal(html.includes("<h1"), false);
   const context = { about: null, projects: [], roles: [], technologies: [], colophonSummary: null, starterTopics: [] };
   const overview = renderToStaticMarkup(React.createElement(PortfolioPrototype, { context, initialMode: "overview" }));

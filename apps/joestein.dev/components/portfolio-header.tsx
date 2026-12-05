@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { BrandHomeLink } from "./brand-mark";
-import { ModeControl } from "./mode-control";
+import { PortfolioNavigation } from "./portfolio-navigation";
 import { defaultSitePresentation, type PortfolioMode, type SitePresentation } from "@/lib/site-presentation";
 
 export function PortfolioHeader({ mode, onModeChange, colophon = false, presentation = defaultSitePresentation }: {
@@ -12,10 +11,7 @@ export function PortfolioHeader({ mode, onModeChange, colophon = false, presenta
   return <header data-slot="top-cover" data-surface="cover">
     <section data-slot="top-cover-inner" aria-label="Portfolio header">
       {colophon ? <p data-slot="brand-title"><BrandHomeLink tone="light" name={presentation.brandName} /></p> : <h1 data-slot="brand-title"><BrandHomeLink tone="light" name={presentation.brandName} /></h1>}
-      <section data-slot="header-actions" aria-label="Portfolio navigation">
-        <Link data-slot="colophon-link" href="/colophon" prefetch={false} aria-current={colophon ? "page" : undefined}>{presentation.colophonLabel}</Link>
-        <ModeControl placement="header" mode={mode} onModeChange={onModeChange} labels={presentation.modes} />
-      </section>
+      <PortfolioNavigation placement="header" mode={mode} onModeChange={onModeChange} colophon={colophon} presentation={presentation} />
     </section>
   </header>;
 }

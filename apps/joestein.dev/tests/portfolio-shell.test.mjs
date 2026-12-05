@@ -114,7 +114,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(nav.querySelectorAll("ul").length, 1);
     assert.equal(nav.querySelector("ul").children.length, 12);
     // Introductory questions use the shared path without replacing a CMS starter.
-    await chooseAndSend("Who is Joe?");
+    await chooseAndSend("who Joe is");
     assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "Who is Joe?");
     assert.ok(findButton("What is turn 1 detail 0?"));
     assert.equal(findButton("What is turn 4 detail 0?"), undefined);

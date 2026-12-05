@@ -66,7 +66,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(companion.querySelector('[data-slot="example-scroll-hint"]'), null);
     assert.equal(companion.querySelectorAll('[data-slot="topic-item"]').length, context.starterTopics.length);
     assert.equal(companion.querySelectorAll('[data-slot="topic-item"][hidden]').length, 0);
-    await act(() => button("Who is Joe?").click());
+    await act(() => button("who Joe is").click());
     assert.equal(requestCount, 0, "the welcome uses the same typing reveal before submission");
     assert.ok("Who is Joe?".startsWith(textarea.value));
     assert.ok(textarea.value.length < "Who is Joe?".length);

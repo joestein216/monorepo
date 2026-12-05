@@ -8,13 +8,12 @@ export type PortfolioMode = "prompt" | "overview";
 export const welcomePresentation = {
   eyebrow: "An interactive engineering portfolio",
   heading: "Get to know Joe.",
-  introduction: "Explore his experience, the systems he’s built, the problems he’s solved, and how he might help with yours.",
   invitation: "Ask anything, in your own words. Not sure where to begin?",
   questions: [
-    { id: "welcome:who", prompt: "Who is Joe?" },
-    { id: "welcome:systems", prompt: "What kind of systems does he build?" },
-    { id: "welcome:approach", prompt: "How does he approach engineering?" },
-    { id: "welcome:business", prompt: "Can he help with my business?" },
+    { id: "welcome:who", prompt: "Who is Joe?", label: "who Joe is" },
+    { id: "welcome:systems", prompt: "What kind of systems does he build?", label: "what kind of systems he builds" },
+    { id: "welcome:approach", prompt: "How does he approach engineering?", label: "how he approaches engineering" },
+    { id: "welcome:business", prompt: "Can he help with my business?", label: "how he can help your business" },
   ],
   closing: "Every conversation is an opportunity to explore his work, with receipts along the way.",
 };

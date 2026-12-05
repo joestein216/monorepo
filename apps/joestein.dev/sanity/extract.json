@@ -140,7 +140,28 @@
               },
               "optional": true
             },
-            "placeholder": {
+            "invitationContinuation": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "idlePlaceholder": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "activePlaceholder": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "activeExamplePlaceholder": {
               "type": "objectAttribute",
               "value": {
                 "type": "string"

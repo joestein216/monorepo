@@ -7,7 +7,7 @@
     "portfolio": {
       "path": "/",
       "src": "/social/portfolio-v1.png",
-      "title": "Joe Stein | Engineering Portfolio",
+      "title": "joestein.dev | An interactive engineering portfolio",
       "description": "Ask Joe Stein’s portfolio about his engineering experience, projects, and approach to building software. Explore the work behind the answers.",
       "eyebrow": "JOE STEIN · ENGINEERING PORTFOLIO",
       "headline": ["Ask a question.", "Pull the receipts."],
@@ -17,7 +17,7 @@
     "colophon": {
       "path": "/colophon",
       "src": "/social/colophon-v1.png",
-      "title": "The Making of joestein.dev",
+      "title": "joestein.dev | The making of an interactive portfolio",
       "description": "How Joe Stein built a conversational engineering portfolio: structured content, grounded AI, agent collaboration, and the decisions behind the experience.",
       "eyebrow": "BUILD STORY · ENGINEERING NOTES",
       "headline": ["The making of", "joestein.dev"],

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import social from "@/assets/brand/social-cards.json";
 
-export function socialMetadata(kind: keyof typeof social.cards, content?: { title?: string | null; description?: string | null }): Metadata {
+export function socialMetadata(kind: keyof typeof social.cards, content?: { description?: string | null }): Metadata {
   const card = social.cards[kind];
-  const title = content?.title?.trim() || card.title;
+  const title = card.title;
   // Editorial subtitles can be intentionally short. Prefer the dedicated social
   // description over padding one just to meet LinkedIn's preview recommendation.
   const editorialDescription = content?.description?.trim();

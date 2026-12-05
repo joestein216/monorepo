@@ -17,7 +17,7 @@ const settings = {
     unknown: { label: "Invent a capability", href: "https://example.com" },
   },
   navigation: { colophonLabel: "Behind the build" },
-  promptExperience: { invitation: "What would you like to explore?", placeholder: "Describe your challenge", submitLabel: "Ask", pendingLabel: "Finding evidence…" },
+  promptExperience: { invitation: "What would you like to explore?", idlePlaceholder: "Ask about the work", invitationContinuation: "Or try an example.", activePlaceholder: "Continue exploring", activeExamplePlaceholder: "Try another example", submitLabel: "Ask", pendingLabel: "Finding evidence…" },
 };
 const markup = (Component, props) => new JSDOM(renderToStaticMarkup(React.createElement(Component, props)));
 
@@ -68,12 +68,17 @@ test("placement changes the representation without inferring a page's current mo
 test("missing or blank copy has deterministic UI defaults and the home shell uses supplied settings", () => {
   assert.deepEqual(getSitePresentation(null), defaultSitePresentation);
   assert.equal(getSitePresentation({ identity: { brandName: "  " }, modes: { prompt: { label: "" } } }).modes.prompt.label, "Prompt");
+  assert.equal(getSitePresentation(settings).prompt.activePlaceholder, settings.promptExperience.activePlaceholder);
+  assert.equal(getSitePresentation(settings).prompt.activeExamplePlaceholder, settings.promptExperience.activeExamplePlaceholder);
+  assert.equal(getSitePresentation(settings).prompt.invitationContinuation, settings.promptExperience.invitationContinuation);
   const dom = markup(PortfolioPrototype, { context: { siteSettings: settings, about: null, projects: [], roles: [], technologies: [], starterTopics: [] } });
   try {
     const doc = dom.window.document;
     assert.equal(doc.querySelector('[data-slot="hero-headline"]').textContent, settings.promptExperience.invitation);
-    assert.equal(doc.querySelector("textarea").placeholder, settings.promptExperience.placeholder);
+    assert.equal(doc.querySelector("textarea").placeholder, settings.promptExperience.idlePlaceholder);
     assert.equal(doc.querySelector('[data-slot="submit-button"]').textContent, "Ask");
+    assert.equal(doc.querySelector('[data-slot="hero-subtitle"]'), null, "no invitation to unavailable examples");
+    assert.equal(doc.querySelector('[data-slot="example-select"] option').textContent, "Try an example question");
     assert.ok([...doc.querySelectorAll('[data-slot="brand-title"], [data-slot="portfolio-footer"] small')].every(item => item.textContent === settings.identity.brandName));
     const homeLinks = [...doc.querySelectorAll('[data-slot="brand-home-link"]')];
     assert.equal(homeLinks.length, 2);

@@ -31,6 +31,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const exampleScrollRef = useRef<HTMLDivElement>(null);
   const [examplesExpanded, setExamplesExpanded] = useState(false);
   const [selectedSuggestionId, setSelectedSuggestionId] = useState<string | null>(null);
+  const [lastSubmissionWasExample, setLastSubmissionWasExample] = useState(false);
   const focusQuestionId = useRef<string | null>(null);
   const [mode, setMode] = useState<PortfolioMode>(initialMode);
   const [input, setInput] = useState("");
@@ -112,6 +113,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     if (busy || !promptInputSchema.safeParse(text).success) return;
     prepareConversationLayout();
     const topic = selectedTopic ?? suggestions.find((item) => item.id === selectedSuggestionId && item.prompt === text);
+    setLastSubmissionWasExample(Boolean(topic));
     const turnId = generateId();
     requestStarted.current = startedAt;
     focusQuestionId.current = turnId;
@@ -158,7 +160,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   function resetConversation() {
     prepareConversationLayout();
     focusQuestionId.current = null;
-    setMessages([]); clearError(); setInput(""); setSuggestionTyping(false); setSelectedSuggestionId(null); setStarterTurns({}); promptRef.current?.focus();
+    setMessages([]); clearError(); setInput(""); setSuggestionTyping(false); setSelectedSuggestionId(null); setStarterTurns({}); setLastSubmissionWasExample(false); promptRef.current?.focus();
   }
 
   return <main ref={shellRef} data-slot="portfolio-shell" data-conversation-state={conversationState} data-request-state={pending ? "pending" : status}>
@@ -176,10 +178,10 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
         </section>
         {messages.length > 0 && <footer data-slot="conversation-actions"><button type="button" disabled={busy} onClick={resetConversation}>Start a new conversation</button></footer>}
       </section>
-      <section aria-label="Prompt composer and example prompts" data-slot="prompt-dock" data-surface="paper" data-conversation-state={conversationState}>
+      <section aria-label="Question composer and example questions" data-slot="prompt-dock" data-surface="paper" data-conversation-state={conversationState}>
         <section data-slot="prompt-dock-inner" aria-label="Conversation controls">
           <PromptComposer copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}
-            busy={busy} idle={conversationState === "idle"}
+            busy={busy} idle={conversationState === "idle"} lastSubmissionWasExample={lastSubmissionWasExample}
             suggestions={suggestions} promptRef={promptRef} selectRef={selectRef}
             onChange={(value) => { setSuggestionTyping(false); setSelectedSuggestionId(null); setInput(value); }}
             onChoose={choose} onSubmit={() => send(input, undefined, Date.now())} />

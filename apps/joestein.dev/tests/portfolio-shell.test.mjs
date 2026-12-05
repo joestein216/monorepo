@@ -58,19 +58,8 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     await React.act(async () => root.render(React.createElement(PortfolioPrototype, { context })));
     assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "idle");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
-    assert.equal(container.querySelectorAll('[data-slot="topic-item"]:not([hidden])').length, 4);
-    const toggle = container.querySelector('[data-slot="examples-toggle"]');
-    assert.equal(toggle.textContent, "Show 4 more example prompts");
-    await click(toggle);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"]:not([hidden])').length, 8);
-    assert.equal(toggle.getAttribute("aria-expanded"), "true");
-    await React.act(async () => {
-      toggle.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      await tick();
-    });
-    assert.equal(toggle.textContent, "Show 4 more example prompts");
-    assert.equal(toggle.getAttribute("aria-expanded"), "false");
-    assert.equal(document.activeElement, toggle);
+    assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null, "idle has no disclosure");
     const originalTextarea = container.querySelector("textarea");
     findButton("What is chapter 0?").focus();
     await chooseAndSend("What is chapter 0?");
@@ -81,7 +70,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "active");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 7);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="contextual"]').length, 3);
-    const nav = container.querySelector('nav[aria-label="Example prompts"]');
+    const nav = container.querySelector('nav[aria-label="Example questions"]');
     assert.equal(nav.querySelectorAll("ul").length, 1);
     assert.equal(nav.querySelectorAll("ul ul").length, 0);
     assert.equal(nav.querySelector("ul").children.length, 10);
@@ -95,6 +84,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     ]);
     assert.ok(container.querySelector('[data-slot="processing-trail"]'));
     await chooseAndSend("What is turn 1 detail 0?");
+    assert.equal(originalTextarea.placeholder, "Ask a follow-up or try another example question.", "contextual examples count as selected questions");
     assert.ok(requests.at(-1).messages.every(message => message.parts.every(part => part.type === "text")));
     assert.equal(JSON.stringify(requests.at(-1)).includes("diagnostic-only-do-not-send-back"), false);
     assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "What is turn 1 detail 0?");
@@ -114,6 +104,8 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     await click(findButton("Start a new conversation"));
     assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "idle");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
+    assert.equal(originalTextarea.placeholder, "Ask about Joe’s experience, technology, or education.");
+    assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null);
     const picker = container.querySelector('[data-slot="example-select"]');
     const beforePicker = requests.length;
     await React.act(async () => {
@@ -130,7 +122,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="contextual"]').length, 0);
     await React.act(async () => root.render(React.createElement(PortfolioPrototype, { context: { ...context, starterTopics: [] }, key: "empty-topics" })));
-    assert.equal(container.querySelector('nav[aria-label="Example prompts"]'), null);
+    assert.equal(container.querySelector('nav[aria-label="Example questions"]'), null);
     assert.equal(container.querySelector('[data-slot="example-select"]').disabled, true);
     const textarea = container.querySelector("textarea");
     assert.equal(textarea.hasAttribute("maxlength"), false);
@@ -147,6 +139,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(requests.length, count + 1);
     assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "Explain Joe’s work.\nInclude trade-offs.");
     assert.equal(textarea.value, "", "completed requests restore the placeholder");
+    assert.equal(textarea.placeholder, "Ask a follow-up question.", "no invitation to unavailable examples");
     assert.equal(container.querySelector('[role="alert"]'), null);
     quotaFailure = true;
     await React.act(async () => {

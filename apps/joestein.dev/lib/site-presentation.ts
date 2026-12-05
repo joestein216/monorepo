@@ -16,7 +16,10 @@ export const defaultSitePresentation = {
   colophonLabel: "Making of joestein.dev",
   prompt: {
     invitation: "Ask anything about Joe’s engineering work.",
-    placeholder: "Ask about a problem like yours, gauge depth in a tech stack, or paste a job/project brief…",
+    invitationContinuation: "…or start with an example question.",
+    idlePlaceholder: "Ask about Joe’s experience, technology, or education.",
+    activePlaceholder: "Ask a follow-up or try an example question.",
+    activeExamplePlaceholder: "Ask a follow-up or try another example question.",
     submitLabel: "Pull the receipts", pendingLabel: "Pulling Receipts...",
   },
 };
@@ -33,7 +36,10 @@ export function getSitePresentation(settings?: SITE_SETTINGS_QUERY_RESULT) {
     colophonLabel: copy(settings?.navigation?.colophonLabel, defaults.colophonLabel),
     prompt: {
       invitation: copy(settings?.promptExperience?.invitation, defaults.prompt.invitation),
-      placeholder: copy(settings?.promptExperience?.placeholder, defaults.prompt.placeholder),
+      invitationContinuation: copy(settings?.promptExperience?.invitationContinuation, defaults.prompt.invitationContinuation),
+      idlePlaceholder: copy(settings?.promptExperience?.idlePlaceholder, defaults.prompt.idlePlaceholder),
+      activePlaceholder: copy(settings?.promptExperience?.activePlaceholder, defaults.prompt.activePlaceholder),
+      activeExamplePlaceholder: copy(settings?.promptExperience?.activeExamplePlaceholder, defaults.prompt.activeExamplePlaceholder),
       submitLabel: copy(settings?.promptExperience?.submitLabel, defaults.prompt.submitLabel),
       pendingLabel: copy(settings?.promptExperience?.pendingLabel, defaults.prompt.pendingLabel),
     },

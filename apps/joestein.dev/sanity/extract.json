@@ -168,6 +168,27 @@
               },
               "optional": true
             },
+            "idleSelectLabel": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "activeSelectLabel": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "activeExampleSelectLabel": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
             "submitLabel": {
               "type": "objectAttribute",
               "value": {

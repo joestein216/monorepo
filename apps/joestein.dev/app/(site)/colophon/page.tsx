@@ -9,7 +9,7 @@ import { socialMetadata } from "@/lib/social-metadata";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getColophonPage();
-  return socialMetadata("colophon", { title: page?.title, description: page?.subtitle });
+  return socialMetadata("colophon", { description: page?.subtitle });
 }
 
 export default async function Colophon() {

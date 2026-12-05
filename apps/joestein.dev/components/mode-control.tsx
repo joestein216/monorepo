@@ -10,13 +10,13 @@ export type ModeControlProps = {
 
 // Context is supplied by the caller. No URL/DOM inspection or independent fetch.
 export function ModeControl({ placement, mode, onModeChange, labels }: ModeControlProps) {
-  const options = portfolioModes.filter((item) => placement !== "footer" || item.id !== mode);
+  const options = portfolioModes.filter((item) => item.id !== mode);
   return <nav aria-label={placement === "header" ? "Portfolio mode" : "Footer mode"} data-slot="mode-control" data-placement={placement}>
     {options.map((item) => onModeChange ? <button key={item.id} type="button" data-mode={item.id}
-      aria-pressed={item.id === mode} onClick={() => onModeChange(item.id)}>
-      {placement === "header" ? labels[item.id].label : labels[item.id].navigationLabel}
-    </button> : <Link key={item.id} href={item.href} prefetch={false} data-mode={item.id} aria-current={item.id === mode ? "page" : undefined}>
-      {placement === "header" ? labels[item.id].label : labels[item.id].navigationLabel}
+      onClick={() => onModeChange(item.id)}>
+      {labels[item.id].navigationLabel}
+    </button> : <Link key={item.id} href={item.href} prefetch={false} data-mode={item.id}>
+      {labels[item.id].label}
     </Link>)}
   </nav>;
 }

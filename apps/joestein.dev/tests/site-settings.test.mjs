@@ -37,32 +37,51 @@ test("editorial wording changes do not change supported mode identity or routes"
     assert.deepEqual(modes.map(link => [link.dataset.mode, link.textContent, link.getAttribute("href")]), [
       ["prompt", "Ask me", "/?mode=prompt"], ["overview", "Career index", "/?mode=overview"],
     ]);
-    assert.equal(doc.querySelector('[aria-current="page"]').textContent, "Behind the build");
+    assert.equal(doc.querySelector('[data-slot="colophon-link"]'), null, "omit the current editorial destination");
     assert.equal(doc.querySelector('[data-slot="mode-control"]').dataset.placement, "header");
   } finally { dom.window.close(); }
 });
 
-test("placement changes the representation without inferring a page's current mode", () => {
-  const labels = getSitePresentation(settings).modes;
-  for (const [placement, expected] of [["header", ["prompt", "overview"]], ["footer", ["overview"]]]) {
-    const dom = markup(ModeControl, { placement, mode: "prompt", labels, onModeChange() {} });
-    try {
-      const buttons = [...dom.window.document.querySelectorAll("button")];
-      assert.deepEqual(buttons.map(button => button.dataset.mode), expected);
-      assert.equal(buttons.filter(button => button.getAttribute("aria-pressed") === "true").length, placement === "header" ? 1 : 0);
-      if (placement === "footer") assert.equal(buttons[0].textContent, "Browse the evidence");
-    } finally { dom.window.close(); }
+test("both placements show only alternatives, using action labels for mode switches and short labels for editorial links", () => {
+  const presentation = getSitePresentation(settings);
+  for (const placement of ["header", "footer"]) {
+    for (const [mode, alternative, label] of [
+      ["prompt", "overview", "Browse the evidence"],
+      ["overview", "prompt", "Start a conversation"],
+    ]) {
+      const dom = markup(ModeControl, { placement, mode, labels: presentation.modes, onModeChange() {} });
+      try {
+        const doc = dom.window.document;
+        const buttons = [...doc.querySelectorAll("button")];
+        assert.deepEqual(buttons.map(button => [button.dataset.mode, button.textContent]), [[alternative, label]]);
+        assert.equal(doc.querySelector('[data-slot="mode-control"]').dataset.placement, placement);
+        assert.equal(doc.querySelector("a"), null);
+      } finally { dom.window.close(); }
+    }
   }
-  const dom = markup(PortfolioFooter, { colophon: true, presentation: getSitePresentation(settings) });
-  try {
-    assert.equal(dom.window.document.querySelectorAll('[data-slot="mode-control"] a').length, 2);
-    assert.equal(dom.window.document.querySelector('[data-slot="mode-control"] [aria-current]'), null);
-    assert.equal(dom.window.document.querySelector("nav nav"), null);
-    const home = dom.window.document.querySelector('[data-slot="brand-home-link"]');
-    assert.equal(home.getAttribute("href"), "/");
-    assert.equal(home.textContent, settings.identity.brandName);
-    assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
-  } finally { dom.window.close(); }
+  for (const [Component, placement] of [[PortfolioHeader, "header"], [PortfolioFooter, "footer"]]) {
+    const dom = markup(Component, { colophon: true, presentation });
+    try {
+      const doc = dom.window.document;
+      assert.deepEqual([...doc.querySelectorAll('[data-slot="mode-control"] a')].map(link => [link.dataset.mode, link.textContent, link.getAttribute("href")]), [
+        ["prompt", "Ask me", "/?mode=prompt"], ["overview", "Career index", "/?mode=overview"],
+      ]);
+      assert.equal(doc.querySelector('[data-slot="colophon-link"]'), null);
+      assert.equal(doc.querySelector('[data-slot="mode-control"]').dataset.placement, placement);
+      assert.equal(doc.querySelector("nav nav"), null);
+      const home = doc.querySelector('[data-slot="brand-home-link"]');
+      assert.equal(home.getAttribute("href"), "/");
+      assert.equal(home.textContent, settings.identity.brandName);
+      assert.ok(home.querySelector('[data-slot="brand-mark"][aria-hidden="true"]'));
+    } finally { dom.window.close(); }
+    const portfolio = markup(Component, { mode: "prompt", onModeChange() {}, presentation });
+    try {
+      const doc = portfolio.window.document;
+      assert.equal(doc.querySelector('[data-slot="colophon-link"]').textContent, "Behind the build");
+      assert.equal(doc.querySelector('[data-slot="mode-control"] button').textContent, "Browse the evidence");
+      assert.equal(doc.querySelectorAll('[data-slot="mode-control"] button').length, 1);
+    } finally { portfolio.window.close(); }
+  }
 });
 
 test("missing or blank copy has deterministic UI defaults and the home shell uses supplied settings", () => {

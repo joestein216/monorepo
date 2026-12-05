@@ -344,7 +344,7 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 [data-slot="portfolio-footer"] small { font: inherit; }
 [data-slot="header-actions"], [data-slot="footer-links"], [data-slot="mode-control"] { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; min-inline-size: 0; }
 :is([data-slot="header-actions"], [data-slot="footer-links"]) > a, [data-slot="mode-control"] > :is(a, button) { min-block-size: var(--touch-target-small); display: inline-flex; align-items: center; font: inherit; color: inherit; text-decoration: underline; }
-:is([data-slot="header-actions"], [data-slot="footer-links"]) > a::after, [data-slot="mode-control"] > * + *::before { content: "|"; margin-inline: var(--space-chip); }
+[data-slot="nav-separator"] { margin-inline: var(--space-chip); }
 [data-slot="portfolio-footer"] [data-slot="colophon-link"] { text-transform: lowercase; }
 [data-slot="mode-control"] > button { border: 0; padding: 0; background: transparent; }
 [data-slot="header-actions"] { font-family: var(--font-mono), monospace; font-size: var(--font-size-mono); color: var(--color-cover-muted); }

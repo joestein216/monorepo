@@ -69,6 +69,11 @@ test("both placements show only alternatives, using action labels for mode switc
       assert.equal(doc.querySelector('[data-slot="colophon-link"]'), null);
       assert.equal(doc.querySelector('[data-slot="mode-control"]').dataset.placement, placement);
       assert.equal(doc.querySelector("nav nav"), null);
+      const separators = [...doc.querySelectorAll('[data-slot="nav-separator"]')];
+      assert.equal(separators.length, 1);
+      assert.equal(separators[0].textContent, "·");
+      assert.equal(separators[0].getAttribute("aria-hidden"), "true");
+      assert.equal(separators[0].closest("a, button"), null);
       const home = doc.querySelector('[data-slot="brand-home-link"]');
       assert.equal(home.getAttribute("href"), "/");
       assert.equal(home.textContent, settings.identity.brandName);
@@ -80,6 +85,10 @@ test("both placements show only alternatives, using action labels for mode switc
       assert.equal(doc.querySelector('[data-slot="colophon-link"]').textContent, "Behind the build");
       assert.equal(doc.querySelector('[data-slot="mode-control"] button').textContent, "Browse the evidence");
       assert.equal(doc.querySelectorAll('[data-slot="mode-control"] button').length, 1);
+      const separators = [...doc.querySelectorAll('[data-slot="nav-separator"]')];
+      assert.equal(separators.length, 1);
+      assert.equal(separators[0].textContent, "·");
+      assert.equal(separators[0].closest("a, button"), null);
     } finally { portfolio.window.close(); }
   }
 });

@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import type { PortfolioMessage } from "@/lib/portfolio-tools";
 import { PortfolioResponse, ResponseProgress } from "./portfolio-response";
 
 export function Conversation({
-  messages, busy, onResetConversation,
+  welcome, messages, busy, onResetConversation,
 }: {
+  welcome: ReactNode;
   messages: PortfolioMessage[];
   busy: boolean;
   onResetConversation: () => void;
@@ -13,6 +15,7 @@ export function Conversation({
   return (
     <section aria-label="Responses" data-slot="conversation-canvas">
       <h2 data-slot="visually-hidden">Conversation</h2>
+      {welcome}
       <section data-slot="turn-list" aria-label="Conversation turns">
         {messages.map((message) => {
           const isAssistant = message.role === "assistant";

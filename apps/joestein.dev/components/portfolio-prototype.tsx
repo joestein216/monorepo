@@ -12,6 +12,7 @@ import { followConversation } from "@/lib/conversation-follow";
 import { recoveryMessage } from "@/lib/chat-stream";
 import { Overview } from "./portfolio-content";
 import { Conversation } from "./conversation";
+import { PortfolioWelcome } from "./portfolio-welcome";
 import { PortfolioHeader } from "./portfolio-header";
 import { PortfolioFooter } from "./portfolio-footer";
 import { Control } from "./control";
@@ -44,6 +45,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const pending = status === "submitted";
   const conversationState = messages.length === 0 ? "idle" : "active";
   const presentation = getSitePresentation(context.siteSettings);
+  const starters = getPromptSuggestions(context.starterTopics ?? [], [], {});
   const suggestions = getPromptSuggestions(context.starterTopics ?? [], messages, starterTurns);
   const questionId = messages.findLast((message) => message.role === "user")?.id;
 
@@ -112,7 +114,8 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const send = (text: string, selectedTopic: PromptSuggestion | undefined, startedAt: number) => {
     if (busy || !promptInputSchema.safeParse(text).success) return;
     resetCompanion();
-    const topic = selectedTopic ?? suggestions.find((item) => item.id === selectedSuggestionId && item.prompt === text);
+    const matchesSelection = (item: PromptSuggestion) => item.id === selectedSuggestionId && item.prompt === text;
+    const topic = selectedTopic ?? suggestions.find(matchesSelection) ?? starters.find(matchesSelection);
     setLastSubmissionWasExample(Boolean(topic));
     const turnId = generateId();
     requestStarted.current = startedAt;
@@ -129,7 +132,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   };
 
   const submitRevealedSuggestion = useEffectEvent((text: string, startedAt: number) => send(text, undefined, startedAt));
-  // Both suggestion controls reveal then submit through the same path. Editing,
+  // All suggestion entry points reveal then submit through the same path. Editing,
   // switching modes, or unmounting cancels the pending reveal/submission.
   useEffect(() => {
     if (!suggestionTyping) return;
@@ -167,7 +170,9 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     <PortfolioHeader presentation={presentation} mode={mode} onModeChange={changeMode} />
     {loadError && <p data-slot="error-banner" role="alert">Portfolio data could not be loaded. Please refresh to try again.</p>}
     {mode === "overview" ? <><section data-slot="overview-canvas" aria-label="Portfolio overview"><Overview context={context} /></section><PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} /></> : <PortfolioLayout
-      conversation={<Conversation messages={messages} busy={busy} onResetConversation={resetConversation} />}
+      conversation={<Conversation
+        welcome={<PortfolioWelcome copy={presentation.prompt} starters={starters} busy={busy} onChoose={choose} />}
+        messages={messages} busy={busy} onResetConversation={resetConversation} />}
       control={<Control copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}
         busy={busy} idle={conversationState === "idle"} lastSubmissionWasExample={lastSubmissionWasExample}
         suggestions={suggestions} expanded={examplesExpanded} promptRef={promptRef} selectRef={selectRef} scrollRef={exampleScrollRef}

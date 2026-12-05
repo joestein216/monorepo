@@ -31,7 +31,7 @@ test("Control independently renders one composer and one companion from the same
       assert.equal(doc.querySelector("textarea").disabled, Boolean(state.busy));
       assert.equal(doc.querySelector('[data-slot="example-select"]').disabled, Boolean(state.busy));
       assert.equal(doc.querySelector('[data-slot="example-prompts"]').dataset.expanded, String(Boolean(state.expanded)));
-      assert.equal(Boolean(doc.querySelector('[data-slot="examples-toggle"]')), !state.idle);
+      assert.ok(doc.querySelector('[data-slot="examples-toggle"]'), "the companion has the same disclosure before and after submission");
       assert.equal(doc.querySelector('[data-slot="conversation-canvas"]'), null);
     } finally { dom.window.close(); }
   }

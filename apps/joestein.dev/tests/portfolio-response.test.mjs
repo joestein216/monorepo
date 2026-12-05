@@ -84,11 +84,13 @@ test("Conversation renders in isolation with one reading sequence and completion
     { type: "tool-showReceipts", toolCallId: "one", state: "output-available", input: { receipts: [] }, output: [receipt] },
     { type: "data-trace", data: { id: "trace", sequence: 0, event: "delivery.completed", label: "Completed response", state: "complete", at: "2026-12-05T00:00:00.000Z", elapsedMs: 100, details: {} } },
   ] };
-  const markup = (messages, busy) => renderToStaticMarkup(React.createElement(Conversation, { messages, busy, onResetConversation() {} }));
+  const markup = (messages, busy) => renderToStaticMarkup(React.createElement(Conversation, { welcome: React.createElement("section", { "data-slot": "test-welcome" }, "Welcome"), messages, busy, onResetConversation() {} }));
   const dom = new JSDOM(markup([question, answer], false));
   try {
     const doc = dom.window.document;
-    const turns = [...doc.querySelector('[data-slot="turn-list"]').children];
+    const turnList = doc.querySelector('[data-slot="turn-list"]');
+    assert.equal(turnList.previousElementSibling.dataset.slot, "test-welcome");
+    const turns = [...turnList.children];
     assert.deepEqual(turns.map(turn => turn.dataset.slot), ["user-turn", "assistant-turn"]);
     assert.equal(turns[0].querySelector("h2").tabIndex, -1);
     assert.equal(turns[1].getAttribute("aria-busy"), "false");

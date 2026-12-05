@@ -35,7 +35,7 @@ export function Control({
           suggestions={suggestions} promptRef={promptRef} selectRef={selectRef}
           onChange={onChange} onChoose={onChoose} onSubmit={onSubmit} />
         <ExamplePrompts items={suggestions} disabled={busy} selectRef={selectRef} scrollRef={scrollRef}
-          idle={idle} expanded={expanded} onExpandedChange={onExpandedChange} onChoose={onChoose} />
+          expanded={expanded} onExpandedChange={onExpandedChange} onChoose={onChoose} />
       </section>
       {footer}
     </section>

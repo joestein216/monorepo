@@ -58,10 +58,12 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(document.querySelector('[data-slot="example-select"] option').textContent, "Try an example question");
     const companion = document.querySelector('[data-slot="example-prompts"]');
     const scrollport = companion.querySelector('[data-slot="topic-scroll"]');
-    // Idle is a full editorial collection, not a scrollable disclosure.
+    // The welcome remains in the reading lane; Control has one persistent companion.
+    const welcome = document.querySelector('[data-slot="portfolio-welcome"]');
+    assert.equal(welcome.querySelectorAll("button").length, context.starterTopics.length);
     const toggle = () => document.querySelector('[data-slot="examples-toggle"]');
-    assert.equal(toggle(), null);
-    assert.equal(scrollport.hasAttribute("tabindex"), false);
+    assert.ok(toggle());
+    assert.equal(scrollport.tabIndex, 0);
     assert.equal(companion.querySelector('[data-slot="example-scroll-hint"]'), null);
     assert.equal(companion.querySelectorAll('[data-slot="topic-item"]').length, context.starterTopics.length);
     assert.equal(companion.querySelectorAll('[data-slot="topic-item"][hidden]').length, 0);
@@ -72,7 +74,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     await fill(textarea, "An edited draft");
     await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 650)); });
     assert.equal(requestCount, 0, "editing cancels a pending suggestion submission");
-    assert.equal(toggle(), null, "editing a preview keeps the idle layout");
+    assert.ok(toggle(), "editing a preview leaves Control unchanged");
     assert.equal(textarea.value, "An edited draft");
     await act(() => button(context.starterTopics[0].question).click());
     await React.act(async () => { await new Promise(resolve => setTimeout(resolve, 650)); });
@@ -147,7 +149,10 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.equal(textarea.placeholder, "Ask a follow-up or try another example question.");
     assert.equal(document.querySelector('[data-slot="example-select"] option').textContent, "Try another example");
     assert.equal(document.querySelector('[data-slot="example-picker"] label').textContent, "Try another example");
-    assert.equal(document.querySelector('[data-slot="hero-subtitle"]'), null);
+    assert.equal(document.querySelector('[data-slot="portfolio-welcome"]'), welcome);
+    assert.equal(welcome.querySelector('[data-slot="hero-subtitle"]').textContent, "…or start with an example question.");
+    assert.equal(welcome.nextElementSibling.dataset.slot, "turn-list");
+    assert.equal(welcome.querySelectorAll("button").length, context.starterTopics.length);
     assert.equal(document.activeElement, readerTarget, "completion never steals focus back from the reader");
     assert.equal(focusCalls.filter(call => call.slot === "user-query").length, 1);
     await act(() => toggle().click());

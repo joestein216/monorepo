@@ -22,9 +22,9 @@ test("Control independently renders one composer and one companion from the same
     const dom = new JSDOM(renderToStaticMarkup(React.createElement(Control, { ...props, ...state })));
     try {
       const doc = dom.window.document;
-      const control = doc.querySelector('[data-slot="prompt-dock"]');
+      const control = doc.querySelector('[data-slot="control"]');
       assert.equal(control.dataset.conversationState, state.idle ? "idle" : "active");
-      assert.deepEqual([...control.querySelector('[data-slot="prompt-dock-inner"]').children].map(node => node.dataset.slot), ["prompt-composer", "example-prompts"]);
+      assert.deepEqual([...control.querySelector('[data-slot="control-widgets"]').children].map(node => node.dataset.slot), ["prompt-composer", "example-prompts"]);
       assert.equal(doc.querySelectorAll("textarea").length, 1);
       assert.deepEqual([...doc.querySelectorAll("select option")].slice(1).map(option => option.value), suggestions.map(item => item.id));
       assert.deepEqual([...doc.querySelectorAll('[data-slot="topic-item"]')].map(item => item.dataset.topicId), suggestions.map(item => item.id));

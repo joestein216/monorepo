@@ -15,6 +15,7 @@ import { Conversation } from "./conversation";
 import { PortfolioHeader } from "./portfolio-header";
 import { PortfolioFooter } from "./portfolio-footer";
 import { Control } from "./control";
+import { PortfolioLayout } from "./portfolio-layout";
 import { observePromptViewport } from "@/lib/prompt-viewport";
 import { getSitePresentation, type PortfolioMode } from "@/lib/site-presentation";
 
@@ -94,23 +95,23 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     const question = questions?.[questions.length - 1];
     const content = shell?.querySelector<HTMLElement>('[data-slot="turn-list"]');
     const header = shell?.querySelector<HTMLElement>('[data-slot="top-cover"]');
-    const dock = shell?.querySelector<HTMLElement>('[data-slot="prompt-dock"]');
-    if (question && content && header && dock) {
-      return followConversation({ question, content, header, dock,
+    const control = shell?.querySelector<HTMLElement>('[data-slot="control"]');
+    if (question && content && header && control) {
+      return followConversation({ question, content, header, control,
         onRelease: () => { releasedAttempt.current = attempt; },
       });
     }
   }, [questionId, mode]);
 
-  // Layout preparation is independent of generation and shared by every valid submission.
-  function prepareConversationLayout() {
+  // Reset companion exploration independently of generation.
+  function resetCompanion() {
     setExamplesExpanded(false);
     if (exampleScrollRef.current) exampleScrollRef.current.scrollTop = 0;
   }
 
   const send = (text: string, selectedTopic: PromptSuggestion | undefined, startedAt: number) => {
     if (busy || !promptInputSchema.safeParse(text).success) return;
-    prepareConversationLayout();
+    resetCompanion();
     const topic = selectedTopic ?? suggestions.find((item) => item.id === selectedSuggestionId && item.prompt === text);
     setLastSubmissionWasExample(Boolean(topic));
     const turnId = generateId();
@@ -155,9 +156,9 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     if (!animate) send(item.prompt, item, Date.now());
   }
 
-  function changeMode(next: PortfolioMode) { prepareConversationLayout(); focusQuestionId.current = null; setSuggestionTyping(false); setSelectedSuggestionId(null); setMode(next); }
+  function changeMode(next: PortfolioMode) { resetCompanion(); focusQuestionId.current = null; setSuggestionTyping(false); setSelectedSuggestionId(null); setMode(next); }
   function resetConversation() {
-    prepareConversationLayout();
+    resetCompanion();
     focusQuestionId.current = null;
     setMessages([]); clearError(); setInput(""); setSuggestionTyping(false); setSelectedSuggestionId(null); setStarterTurns({}); setLastSubmissionWasExample(false); promptRef.current?.focus();
   }
@@ -165,14 +166,14 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   return <main ref={shellRef} data-slot="portfolio-shell" data-conversation-state={conversationState} data-request-state={pending ? "pending" : status}>
     <PortfolioHeader presentation={presentation} mode={mode} onModeChange={changeMode} />
     {loadError && <p data-slot="error-banner" role="alert">Portfolio data could not be loaded. Please refresh to try again.</p>}
-    {mode === "overview" ? <><section data-slot="overview-canvas" aria-label="Portfolio overview"><Overview context={context} /></section><PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} /></> : <section aria-label="Portfolio assistant" data-slot="prompt-mode">
-      <Conversation messages={messages} busy={busy} onResetConversation={resetConversation} />
-      <Control copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}
+    {mode === "overview" ? <><section data-slot="overview-canvas" aria-label="Portfolio overview"><Overview context={context} /></section><PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} /></> : <PortfolioLayout
+      conversation={<Conversation messages={messages} busy={busy} onResetConversation={resetConversation} />}
+      control={<Control copy={presentation.prompt} input={input} visibleInput={suggestionTyping ? input.slice(0, visibleCharacters) : input}
         busy={busy} idle={conversationState === "idle"} lastSubmissionWasExample={lastSubmissionWasExample}
         suggestions={suggestions} expanded={examplesExpanded} promptRef={promptRef} selectRef={selectRef} scrollRef={exampleScrollRef}
         onChange={(value) => { setSuggestionTyping(false); setSelectedSuggestionId(null); setInput(value); }}
         onChoose={choose} onSubmit={() => send(input, undefined, Date.now())} onExpandedChange={setExamplesExpanded}
-        footer={<PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} />} />
-    </section>}
+        footer={<PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} />} />}
+    />}
   </main>;
 }

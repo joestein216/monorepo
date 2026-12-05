@@ -96,7 +96,7 @@ test("Conversation renders in isolation with one reading sequence and completion
       "summary-block", "Receipts", "conversation-actions", "processing-trail",
     ]);
     assert.equal(doc.querySelectorAll('[data-slot="conversation-actions"]').length, 1);
-    assert.equal(doc.querySelector('[data-slot="prompt-dock"]'), null);
+    assert.equal(doc.querySelector('[data-slot="control"]'), null);
   } finally { dom.window.close(); }
   const streaming = new JSDOM(markup([question, answer], true));
   try {

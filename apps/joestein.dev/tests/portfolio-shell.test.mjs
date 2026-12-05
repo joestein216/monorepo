@@ -56,7 +56,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
   };
   try {
     await React.act(async () => root.render(React.createElement(PortfolioPrototype, { context })));
-    assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "idle");
+    assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "idle");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"]:not([hidden])').length, 8);
     assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null, "idle has no disclosure");
@@ -67,7 +67,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(document.activeElement.tabIndex, -1, "the reading destination is not an extra Tab stop");
     assert.equal(container.querySelector("textarea"), originalTextarea, "composer node survives engagement");
     assert.equal(requests.at(-1).messages.at(-1).parts[0].text, "What is chapter 0?");
-    assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "active");
+    assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "active");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 7);
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="contextual"]').length, 3);
     const nav = container.querySelector('nav[aria-label="Example questions"]');
@@ -109,7 +109,7 @@ test("flat prompt replacement preserves origin, order, turn isolation, reset, an
     assert.equal(nav.querySelectorAll("ul").length, 1);
     assert.equal(nav.querySelector("ul").children.length, 12);
     await click(findButton("Start a new conversation"));
-    assert.equal(container.querySelector('[data-slot="prompt-dock"]').getAttribute("data-conversation-state"), "idle");
+    assert.equal(container.querySelector('[data-slot="control"]').getAttribute("data-conversation-state"), "idle");
     assert.equal(container.querySelectorAll('[data-slot="topic-item"][data-tier="starter"]').length, 8);
     assert.equal(originalTextarea.placeholder, "Ask about Joe’s experience, technology, or education.");
     assert.equal(container.querySelector('[data-slot="examples-toggle"]'), null);

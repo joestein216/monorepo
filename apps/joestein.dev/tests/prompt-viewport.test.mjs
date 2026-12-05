@@ -4,7 +4,7 @@ import { JSDOM } from "jsdom";
 import { observePromptViewport } from "../lib/prompt-viewport.ts";
 
 test("keyboard geometry compacts controls without treating focus or pinch zoom as a keyboard", () => {
-  const dom = new JSDOM('<main><header data-slot="top-cover"></header><section data-slot="prompt-dock"></section><textarea></textarea></main>');
+  const dom = new JSDOM('<main><header data-slot="top-cover"></header><section data-slot="control"></section><textarea></textarea></main>');
   const view = dom.window;
   const previous = globalThis.window;
   globalThis.window = view;
@@ -13,10 +13,10 @@ test("keyboard geometry compacts controls without treating focus or pinch zoom a
   Object.assign(viewport, { height: 800, offsetTop: 0, scale: 1 });
   Object.defineProperty(view, "visualViewport", { value: viewport });
   Object.defineProperty(view, "innerHeight", { value: 800 });
-  let dockHeight = 240;
+  let controlHeight = 240;
   shell.querySelector("header").getBoundingClientRect = () => ({ height: 60 });
   shell.querySelector("header").style.position = "sticky";
-  shell.querySelector("section").getBoundingClientRect = () => ({ height: dockHeight });
+  shell.querySelector("section").getBoundingClientRect = () => ({ height: controlHeight });
   const frames = new Map();
   let frameId = 0;
   view.requestAnimationFrame = (callback) => { frames.set(++frameId, callback); return frameId; };
@@ -35,7 +35,7 @@ test("keyboard geometry compacts controls without treating focus or pinch zoom a
     assert.equal(shell.style.getPropertyValue("--viewport-bottom-inset"), "420px");
     assert.equal(shell.dataset.viewportConstrained, "true");
     assert.equal(shell.dataset.controlsOverflow, "false");
-    dockHeight = 320;
+    controlHeight = 320;
     view.dispatchEvent(new view.Event("resize")); flush();
     assert.equal(shell.dataset.controlsOverflow, "true", "controls that cannot fit return to document flow");
     viewport.scale = 2;

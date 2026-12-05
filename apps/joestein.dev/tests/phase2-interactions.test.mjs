@@ -99,7 +99,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.match(document.querySelector('[data-slot="receipts-status"]').textContent, /Pulling receipts/);
     assert.equal(document.querySelector('[data-slot="stop-button"]'), null);
     assert.equal(document.querySelector("textarea"), textarea);
-    assert.equal(document.querySelector('[data-slot="prompt-dock-inner"]').firstElementChild.dataset.slot, "prompt-composer");
+    assert.equal(document.querySelector('[data-slot="control-widgets"]').firstElementChild.dataset.slot, "prompt-composer");
 
     assert.equal(textarea.value, context.starterTopics[0].question, "the question stays visible while processing");
 
@@ -192,7 +192,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
 
     await act(() => { mobile = false; viewportListeners.forEach((callback) => callback()); });
     assert.equal(document.querySelector("textarea"), textarea);
-    assert.equal(document.querySelector('[data-slot="prompt-dock-inner"]').firstElementChild.dataset.slot, "prompt-composer");
+    assert.equal(document.querySelector('[data-slot="control-widgets"]').firstElementChild.dataset.slot, "prompt-composer");
     failNext = true;
     const picker = document.querySelector('[data-slot="example-select"]');
     const beforeSelection = requestCount;
@@ -251,7 +251,7 @@ test("mobile composer, pending/streaming stages, limits, and click-only disclosu
     assert.ok(document.querySelector('[data-slot="overview-canvas"]'));
     assert.equal(document.querySelectorAll('[data-slot="portfolio-footer"]').length, 1);
     await act(() => button("Ask another question").click());
-    assert.ok(document.querySelector('[data-slot="prompt-dock"] [data-slot="portfolio-footer"]'));
+    assert.ok(document.querySelector('[data-slot="control"] [data-slot="portfolio-footer"]'));
     assert.ok(document.querySelector('[data-slot="top-cover"][data-surface="cover"]'));
   } finally {
     await act(() => root.unmount());

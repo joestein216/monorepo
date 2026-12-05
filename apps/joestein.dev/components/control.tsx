@@ -27,9 +27,9 @@ export function Control({
   footer?: ReactNode;
 }) {
   return (
-    <section aria-label="Question composer and example questions" data-slot="prompt-dock" data-surface="paper"
+    <section aria-label="Question composer and example questions" data-slot="control" data-surface="paper"
       data-conversation-state={idle ? "idle" : "active"}>
-      <section data-slot="prompt-dock-inner" aria-label="Conversation controls">
+      <section data-slot="control-widgets" aria-label="Conversation controls">
         <PromptComposer copy={copy} input={input} visibleInput={visibleInput}
           busy={busy} idle={idle} lastSubmissionWasExample={lastSubmissionWasExample}
           suggestions={suggestions} promptRef={promptRef} selectRef={selectRef}

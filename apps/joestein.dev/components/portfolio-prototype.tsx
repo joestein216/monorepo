@@ -28,6 +28,8 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const releasedAttempt = useRef<string | null>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
+  const exampleScrollRef = useRef<HTMLDivElement>(null);
+  const [examplesExpanded, setExamplesExpanded] = useState(false);
   const [selectedSuggestionId, setSelectedSuggestionId] = useState<string | null>(null);
   const focusQuestionId = useRef<string | null>(null);
   const [mode, setMode] = useState<PortfolioMode>(initialMode);
@@ -100,8 +102,15 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     }
   }, [questionId, mode]);
 
+  // Layout preparation is independent of generation and shared by every valid submission.
+  function prepareConversationLayout() {
+    setExamplesExpanded(false);
+    if (exampleScrollRef.current) exampleScrollRef.current.scrollTop = 0;
+  }
+
   const send = (text: string, selectedTopic: PromptSuggestion | undefined, startedAt: number) => {
     if (busy || !promptInputSchema.safeParse(text).success) return;
+    prepareConversationLayout();
     const topic = selectedTopic ?? suggestions.find((item) => item.id === selectedSuggestionId && item.prompt === text);
     const turnId = generateId();
     requestStarted.current = startedAt;
@@ -145,8 +154,9 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     if (!animate) send(item.prompt, item, Date.now());
   }
 
-  function changeMode(next: PortfolioMode) { focusQuestionId.current = null; setSuggestionTyping(false); setSelectedSuggestionId(null); setMode(next); }
+  function changeMode(next: PortfolioMode) { prepareConversationLayout(); focusQuestionId.current = null; setSuggestionTyping(false); setSelectedSuggestionId(null); setMode(next); }
   function resetConversation() {
+    prepareConversationLayout();
     focusQuestionId.current = null;
     setMessages([]); clearError(); setInput(""); setSuggestionTyping(false); setSelectedSuggestionId(null); setStarterTurns({}); promptRef.current?.focus();
   }
@@ -173,7 +183,8 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
             suggestions={suggestions} promptRef={promptRef} selectRef={selectRef}
             onChange={(value) => { setSuggestionTyping(false); setSelectedSuggestionId(null); setInput(value); }}
             onChoose={choose} onSubmit={() => send(input, undefined, Date.now())} />
-          <ExamplePrompts items={suggestions} disabled={busy} selectRef={selectRef} onChoose={choose} />
+          <ExamplePrompts items={suggestions} disabled={busy} selectRef={selectRef} scrollRef={exampleScrollRef}
+            expanded={examplesExpanded} onExpandedChange={setExamplesExpanded} onChoose={choose} />
         </section>
         <PortfolioFooter presentation={presentation} mode={mode} onModeChange={changeMode} />
       </section>

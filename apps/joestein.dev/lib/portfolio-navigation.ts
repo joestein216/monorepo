@@ -33,18 +33,33 @@ export function getPromptSuggestions(
   messages: PortfolioMessage[],
   starterTurns: Record<string, string>,
 ): PromptSuggestion[] {
-  return starters.flatMap((starter): PromptSuggestion[] => {
+  const turnOrder = new Map(messages.map((message, index) => [message.id, index]));
+  const groups: { turnIndex: number; items: PromptSuggestion[] }[] = [];
+  const remaining: PromptSuggestion[] = [];
+
+  for (const starter of starters) {
     const turnId = starterTurns[starter.id];
     const suggestions = getTurnFollowUps(messages, turnId ?? null);
+    if (!suggestions.length) {
+      remaining.push({ id: starter.id, prompt: starter.question, tier: "starter" });
+      continue;
+    }
     // Preserve the wording actually clicked, even if CMS copy later changes.
     const originLabel = messages.find((message) => message.id === turnId && message.role === "user")?.parts
       .filter((part) => part.type === "text").map((part) => part.text).join("\n") || starter.question;
-    return suggestions.length > 0 ? suggestions.map((suggestion, index) => ({
-      id: `${starter.id}:${turnId}:${index}`,
-      prompt: suggestion.question,
-      tier: "contextual",
-      originTopicId: starter.id,
-      originLabel,
-    })) : [{ id: starter.id, prompt: starter.question, tier: "starter" }];
-  });
+    groups.push({
+      turnIndex: turnOrder.get(turnId) ?? -1,
+      items: suggestions.map((suggestion, index) => ({
+        id: `${starter.id}:${turnId}:${index}`,
+        prompt: suggestion.question,
+        tier: "contextual",
+        originTopicId: starter.id,
+        originLabel,
+      })),
+    });
+  }
+
+  // Latest contextual group first; retain model order within each group and
+  // editorial order among remaining starters. No new lineage or tiers.
+  return [...groups.sort((a, b) => b.turnIndex - a.turnIndex).flatMap(group => group.items), ...remaining];
 }

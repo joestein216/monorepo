@@ -8,6 +8,7 @@ export const suggestedQuestionSchema = z.string().trim().min(1).max(65)
 export type StarterTopic = { id: string; question: string };
 export type FollowUpSuggestion = { question: string };
 
+export const MAX_STARTER_TOPICS = 13;
 export const MAX_FOLLOW_UPS = 3;
 export const MAX_FOLLOW_UP_CHARACTERS = 200;
 export const followUpGuidance = `After answering the visitor's question, normally call suggestFollowUps with one to ${MAX_FOLLOW_UPS} useful questions that encourage further exploration of Joe's portfolio. Use the current question, the answer just given, and the conversation context to identify interesting directions. Prioritize relevance to the current inquiry while welcoming meaningful connections across the portfolio. Suggestions are independent of supporting receipts. When both tools are appropriate, include showReceipts and suggestFollowUps in the same generation step. Keep questions concise, independently understandable, and grounded in the portfolio's documented information; do not imply undocumented accomplishments or capabilities. Aim for 5–10 words and preferably under 65 characters. The exact question is both the visible button text and the submitted prompt. Return suggestions through the tool, not as additional prose.`;
@@ -25,5 +26,5 @@ export function getStarterTopics(context: PortfolioData): StarterTopic[] {
   return (context.siteSettings?.promptExperience?.starterQuestions ?? []).flatMap((item) => {
     const question = suggestedQuestionSchema.safeParse(item.question);
     return question.success ? [{ id: item._key, question: question.data }] : [];
-  }).slice(0, 8);
+  }).slice(0, MAX_STARTER_TOPICS);
 }

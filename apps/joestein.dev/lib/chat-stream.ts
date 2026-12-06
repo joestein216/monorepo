@@ -4,9 +4,9 @@ import { createAssistantProseFilter } from "./assistant-prose";
 
 type PortfolioChunk = UIMessageChunk<unknown, { trace: TurnDiagnostic; answerAttempt: { attempt: number }; receiptPolicy: { maximum: number } }>;
 
-export const recoveryMessage = "Joe’s portfolio assistant couldn’t complete this response. Please ask another way, or use Overview Mode for Joe’s career highlights, projects, and contact information.";
+export const recoveryMessage = "Joe’s portfolio assistant couldn’t complete this response. You can ask another question, or explore the complete document view for Joe’s career highlights, projects, and contact information.";
 export const rateLimitMessage = "The portfolio assistant is at capacity across its available models.";
-const partialMessage = "This response may be incomplete. Please ask another way, or use Overview Mode for Joe’s career highlights, projects, and contact information.";
+const partialMessage = "This response may be incomplete. You can ask another question, or explore the complete document view for Joe’s career highlights, projects, and contact information.";
 export function hasSummary(steps: readonly { text?: string }[]) { return steps.some(step => Boolean(step.text?.trim())); }
 export type PortfolioStreamDiagnostic = { reason: string; hasSummary: boolean; tools: string[]; completedTools: string[]; finishReason?: string };
 export type DeliveredTurn = { summary: string; status: "answered" | "partial" | "unavailable" | "cancelled"; completedTools: string[]; receipts: unknown[]; suggestions: unknown[] };

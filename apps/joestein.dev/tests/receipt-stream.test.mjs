@@ -117,7 +117,7 @@ test("unconfirmed truncated prose is discarded and replaced by a fresh answer", 
   assert.deepEqual(textOnlyHistory([rawMessage])[0].parts, [{ type: "text", text: summaryChunks[1].delta }]);
 });
 
-test("live tool parts replace only their originating starter with three contextual prompts", async () => {
+test("live tool parts expose contextual prompts ahead of every editorial starter", async () => {
   const questions = ["How does Joe decouple booking?", "How does Joe modernize legacy APIs?", "How does Joe isolate platform changes?"];
   const { model, chunks, message } = await runTurn([response([...summaryChunks, receiptChunk, {
     type: "tool-call", toolCallId: "follow-ups", toolName: "suggestFollowUps",
@@ -126,11 +126,11 @@ test("live tool parts replace only their originating starter with three contextu
   const suggestions = getPromptSuggestions([
     { id: "legacy", question: "How does Joe modernize legacy platforms?" },
     { id: "payments", question: "How does Joe build payment systems?" },
-  ], [{ id: "starter-turn", role: "user", parts: [{ type: "text", text: "How does Joe modernize legacy platforms?" }] }, message], { legacy: "starter-turn" });
+  ], [{ id: "starter-turn", role: "user", parts: [{ type: "text", text: "How does Joe modernize legacy platforms?" }] }, message]);
   assert.equal(model.doStreamCalls.length, 1);
   assert.equal(chunks.some(chunk => chunk.type === "error"), false);
-  assert.deepEqual(suggestions.map(item => item.prompt), [...questions, "How does Joe build payment systems?"]);
-  assert.deepEqual(suggestions.map(item => item.tier), ["contextual", "contextual", "contextual", "starter"]);
+  assert.deepEqual(suggestions.map(item => item.prompt), [...questions, "How does Joe modernize legacy platforms?", "How does Joe build payment systems?"]);
+  assert.deepEqual(suggestions.map(item => item.tier), ["contextual", "contextual", "contextual", "starter", "starter"]);
 });
 
 test("invalid optional suggestions do not block a fresh answer retry", async () => {
@@ -142,7 +142,7 @@ test("invalid optional suggestions do not block a fresh answer retry", async () 
   assert.equal(message.parts.find(part => part.type === "text").text, summaryChunks[1].delta);
 });
 
-test("real SDK preserves a partial exploration set through tool execution, UI validation, and starter replacement", async () => {
+test("real SDK preserves a partial exploration set through tool execution, UI validation, and the shared suggestion list", async () => {
   const questions = ["How can I contact Joe?", "What did Joe study?"];
   const { model, chunks, message } = await runTurn([response([...summaryChunks, {
     type: "tool-call", toolCallId: "explore", toolName: "suggestFollowUps", input: JSON.stringify({ suggestions: [null, { question: " " }, ...questions.map(question => ({ question }))] }),
@@ -153,8 +153,8 @@ test("real SDK preserves a partial exploration set through tool execution, UI va
   assert.deepEqual(part.output, questions.map(question => ({ question })));
   assert.equal(chunks.some(chunk => chunk.type === "tool-input-error" || chunk.type === "error"), false);
   await validateUIMessages({ messages: [message], tools: createPortfolioTools(context) });
-  const items = getPromptSuggestions([{ id: "legacy", question: "How does Joe modernize legacy systems?" }], [{ id: "turn", role: "user", parts: [] }, message], { legacy: "turn" });
-  assert.deepEqual(items.map(item => item.prompt), questions);
+  const items = getPromptSuggestions([{ id: "legacy", question: "How does Joe modernize legacy systems?" }], [{ id: "turn", role: "user", parts: [] }, message]);
+  assert.deepEqual(items.map(item => item.prompt), [...questions, "How does Joe modernize legacy systems?"]);
 });
 
 test("model receipt assessments are observational and enrichment can still find validated evidence", async () => {

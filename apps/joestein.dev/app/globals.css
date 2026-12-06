@@ -444,8 +444,9 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 /* First-pass execution trail. Details stay in document flow and use the same
    quiet type hierarchy as request progress; themes own all presentation. */
 [data-slot="processing-trail"] { font-family: var(--font-mono), monospace; font-size: var(--font-size-small); color: var(--color-ink-tech); margin-block: var(--space-xl); }
-[data-slot="processing-steps"] { list-style: none; margin: 0; padding: var(--space-xs); max-block-size: var(--height-processing-max); overflow-y: auto; scrollbar-gutter: stable; }
-[data-slot="processing-step"] { padding-block: var(--space-chip); }
+/* Keep scrollport edges flush with the sticky hints. Inset the rows, not the scrollport. */
+[data-slot="processing-steps"] { list-style: none; margin: 0; padding: 0; border-radius: var(--radius-card); max-block-size: var(--height-processing-max); overflow-y: auto; scrollbar-gutter: stable; }
+[data-slot="processing-step"] { padding-block: var(--space-chip); padding-inline: var(--space-xs); }
 [data-slot="processing-step"][data-latest="true"] { display: flex; align-items: flex-start; gap: var(--space-xxs); padding-block: 0; }
 [data-slot="processing-step"][data-latest="true"] [data-slot="processing-disclosure"] { min-inline-size: 0; }
 [data-slot="processing-step"][data-latest="true"] [data-slot="processing-label"] { padding-block: var(--space-chip); }

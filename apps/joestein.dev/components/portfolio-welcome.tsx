@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { BrandBanner } from "./brand-banner";
 import { Fragment } from "react";
 import { welcomePresentation as copy, type WelcomeQuestion } from "@/lib/site-presentation";
 
@@ -24,9 +24,7 @@ export function PortfolioWelcome({
         .
       </p>
       <p data-slot="welcome-closing">{copy.closing}</p>
-      <Image data-slot="welcome-banner" src="/brand/welcome-banner.svg"
-        width={873} height={295} unoptimized
-        alt="Bring your things… do your thing! A gramophone connects familiar inputs to digital outcomes." />
+      <BrandBanner />
     </section>
   );
 }

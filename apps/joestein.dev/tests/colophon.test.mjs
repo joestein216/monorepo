@@ -54,7 +54,17 @@ test("colophon renders semantic content and inspectable diagrams without inline 
   assert.equal((html.match(/<table /g) ?? []).length, 4);
   assert.ok(html.includes('<th scope="col"'));
   assert.ok(html.includes('<caption data-slot="colophon-table-caption">Token allocation and configurable generation</caption>'));
-  assert.equal(/style=|class=|width=/.test(html), false);
+  const banners = html.match(/<img\b[^>]*data-slot="brand-banner"[^>]*>/g) ?? [];
+  assert.equal(banners.length, 1);
+  const banner = banners[0];
+  assert.ok(banner.includes('src="/brand/welcome-banner.svg"'));
+  assert.ok(banner.includes('width="873"'));
+  assert.ok(banner.includes('height="295"'));
+  assert.ok(banner.includes('alt="Bring your things'));
+  assert.ok(html.indexOf(banner) < html.indexOf('<footer data-slot="colophon-footer">'));
+  // Next Image supplies intrinsic dimensions and its own image style.
+  // The editorial Portable Text renderer must remain free of inline presentation.
+  assert.equal(/style=|class=|width=/.test(html.replace(banner, "")), false);
   assert.ok(html.includes("/?mode=prompt"));
 });
 

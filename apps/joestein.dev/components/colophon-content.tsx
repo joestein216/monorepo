@@ -5,6 +5,7 @@ import { MermaidDiagram } from "./mermaid-diagram";
 import { SectionLink } from "./section-link";
 import { ArticleActions } from "./article-actions";
 import { SvgExhibit } from "./svg-exhibit";
+import { BrandBanner } from "./brand-banner";
 
 export type ColophonPage = NonNullable<COLOPHON_PAGE_QUERY_RESULT>;
 
@@ -94,6 +95,7 @@ export function ColophonContent({ page }: { page: ColophonPage }) {
         {section.body?.length ? <PortableText value={section.body} components={section._key === sections.at(-1)?._key ? articleComponents : components} /> : null}
       </section>)}
     </> : page.body?.length ? <PortableText value={page.body} components={articleComponents} /> : <p data-slot="colophon-paragraph">Engineering notes are being prepared.</p>}
+    <BrandBanner />
     <footer data-slot="colophon-footer"><Link href="/?mode=prompt" prefetch={false}>Ask Joe’s portfolio a question</Link></footer>
   </article>;
 }

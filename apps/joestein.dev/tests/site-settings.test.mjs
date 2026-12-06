@@ -92,7 +92,7 @@ test("missing or blank copy has deterministic UI defaults and the home shell use
     assert.equal(questions.tagName, "P");
     assert.equal(questions.textContent, "Explore who Joe is, what kind of systems he builds, how he approaches engineering, or how he can help your business.");
     assert.equal(questions.querySelectorAll("button").length, 4, "introductory questions do not depend on CMS starter availability");
-    const banner = doc.querySelector('[data-slot="welcome-banner"]');
+    const banner = doc.querySelector('[data-slot="brand-banner"]');
     assert.equal(banner.getAttribute("src"), "/brand/welcome-banner.svg");
     assert.equal(banner.getAttribute("width"), "873");
     assert.equal(banner.getAttribute("height"), "295");

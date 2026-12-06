@@ -186,8 +186,8 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
     --control-accent: var(--color-ink);
   }
 }
-/* Reserve visible header space in the adjacent lane, reclaiming it as the
-   header scrolls away. Short or keyboard-constrained viewports remain intrinsic. */
+/* Reserve the measured header height consistently, even after it scrolls away.
+   Short or keyboard-constrained viewports remain intrinsic. */
 @media (min-width: 48rem) and (min-height: 36rem) {
   [data-slot="portfolio-shell"]:not([data-viewport-constrained="true"]) [data-slot="conversation-layout"] > [data-slot="control"] {
     block-size: max(0px, calc(100dvh - 2 * var(--space-lane-edge) - var(--viewport-header-inset, 0px))); container-type: size;

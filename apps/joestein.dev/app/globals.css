@@ -287,33 +287,33 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
    margins cancel the sticky edges' height; no new scroll range or listeners.
    See https://developer.chrome.com/docs/modern-web-guidance/guides/ui-atoms/scrollability-affordance-hints */
 @supports (container-type: scroll-state) {
-  :is([data-slot="topic-scroll"], [data-slot="processing-steps"]) { container: edge-scroll / scroll-state; scroll-padding-block: var(--height-scroll-edge); }
-  :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::before, :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::after {
+  :is([data-slot="topic-scroll"], [data-slot="processing-scroll"]) { container: edge-scroll / scroll-state; scroll-padding-block: var(--height-scroll-edge); }
+  :is([data-slot="topic-scroll"], [data-slot="processing-scroll"])::before, :is([data-slot="topic-scroll"], [data-slot="processing-scroll"])::after {
     content: ""; display: block; position: sticky; block-size: var(--height-scroll-edge); z-index: 1; pointer-events: none; opacity: 0;
     background: var(--color-scroll-frost);
     backdrop-filter: blur(var(--blur-scroll-frost));
     -webkit-backdrop-filter: blur(var(--blur-scroll-frost));
   }
-  :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::before {
+  :is([data-slot="topic-scroll"], [data-slot="processing-scroll"])::before {
     inset-block-start: 0; margin-block-end: calc(-1 * var(--height-scroll-edge));
     mask-image: linear-gradient(to bottom, var(--color-cover-surface), transparent);
   }
-  :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::after {
+  :is([data-slot="topic-scroll"], [data-slot="processing-scroll"])::after {
     inset-block-end: 0; margin-block-start: calc(-1 * var(--height-scroll-edge));
     mask-image: linear-gradient(to top, var(--color-cover-surface), transparent);
   }
   @container edge-scroll scroll-state(scrollable: block-start) {
-    :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::before { opacity: 1; }
+    :is([data-slot="topic-scroll"], [data-slot="processing-scroll"])::before { opacity: 1; }
   }
   @container edge-scroll scroll-state(scrollable: block-end) {
-    :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::after { opacity: 1; }
+    :is([data-slot="topic-scroll"], [data-slot="processing-scroll"])::after { opacity: 1; }
   }
   /* Do not obscure a keyboard focus indicator near a scrollport boundary. */
-  :is([data-slot="topic-scroll"], [data-slot="processing-steps"]):focus-visible::before, :is([data-slot="topic-scroll"], [data-slot="processing-steps"]):focus-visible::after,
-  :is([data-slot="topic-scroll"], [data-slot="processing-steps"]):has(:focus-visible)::before, :is([data-slot="topic-scroll"], [data-slot="processing-steps"]):has(:focus-visible)::after { opacity: 0; }
+  :is([data-slot="topic-scroll"], [data-slot="processing-scroll"]):focus-visible::before, :is([data-slot="topic-scroll"], [data-slot="processing-scroll"]):focus-visible::after,
+  :is([data-slot="topic-scroll"], [data-slot="processing-scroll"]):has(:focus-visible)::before, :is([data-slot="topic-scroll"], [data-slot="processing-scroll"]):has(:focus-visible)::after { opacity: 0; }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::before, :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::after { display: none; }
+  :is([data-slot="topic-scroll"], [data-slot="processing-scroll"])::before, :is([data-slot="topic-scroll"], [data-slot="processing-scroll"])::after { display: none; }
 }
 
 /* With a definite block-size allocation, reserve room for the composer and
@@ -444,8 +444,9 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
 /* First-pass execution trail. Details stay in document flow and use the same
    quiet type hierarchy as request progress; themes own all presentation. */
 [data-slot="processing-trail"] { font-family: var(--font-mono), monospace; font-size: var(--font-size-small); color: var(--color-ink-tech); margin-block: var(--space-xl); }
-/* Keep scrollport edges flush with the sticky hints. Inset the rows, not the scrollport. */
-[data-slot="processing-steps"] { list-style: none; margin: 0; padding: 0; border-radius: var(--radius-card); max-block-size: var(--height-processing-max); overflow-y: auto; scrollbar-gutter: stable; }
+/* Keep the hint boxes outside the semantic list, as in the companion. */
+[data-slot="processing-scroll"] { border-radius: var(--radius-card); max-block-size: var(--height-processing-max); overflow-y: auto; scrollbar-gutter: stable; }
+[data-slot="processing-steps"] { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 [data-slot="processing-step"] { padding-block: var(--space-chip); padding-inline: var(--space-xs); }
 [data-slot="processing-step"][data-latest="true"] { display: flex; align-items: flex-start; gap: var(--space-xxs); padding-block: 0; }
 [data-slot="processing-step"][data-latest="true"] [data-slot="processing-disclosure"] { min-inline-size: 0; }

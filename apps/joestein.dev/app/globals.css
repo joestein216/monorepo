@@ -30,9 +30,9 @@
   --color-widget-shadow: color-mix(in srgb, var(--color-ink) 8%, transparent);
   --shadow-widget: 0 0.375rem 1.25rem var(--color-widget-shadow);
   --blur-tray: 0.5rem;
-  --height-example-scroll-edge: var(--space-4xl);
-  --color-example-scroll-frost: color-mix(in srgb, var(--color-cover-surface) 40%, transparent);
-  --blur-example-scroll-frost: var(--blur-tray);
+  --height-scroll-edge: var(--space-4xl);
+  --color-scroll-frost: color-mix(in srgb, var(--color-cover-surface) 40%, transparent);
+  --blur-scroll-frost: var(--blur-tray);
   --width-example-picker: calc(24ch + var(--space-xl));
   --font-size-composer-meta: var(--font-size-small);
   --size-section-link-icon: 1.125em;
@@ -287,33 +287,33 @@ a { color: inherit; text-underline-offset: var(--space-xxs); }
    margins cancel the sticky edges' height; no new scroll range or listeners.
    See https://developer.chrome.com/docs/modern-web-guidance/guides/ui-atoms/scrollability-affordance-hints */
 @supports (container-type: scroll-state) {
-  [data-slot="topic-scroll"] { container: suggestion-scroll / scroll-state; scroll-padding-block: var(--height-example-scroll-edge); }
-  [data-slot="topic-scroll"]::before, [data-slot="topic-scroll"]::after {
-    content: ""; display: block; position: sticky; block-size: var(--height-example-scroll-edge); z-index: 1; pointer-events: none; opacity: 0;
-    background: var(--color-example-scroll-frost);
-    backdrop-filter: blur(var(--blur-example-scroll-frost));
-    -webkit-backdrop-filter: blur(var(--blur-example-scroll-frost));
+  :is([data-slot="topic-scroll"], [data-slot="processing-steps"]) { container: edge-scroll / scroll-state; scroll-padding-block: var(--height-scroll-edge); }
+  :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::before, :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::after {
+    content: ""; display: block; position: sticky; block-size: var(--height-scroll-edge); z-index: 1; pointer-events: none; opacity: 0;
+    background: var(--color-scroll-frost);
+    backdrop-filter: blur(var(--blur-scroll-frost));
+    -webkit-backdrop-filter: blur(var(--blur-scroll-frost));
   }
-  [data-slot="topic-scroll"]::before {
-    inset-block-start: 0; margin-block-end: calc(-1 * var(--height-example-scroll-edge));
+  :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::before {
+    inset-block-start: 0; margin-block-end: calc(-1 * var(--height-scroll-edge));
     mask-image: linear-gradient(to bottom, var(--color-cover-surface), transparent);
   }
-  [data-slot="topic-scroll"]::after {
-    inset-block-end: 0; margin-block-start: calc(-1 * var(--height-example-scroll-edge));
+  :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::after {
+    inset-block-end: 0; margin-block-start: calc(-1 * var(--height-scroll-edge));
     mask-image: linear-gradient(to top, var(--color-cover-surface), transparent);
   }
-  @container suggestion-scroll scroll-state(scrollable: block-start) {
-    [data-slot="topic-scroll"]::before { opacity: 1; }
+  @container edge-scroll scroll-state(scrollable: block-start) {
+    :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::before { opacity: 1; }
   }
-  @container suggestion-scroll scroll-state(scrollable: block-end) {
-    [data-slot="topic-scroll"]::after { opacity: 1; }
+  @container edge-scroll scroll-state(scrollable: block-end) {
+    :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::after { opacity: 1; }
   }
   /* Do not obscure a keyboard focus indicator near a scrollport boundary. */
-  [data-slot="topic-scroll"]:focus-visible::before, [data-slot="topic-scroll"]:focus-visible::after,
-  [data-slot="topic-scroll"]:has(:focus-visible)::before, [data-slot="topic-scroll"]:has(:focus-visible)::after { opacity: 0; }
+  :is([data-slot="topic-scroll"], [data-slot="processing-steps"]):focus-visible::before, :is([data-slot="topic-scroll"], [data-slot="processing-steps"]):focus-visible::after,
+  :is([data-slot="topic-scroll"], [data-slot="processing-steps"]):has(:focus-visible)::before, :is([data-slot="topic-scroll"], [data-slot="processing-steps"]):has(:focus-visible)::after { opacity: 0; }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  [data-slot="topic-scroll"]::before, [data-slot="topic-scroll"]::after { display: none; }
+  :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::before, :is([data-slot="topic-scroll"], [data-slot="processing-steps"])::after { display: none; }
 }
 
 /* With a definite block-size allocation, reserve room for the composer and

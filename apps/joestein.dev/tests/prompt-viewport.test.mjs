@@ -14,7 +14,8 @@ test("keyboard geometry compacts controls without treating focus or pinch zoom a
   Object.defineProperty(view, "visualViewport", { value: viewport });
   Object.defineProperty(view, "innerHeight", { value: 800 });
   let controlHeight = 240;
-  shell.querySelector("header").getBoundingClientRect = () => ({ height: 60 });
+  let headerBottom = 60;
+  shell.querySelector("header").getBoundingClientRect = () => ({ height: 60, bottom: headerBottom });
   shell.querySelector("header").style.position = "sticky";
   shell.querySelector("section").getBoundingClientRect = () => ({ height: controlHeight });
   const frames = new Map();
@@ -24,6 +25,17 @@ test("keyboard geometry compacts controls without treating focus or pinch zoom a
   const flush = () => { const pending = [...frames.values()]; frames.clear(); pending.forEach(callback => callback()); };
   const cleanup = observePromptViewport(shell);
   try {
+    assert.equal(shell.style.getPropertyValue("--viewport-header-inset"), "60px");
+    shell.querySelector("header").style.position = "static";
+    headerBottom = 25;
+    view.dispatchEvent(new view.Event("scroll")); flush();
+    assert.equal(shell.style.getPropertyValue("--viewport-header-inset"), "25px", "only the visible header consumes adjacent lane space");
+    headerBottom = -10;
+    view.dispatchEvent(new view.Event("scroll")); flush();
+    assert.equal(shell.style.getPropertyValue("--viewport-header-inset"), "0px", "the lane reclaims space after the header scrolls away");
+    headerBottom = 60;
+    shell.querySelector("header").style.position = "sticky";
+    view.dispatchEvent(new view.Event("scroll")); flush();
     shell.querySelector("textarea").focus();
     assert.equal(shell.dataset.viewportConstrained, "false", "focus alone does not compact the UI");
     viewport.height = 360;
@@ -48,6 +60,8 @@ test("keyboard geometry compacts controls without treating focus or pinch zoom a
     assert.equal(shell.dataset.controlsOverflow, undefined);
     assert.equal(shell.dataset.viewportConstrained, undefined);
     assert.equal(shell.style.getPropertyValue("--viewport-bottom-inset"), "");
+    assert.equal(shell.style.getPropertyValue("--viewport-header-inset"), "");
+    view.dispatchEvent(new view.Event("scroll"));
     viewport.dispatchEvent(new view.Event("resize"));
     assert.equal(frames.size, 0, "listeners are removed on cleanup");
   } finally { cleanup(); dom.window.close(); globalThis.window = previous; }

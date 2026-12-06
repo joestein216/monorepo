@@ -64,63 +64,36 @@ test("suggestFollowUps keeps zero to three questions without requiring a complet
   assert.equal(tool.inputSchema.safeParse({ suggestions: "not-an-array" }).success, false);
 });
 
-test("one or two exploration prompts replace only their starter, including broader subjects", () => {
+test("every question exposes its own follow-ups, independently of entry point or starter availability", () => {
   const starters = [{ id: "payments", question: "How does Joe handle payments?" }, { id: "ai", question: "How does Joe use AI?" }];
-  for (const questions of [[{ question: "How can I contact Joe?" }], [{ question: "How can I contact Joe?" }, { question: "What did Joe study?" }]]) {
-    const messages = [{ id: "turn", role: "user", parts: [] }, assistant(questions)];
-    const items = getPromptSuggestions(starters, messages, { payments: "turn" });
-    assert.deepEqual(items.map(item => item.prompt), [...questions.map(item => item.question), starters[1].question]);
-    assert.ok(items.slice(0, questions.length).every(item => item.tier === "contextual" && item.originTopicId === "payments"));
-    assert.equal(items.at(-1).tier, "starter");
+  const editorial = starters.map(({ id, question: prompt }) => ({ id, prompt, tier: "starter" }));
+  for (const prompt of [starters[0].question, "Who is Joe?", "What about the previous answer?", "An independently typed question?"]) {
+    const question = { id: "turn", role: "user", parts: [{ type: "text", text: prompt }] };
+    for (const count of [0, 1, 2, 3]) {
+      const output = suggestions("Current").slice(0, count);
+      const messages = [question, assistant(output)];
+      const items = getPromptSuggestions(starters, messages);
+      assert.deepEqual(items.slice(count), editorial);
+      assert.deepEqual(items.slice(0, count).map(item => item.prompt), output.map(item => item.question));
+      assert.ok(items.slice(0, count).every(item => item.originTopicId === question.id && item.originLabel === prompt));
+      assert.equal(getPromptSuggestions([], messages).length, count, "contextual questions work without editorial starters");
+    }
   }
 });
 
-test("contextual suggestions are scoped to their starter turn, not other conversation turns", () => {
-  const messages = [
-    { id: "old", role: "user", parts: [] }, assistant(suggestions("Old")),
-    { id: "primary", role: "user", parts: [] }, assistant(suggestions("Primary")),
-    { id: "secondary", role: "user", parts: [] }, assistant(suggestions("Secondary")),
-    { id: "next-primary", role: "user", parts: [] },
-  ];
-  assert.deepEqual(getTurnFollowUps(messages, "primary"), suggestions("Primary"));
-  assert.deepEqual(getTurnFollowUps(messages, "next-primary"), []);
-  assert.deepEqual(getTurnFollowUps(messages, "missing"), []);
-  assert.deepEqual(getTurnFollowUps(messages, null), []);
-  assert.deepEqual(getTurnFollowUps([{ id: "primary", role: "user", parts: [] }, assistant([])], "primary"), []);
-});
-
-
-test("flat prompt suggestions retain stable lineage across independent starter replacements", () => {
-  const starters = [{ id: "ai", question: "How does Joe use coding agents?" }, { id: "payments", question: "How does Joe handle payments?" }];
-  const messages = [
-    { id: "agents-turn", role: "user", parts: [{ type: "text", text: starters[0].question }] }, assistant(suggestions("Agents")),
-    { id: "payments-turn", role: "user", parts: [] }, assistant(suggestions("Payments")),
-  ];
-  const items = getPromptSuggestions(starters, messages, { ai: "agents-turn", payments: "payments-turn" });
-  assert.equal(items.length, 6);
-  assert.equal(new Set(items.map((item) => item.id)).size, 6);
-  assert.ok(items.every((item) => item.tier === "contextual"));
-  assert.ok(items.slice(0, 3).every((item) => item.originTopicId === "payments" && item.originLabel === starters[1].question));
-  assert.ok(items.slice(3).every((item) => item.originTopicId === "ai" && item.originLabel === starters[0].question));
-  assert.deepEqual(items.map(item => item.prompt), [...suggestions("Payments"), ...suggestions("Agents")].map(item => item.question));
-  assert.deepEqual(getPromptSuggestions(starters, messages, {}), starters.map(({ id, question }) => ({ id, prompt: question, tier: "starter" })));
-  assert.deepEqual(getPromptSuggestions([], messages, {}), []);
-  const editedStarters = [{ ...starters[0], question: "How does Joe collaborate with Codex?" }];
-  assert.equal(getPromptSuggestions(editedStarters, messages, { ai: "agents-turn" })[0].originLabel, starters[0].question);
-});
-
-test("latest contextual group leads both older groups and remaining editorial starters", () => {
-  const starters = ["first", "second", "third", "fourth"].map(id => ({ id, question: `Ask about ${id}?` }));
-  const messages = [
-    { id: "third-turn", role: "user", parts: [] }, assistant(suggestions("Third")),
-    { id: "first-turn", role: "user", parts: [] }, assistant(suggestions("First")),
-    { id: "manual", role: "user", parts: [] }, assistant(suggestions("Manual")),
-  ];
-  const items = getPromptSuggestions(starters, messages, { third: "third-turn", first: "first-turn" });
-  assert.deepEqual(items.map(item => item.prompt), [
-    ...suggestions("First").map(item => item.question),
-    ...suggestions("Third").map(item => item.question),
-    starters[1].question, starters[3].question,
-  ]);
-  assert.equal(items[0].id, "first:first-turn:0");
+test("only the latest turn supplies suggestions; absent, unfinished, and empty output never borrow older questions", () => {
+  const old = { id: "old", role: "user", parts: [{ type: "text", text: "Old question?" }] };
+  const next = { id: "next", role: "user", parts: [{ type: "text", text: "New question?" }] };
+  const history = [old, assistant(suggestions("Old")), next];
+  assert.deepEqual(getTurnFollowUps(history, "old"), suggestions("Old"));
+  assert.deepEqual(getTurnFollowUps(history, "missing"), []);
+  assert.deepEqual(getTurnFollowUps(history, null), []);
+  for (const reply of [[], [assistant([])], [{ id: "pending", role: "assistant", parts: [{ type: "tool-suggestFollowUps", state: "input-available", input: {} }] }]]) {
+    assert.deepEqual(getPromptSuggestions([], [...history, ...reply]), []);
+  }
+  const items = getPromptSuggestions([], [...history, assistant(suggestions("New"))]);
+  assert.deepEqual(items.map(item => item.prompt), suggestions("New").map(item => item.question));
+  assert.equal(new Set(items.map(item => item.id)).size, items.length);
+  assert.ok(items.every(item => item.originTopicId === "next"));
+  assert.deepEqual(getPromptSuggestions([], []), []);
 });

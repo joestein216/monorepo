@@ -10,6 +10,7 @@ import { getPromptSuggestions, type PromptSuggestion } from "@/lib/portfolio-nav
 import { promptInputSchema } from "@/lib/prompt-input";
 import { followConversation } from "@/lib/conversation-follow";
 import { recoveryMessage } from "@/lib/chat-stream";
+import { ConversationLimitError, portfolioChatFetch } from "@/lib/chat-request";
 import { Overview } from "./portfolio-content";
 import { Conversation } from "./conversation";
 import { PortfolioWelcome } from "./portfolio-welcome";
@@ -22,7 +23,7 @@ import { getSitePresentation, welcomePresentation, type PortfolioMode, type Welc
 
 type PromptChoice = PromptSuggestion | WelcomeQuestion;
 
-const transport = new DefaultChatTransport<PortfolioMessage>({ api: "/api/chat",
+const transport = new DefaultChatTransport<PortfolioMessage>({ api: "/api/chat", fetch: portfolioChatFetch,
   prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: textOnlyHistory(messages) } }),
 });
 export function PortfolioPrototype({ context, loadError, initialMode = "prompt" }: { context: PortfolioContext; loadError?: boolean; initialMode?: PortfolioMode }) {
@@ -39,14 +40,13 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   const [input, setInput] = useState("");
   const [suggestionTyping, setSuggestionTyping] = useState(false);
   const [visibleCharacters, setVisibleCharacters] = useState(0);
-  const [starterTurns, setStarterTurns] = useState<Record<string, string>>({});
   const { messages: rawMessages, sendMessage, status, error, setMessages, clearError } = useChat<PortfolioMessage>({ transport });
   const messages = rawMessages.map(message => ({ ...message, parts: activeAttemptParts(message.parts) }));
   const busy = status === "submitted" || status === "streaming";
   const pending = status === "submitted";
   const conversationState = messages.length === 0 ? "idle" : "active";
   const presentation = getSitePresentation(context.siteSettings);
-  const suggestions = getPromptSuggestions(context.starterTopics ?? [], messages, starterTurns);
+  const suggestions = getPromptSuggestions(context.starterTopics ?? [], messages);
   const questionId = messages.findLast((message) => message.role === "user")?.id;
 
   // A failed network response cannot be normalized by the server. Preserve
@@ -55,16 +55,18 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     if (!error || busy) return;
     setMessages(current => {
       const last = current.at(-1);
-      const statusPart = { type: "text" as const, text: recoveryMessage };
+      const limitError = error instanceof ConversationLimitError;
+      const statusText = limitError ? error.message : recoveryMessage;
+      const statusPart = { type: "text" as const, text: statusText };
       const previousEvents = last?.parts.filter(part => part.type === "data-trace") ?? [];
       const notice = { type: "data-trace" as const, data: {
-        id: `client:${generateId()}`, sequence: previousEvents.length, event: "transport.failed", label: "The response connection failed",
+        id: `client:${generateId()}`, sequence: previousEvents.length, event: limitError ? "request.limited" : "transport.failed", label: limitError ? "This conversation reached its length limit" : "The response connection failed",
         state: "notice" as const, at: new Date().toISOString(), elapsedMs: Date.now() - requestStarted.current,
         details: { question: current.findLast(message => message.role === "user")?.parts.filter(part => part.type === "text").map(part => part.text).join("\n"),
-          error: { name: error.name, message: "The HTTP response or streaming connection did not complete. Raw HTTP error bodies are not exposed." }, classification: "browser-transport-error", rule: "honest-operational-prose", action: "preserve-this-turn-and-append-status", note: "The browser cannot determine whether processing continued on the server." },
+          error: { name: error.name, message: limitError ? statusText : "The HTTP response or streaming connection did not complete. Raw HTTP error bodies are not exposed." }, classification: limitError ? error.code : "browser-transport-error", rule: "honest-operational-prose", action: limitError ? "request-new-conversation-without-retry" : "preserve-this-turn-and-append-status", note: limitError ? "The server rejected the request before generation; the existing new-conversation action clears its history." : "The browser cannot determine whether processing continued on the server." },
       } };
       if (last?.role === "assistant") {
-        if (last.parts.some(part => part.type === "text" && part.text === recoveryMessage)) return current;
+        if (last.parts.some(part => part.type === "text" && part.text === statusText)) return current;
         return [...current.slice(0, -1), { ...last, parts: [...last.parts, statusPart, notice] }];
       }
       return [...current, { id: generateId(), role: "assistant" as const, parts: [statusPart, notice] }];
@@ -119,7 +121,6 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
     const turnId = generateId();
     requestStarted.current = startedAt;
     focusQuestionId.current = turnId;
-    if (topic && "tier" in topic && topic.tier === "starter") setStarterTurns((turns) => ({ ...turns, [topic.id]: turnId }));
     clearError();
     setInput(text);
     setSelectedSuggestionId(null);
@@ -162,7 +163,7 @@ export function PortfolioPrototype({ context, loadError, initialMode = "prompt" 
   function resetConversation() {
     resetCompanion();
     focusQuestionId.current = null;
-    setMessages([]); clearError(); setInput(""); setSuggestionTyping(false); setSelectedSuggestionId(null); setStarterTurns({}); setLastSubmissionWasExample(false); promptRef.current?.focus();
+    setMessages([]); clearError(); setInput(""); setSuggestionTyping(false); setSelectedSuggestionId(null); setLastSubmissionWasExample(false); promptRef.current?.focus();
   }
 
   return <main ref={shellRef} data-slot="portfolio-shell" data-conversation-state={conversationState} data-request-state={pending ? "pending" : status}>

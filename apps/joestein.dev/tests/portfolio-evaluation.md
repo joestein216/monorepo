@@ -18,5 +18,12 @@ Try summary-only questions about contacting Joe or consulting as well. Suggestio
 explore related work or subjects already discussed, prioritizing the current question and answer; fewer than three are valid.
 Ask another complete question afterward to check retained conversational context.
 
-Also test Stop, a disconnected request, and retry: partial live output stays readable,
-controls recover, and retry sends a fresh request. No cached or canned answer should appear.
+Exercise freeform, welcome, curated, contextual, and native-picker submissions: each answer’s available follow-ups should appear first, with the same curated starters still available in order. Empty/missing suggestions must not show a previous turn’s contextual questions. Confirm the same behavior with no curated starters.
+
+Disconnect a request and check that the existing content remains readable, an honest operational notice appears as prose, and controls recover. Start a new conversation and confirm the input is focused and old turns/contextual suggestions are cleared. There is no Stop or dedicated retry control. A visitor may submit another question without resetting unless a conversation-level limit was reached.
+
+Test the 40-message conversation boundary and the total request-size boundary: the notice must explain that a new conversation is needed, without suggesting that rephrasing will help. Reset should make submission usable again. Rename public view labels and confirm operational text does not rely on the previous names.
+
+Use simulated SDK failures to verify classification, discarding an unconfirmed answer before its bounded fresh retry, preserving a confirmed summary through optional enrichment failure, and trace comparisons of receipt assessments. These scenarios do not require live Gemini calls. During qualitative live checks, compare `enrichment.evaluated` with the actually delivered receipts; an empty assessment is not proof of absent evidence.
+
+No cached or canned factual answer should appear. The deterministic failure/limit notices describe actual operational conditions rather than answering the portfolio question.

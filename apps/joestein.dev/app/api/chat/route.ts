@@ -13,18 +13,22 @@ import { createTurnDiagnostics, diagnosticError } from "@/lib/turn-diagnostics";
 import { textOnlyHistory } from "@/lib/portfolio-history";
 import { getReceiptPolicy, receiptSelectionGuidance } from "@/lib/receipt-policy";
 import { followUpGuidance } from "@/lib/portfolio-topics";
+import { MAX_CONVERSATION_MESSAGES, MAX_CONVERSATION_CHARACTERS, conversationLimitResponse } from "@/lib/chat-request";
 
 export const maxDuration = 120;
-const requestSchema = z.object({ messages: z.array(z.unknown()).min(1).max(40) });
+const requestSchema = z.object({ messages: z.array(z.unknown()).min(1).max(MAX_CONVERSATION_MESSAGES) });
 const messageSchema = z.object({ id: z.string().min(1), role: z.enum(["user", "assistant"]), parts: z.array(z.unknown()) });
 
 export async function POST(request: Request) {
   let body: unknown;
   try {
     const raw = await request.text();
-    if (raw.length > 200_000) return Response.json({ error: "Conversation too large. Start a new conversation." }, { status: 413 });
+    if (raw.length > MAX_CONVERSATION_CHARACTERS) return conversationLimitResponse("conversation-size-limit");
     body = JSON.parse(raw);
   } catch { return Response.json({ error: "Expected a JSON conversation." }, { status: 400 }); }
+  if (body && typeof body === "object" && "messages" in body && Array.isArray(body.messages) && body.messages.length > MAX_CONVERSATION_MESSAGES) {
+    return conversationLimitResponse("conversation-message-limit");
+  }
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return Response.json({ error: "Send between 1 and 40 messages." }, { status: 400 });
   let messages: PortfolioMessage[];

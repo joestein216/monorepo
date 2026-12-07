@@ -4,7 +4,8 @@
     "assets/brand/mark.svg",
     "app/globals.css",
     "assets/brand/social-cards.json",
-    "assets/brand/fonts/"
+    "assets/brand/fonts/",
+    "assets/brand/social/colophon-v2.png"
   ],
   "assets": [
     {
@@ -123,10 +124,10 @@
       "format": "png"
     },
     {
-      "file": "public/social/colophon-v1.png",
+      "file": "public/social/colophon-v2.png",
       "purpose": "Open Graph / large summary card for /colophon",
-      "alt": "Joe Stein’s gramophone mark on archival paper. The making of joestein.dev: structured content, grounded AI, and human judgment.",
-      "bytes": 89175,
+      "alt": "joestein.dev gramophone mark on archival paper. Engineering, product, systems. Building with Structured Content and AI: An engineering case study.",
+      "bytes": 141183,
       "width": 1200,
       "height": 630,
       "format": "png"

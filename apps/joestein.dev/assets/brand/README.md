@@ -8,13 +8,14 @@ Regenerate from the monorepo root:
 pnpm --filter joestein.dev brand:generate
 ```
 
-Commit the outputs and inventory together. Generation is a development task; builds serve the committed images without making rendering or font-download requests. No new runtime dependency or API endpoint is required. The existing generator delegates social artwork to `scripts/generate-social-assets.mjs` using Next's `ImageResponse`; Sharp remains responsible for icon and logo rasterization and inventory inspection.
+Commit the outputs and inventory together. Generation is a development task; builds serve the committed images without making rendering or font-download requests. No new runtime dependency or API endpoint is required. The existing generator delegates social artwork to `scripts/generate-social-assets.mjs`, using Next's `ImageResponse` for generated cards and copying curated PNG sources verbatim; Sharp remains responsible for icon and logo rasterization and image validation.
 
 ## Sources and ownership
 
 - `mark.svg`: supplied gramophone vector, shared by every mark/icon/card.
 - `app/globals.css`: authoritative concrete semantic palette tokens. Exported artwork resolves these to colors at generation time.
 - `social-cards.json`: canonical production origin, card paths, fallback metadata, static artwork copy, and image descriptions. For another project, change this configuration and source artwork/palette together.
+- `social/colophon-v2.png`: curated editorial cover exported from the design master at 1200 × 630. Its `source` entry in `social-cards.json` tells the generator to validate and copy it verbatim. The portfolio card continues to use generated artwork.
 - `fonts/`: bundled Instrument Serif Regular and JetBrains Mono Regular with their SIL Open Font Licenses. Sources: [Google Fonts Instrument Serif](https://github.com/google/fonts/tree/main/ofl/instrumentserif) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono/tree/master/fonts/ttf). These files are generator inputs; the website continues to use `next/font`. Keeping the font files avoids machine-installed-font differences or network requests during regeneration.
 - Browser titles, Open Graph titles, and Twitter titles use the dedicated titles in `social-cards.json`. The published Sanity Colophon heading remains independent of its metadata title. Its subtitle supplies the description when at least 100 characters long; shorter subtitles use the dedicated social description in `social-cards.json`, meeting LinkedIn's preview recommendation without padding editorial copy. The visible subtitle stays unchanged. No schema/content migration was needed. Card artwork is intentionally curated separately and does not regenerate when Sanity text changes.
 

@@ -106,7 +106,9 @@ for (const asset of assets) {
 }
 await writeFile(path.join(root, "assets/brand/inventory.json"), JSON.stringify({
   generator: "pnpm --filter joestein.dev brand:generate",
-  sources: ["assets/brand/mark.svg", "app/globals.css", "assets/brand/social-cards.json", "assets/brand/fonts/"],
+  sources: ["assets/brand/mark.svg", "app/globals.css", "assets/brand/social-cards.json", "assets/brand/fonts/",
+    ...Object.values(social.cards).flatMap(card => card.source ? [card.source] : []),
+  ],
   assets,
 }, null, 2) + "\n");
 console.log(`Generated ${assets.length} brand, icon, manifest, and social assets; inventory: assets/brand/inventory.json`);

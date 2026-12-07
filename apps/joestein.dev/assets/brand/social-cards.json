@@ -10,19 +10,20 @@
       "title": "joestein.dev | An interactive engineering portfolio",
       "description": "Ask Joe Stein’s portfolio about his engineering experience, projects, and approach to building software. Explore the work behind the answers.",
       "eyebrow": "JOE STEIN · ENGINEERING PORTFOLIO",
-      "headline": ["Ask a question.", "Pull the receipts."],
+      "headline": [
+        "Ask a question.",
+        "Pull the receipts."
+      ],
       "footer": "EXPERIENCE · PROJECTS · ENGINEERING DEPTH",
       "alt": "Joe Stein’s gramophone mark on archival paper. Ask a question. Pull the receipts. joestein.dev."
     },
     "colophon": {
       "path": "/colophon",
-      "src": "/social/colophon-v1.png",
+      "src": "/social/colophon-v2.png",
       "title": "joestein.dev | The making of an interactive portfolio",
       "description": "How Joe Stein built a conversational engineering portfolio: structured content, grounded AI, agent collaboration, and the decisions behind the experience.",
-      "eyebrow": "BUILD STORY · ENGINEERING NOTES",
-      "headline": ["The making of", "joestein.dev"],
-      "footer": "STRUCTURED CONTENT · GROUNDED AI · HUMAN JUDGMENT",
-      "alt": "Joe Stein’s gramophone mark on archival paper. The making of joestein.dev: structured content, grounded AI, and human judgment."
+      "alt": "joestein.dev gramophone mark on archival paper. Engineering, product, systems. Building with Structured Content and AI: An engineering case study.",
+      "source": "assets/brand/social/colophon-v2.png"
     }
   }
 }

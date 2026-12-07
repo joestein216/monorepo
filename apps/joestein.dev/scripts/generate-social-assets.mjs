@@ -21,6 +21,17 @@ export async function generateSocialAssets({ root, sharp, ink, paper, muted, bor
   const background = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${paper}"/><g stroke="${ink}" opacity=".04">${grid}</g></svg>`).toString("base64")}`;
   await mkdir(path.join(root, "public/social"), { recursive: true });
   for (const card of Object.values(config.cards)) {
+    // Curated editorial artwork is already rendered. Copy the exact source
+    // instead of reconstructing its typography and composition.
+    if (card.source) {
+      const source = path.join(root, card.source);
+      const image = await sharp(source).metadata();
+      if (image.format !== "png" || image.width !== width || image.height !== height || !(await sharp(source).stats()).isOpaque) {
+        throw new Error(`Invalid curated social card: ${card.source}`);
+      }
+      await writeFile(path.join(root, "public", card.src), await readFile(source));
+      continue;
+    }
     const text = (value, style) => h("span", { style: { position: "absolute", ...style } }, value);
     const artwork = h("div", { style: { width, height, display: "flex", color: ink, background: paper, fontFamily: "JetBrains Mono" } },
       h("img", { src: background, alt: "", width, height, style: { position: "absolute", top: 0, left: 0 } }),

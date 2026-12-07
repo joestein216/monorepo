@@ -33,7 +33,8 @@ test("portfolio and article metadata have distinct complete preview contracts an
   assert.equal(article.title, titles.colophon);
   assert.equal(article.openGraph.title, article.title);
   assert.equal(article.twitter.description, description);
-  assert.equal(article.openGraph.images[0].url, "https://joestein.dev/social/colophon-v1.png");
+  assert.equal(article.openGraph.images[0].url, "https://joestein.dev/social/colophon-v2.png");
+  assert.equal(socialMetadata("portfolio").openGraph.images[0].url, "https://joestein.dev/social/portfolio-v1.png");
   assert.equal(socialMetadata("colophon", { description: null }).description, config.cards.colophon.description);
   const shortSubtitle = socialMetadata("colophon", { description: "Structured content, conversational interfaces, and AI-assisted software engineering." });
   assert.equal(shortSubtitle.description, config.cards.colophon.description);
@@ -61,5 +62,10 @@ test("committed asset inventory matches real deliverables; social images are opa
     assert.equal(stats.isOpaque, true);
     assert.ok(statSync(file).size < 5 * 1024 * 1024);
     assert.ok(inventory.assets.some(asset => asset.file === `public${card.src}` && asset.alt === card.alt));
+    if (card.source) {
+      assert.ok(inventory.sources.includes(card.source));
+      const source = new URL(`../${card.source}`, import.meta.url);
+      assert.deepEqual(readFileSync(file), readFileSync(source), "curated artwork must be copied without changes");
+    }
   }
 });

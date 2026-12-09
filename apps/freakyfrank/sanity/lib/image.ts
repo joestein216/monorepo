@@ -27,6 +27,24 @@ export function getOpenGraphImageUrl(
 }
 
 /**
+ * Public-home share card: keep the complete wordmark visible in both square
+ * message thumbnails and wide social previews. Avoid editorial crop/hotspot
+ * and request an opaque JPEG, rather than content-negotiated image formats.
+ */
+export function getHomeShareImageUrl(source: SanityImageSource | null | undefined): string | null {
+  if (!source || !imageBuilder) return null
+  const url = new URL(imageBuilder.image(source).ignoreImageParams().url())
+  url.searchParams.set("w", "1200")
+  url.searchParams.set("h", "1200")
+  url.searchParams.set("fit", "fill")
+  url.searchParams.set("bg", "171715")
+  url.searchParams.set("pad", "80")
+  url.searchParams.set("fm", "jpg")
+  url.searchParams.set("q", "90")
+  return url.toString()
+}
+
+/**
  * Extracts dimensions and aspect ratio from Sanity image asset reference ID
  * (e.g. "image-75a7c20c42289f664a7812f866415bf3c39ebc57-1920x1080-jpg")
  * or fallback properties.

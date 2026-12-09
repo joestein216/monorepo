@@ -1,9 +1,10 @@
 import {defineCliConfig} from 'sanity/cli'
+import {dataset} from './sanity/dataset'
 
 export default defineCliConfig({
   api: {
     projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID,
-    dataset: process.env.NEXT_PUBLIC_SANITY_DATASET,
+    dataset,
   },
   autoUpdates: true,
   // 1. Automates the generation of your schema.json

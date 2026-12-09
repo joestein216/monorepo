@@ -4,13 +4,14 @@ import {presentationTool} from 'sanity/presentation'
 import {visionTool} from '@sanity/vision'
 import {schema} from './schemaTypes'
 import {resolve} from './sanity/presentation/resolve'
+import {dataset} from './sanity/dataset'
 
 export default defineConfig({
   name: "freakyfrank-studio",
   title: 'Freaky Frank',
   basePath: '/studio',
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'e6kdq235',
-  dataset: process.env.NEXT_PUBLIC_SANITY_DATASET || 'development',
+  dataset,
   plugins: [
     structureTool(),
     presentationTool({

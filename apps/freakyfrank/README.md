@@ -43,6 +43,35 @@ Backstage is a port of the existing Tasty Techno Studio tool, adapted to this pr
 
 The first port intentionally stays app-local. Revisit shared extraction after client feedback. The temporary local Backstage result contract is copied from the source application's generated query type; run the destination TypeGen and replace the local contract with the regenerated query result when a workspace checkout is available.
 
+### Conversational maintenance
+
+**One artist. Many representations.** Frank owns the editorial intent. His preferred agent can work from this repository's instructions and authorized Sanity access without inheriting anyone else's conversation. The goal is to express an outcome rather than a field name or implementation.
+
+| When Frank says… | Intended scope and response |
+| --- | --- |
+| “Make the homepage intro more about vinyl.” | Main site: edit the Home Page introduction; leave EPK biography and media alone. |
+| “Feature this Friday's event on the site.” | Main site: reconcile event facts against its source (RA for RA listings), then select the Home Page featured event. A new/changed event record may also appear in other surfaces; explain that before publishing. |
+| “Add this mix to my collection, but don't change the house EPK.” | Shared artist material, with an explicit EPK exclusion. Inspect consumers and preserve the current selection. The current first-two-media logic is not a general independent curation model; if isolation cannot be guaranteed, propose an editorial control before publishing. |
+| “Put the second mix first in the house EPK.” | Existing house EPK only. Today its order comes from the shared artist array; do not reorder that array if it would affect the main site or Backstage. Explain the coupling and propose a scoped selection. |
+| “Make the press kit more appealing to a techno promoter.” | Clarify whether this is a revision of the house kit or a new representation; preserve the existing house kit by default. New independent instances are not yet implemented. |
+| “Find a room that fits my sound.” | Backstage research: identify sourced opportunities, show check dates and practical next steps; no automated outreach or submissions. |
+| “Make the artist page look like the rest of the site.” | Engineering/presentation: inspect the public artist route and its style dependencies, preserve the dedicated EPK experience, and verify both routes. |
+
+#### Current editorial dependency map
+
+- **Home Page** (`homePage`): its own introduction, featured event/album, contact fields, social links, and SEO. The homepage also reads site settings, events/albums, artist cards, and Frank's artist document. Some artist fields and media are shared, not homepage-only overrides.
+- **Artist** (`artistPage`, slug `freaky-frank`, titled Artist EPK in Studio): identity, biography, images, media arrays, booking details, press assets, and SEO. The public artist cards use its positioning, short bio, and hero image. Backstage reads its audio, links, and press assets.
+- **House EPK**: `/epk` and `/electronic-press-kit` both use `getArtistBySlug("freaky-frank")` and `ArtistEpk`. The current component renders the first two audio embeds and videos in shared array order; event data is queried from event documents referencing the artist. There is no separate EPK document or pinned snapshot today.
+- **Public artist detail**: `/artists/[slug]` also renders `ArtistEpk`, but under the public route group's stylesheet. The observed unstyled-looking Frank artist page is consistent with this mismatch; the fix should preserve the EPK layout or give the artist page its own intentional presentation, not import EPK global CSS across the entire main site.
+- **Events and albums**: shared records, with homepage feature selection and independent RA provenance for RA-listed events. Changes to event facts can reach multiple surfaces.
+- **Backstage**: operational focus and sourced opportunities are independent of the visitor-facing editorial selection. Its promotion tools reference published material.
+
+#### Editorial contract to evolve
+
+Shared facts and source assets are reusable. Selection, ordering, audience-specific copy, and presentation belong to the representation that uses them. An explicit inclusion or exclusion should be enforceable, not an agent convention alone. The current shared document and first-two rendering are a starting point; do not mistake them for that target contract. A minimal next implementation should preserve the existing house EPK's selections, establish explicit stable-key selections for independently curated material, and validate that changing the homepage or adding shared material does not alter an unrelated kit. Decide the exact schema and URL approach against a real use case; avoid duplicating the underlying artist or inventing a general theme system prematurely.
+
+After a change, report the affected surface, preserved surfaces, publication status, and verified link. If a request needs a new capability rather than an edit, explain that distinction in plain language. Frank should not have to know GROQ, route groups, or array keys to state his intent.
+
 ## Direction and open decisions
 
 The next meaningful domain example is a second EPK for a different booking opportunity, curated from Frank's existing artist content while preserving the Gabrielle instance. The eventual instance schema, URL strategy, content-selection mechanism, and theme contract are open to refinement based on that real use case. Multiple EPK instances are a product direction, not yet a delivered capability.

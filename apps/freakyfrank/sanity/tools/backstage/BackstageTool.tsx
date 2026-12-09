@@ -102,14 +102,34 @@ function BackstageBoard() {
   const mode = data?.board?.focusMode ?? 'nextEvent'
   const selectedEvent = upcoming.find((item) => item._id === data?.board?.featuredId)
   const selectedOpportunity = data?.opportunities.find((item) => item._id === data.board?.featuredId)
-  const featured = mode === 'hidden' ? undefined : mode === 'selected' ? selectedEvent ?? selectedOpportunity ?? nextEvent : nextEvent
+  const suggestedOpportunity = data?.opportunities.find((item) => item.group === 'engage') ?? data?.opportunities[0]
+  const featured = mode === 'hidden' ? undefined : mode === 'selected' ? selectedEvent ?? selectedOpportunity ?? nextEvent ?? suggestedOpportunity : nextEvent ?? (!data?.board ? suggestedOpportunity : undefined)
   const featuredId = featured?._id
   const recentListings = data?.recentListings.filter((event) => raListingHref(event.eventUrl)) ?? []
-  const copyEvent = nextEvent ? [nextEvent.title, nextEvent.dateDisplay, [nextEvent.venue, nextEvent.location].filter(Boolean).join(' · '), nextEvent.summary].filter(Boolean).join('\n\n') : ''
+  const eventText = (event: Event) => [event.title, event.dateDisplay || (event.startsAt ? new Intl.DateTimeFormat('en-US', {dateStyle: 'full', timeStyle: 'short', timeZone: 'America/New_York'}).format(new Date(event.startsAt)) : ''), [event.venue, event.location].filter(Boolean).join(' · '), event.summary, httpsHref(event.eventUrl)].filter(Boolean).join('\n\n')
+  const mixes = (data?.artist?.audioEmbeds ?? []).filter((mix) => httpsHref(mix.sourceUrl))
+  const pressAssets = (data?.artist?.pressAssets ?? []).filter((asset) => httpsHref(asset.url))
+  const socials = (data?.artist?.externalLinks ?? []).filter((link) => httpsHref(link.href))
+
+  async function copy(value: string, label: string) {
+    setError('')
+    setMessage('')
+    try {
+      await navigator.clipboard.writeText(value)
+      setMessage(label + ' copied.')
+    } catch {
+      setError('Clipboard unavailable. Open the link or select the text to copy it manually.')
+    }
+  }
+
+  const shareLink = (label: string, href: string) => <div data-slot="share-row">
+    <a href={href} target="_blank" rel="noreferrer">{label} ↗</a>
+    <button type="button" onClick={() => copy(href, label)}>Copy link</button>
+  </div>
 
   const featureButton = (item: Event | Opportunity) => (
-    <button type="button" disabled={saving || refreshing} aria-pressed={featuredId === item._id} aria-label={`${featuredId === item._id ? 'Unfeature' : 'Feature'} ${item.title}`} onClick={() => feature(featuredId === item._id ? 'hidden' : 'selected', item._id)}>
-      {featuredId === item._id ? 'Unfeature' : 'Feature this'}
+    <button type="button" disabled={saving || refreshing} aria-pressed={featuredId === item._id} aria-label={`${featuredId === item._id ? 'Unpin' : 'Pin'} ${item.title}`} onClick={() => feature(featuredId === item._id ? 'hidden' : 'selected', item._id)}>
+      {featuredId === item._id ? 'Unpin' : 'Pin to focus'}
     </button>
   )
 
@@ -118,51 +138,70 @@ function BackstageBoard() {
     {item.address ? <address>{item.address}</address> : null}
     {item.nextStep ? <p data-slot="next-step">Next: {item.nextStep}</p> : null}
     <div data-slot="actions">
-      <a href={httpsHref(item.actionUrl) || httpsHref(item.sourceUrl)} target="_blank" rel="noreferrer">{item.actionLabel || 'Visit the website'} ↗</a>
+      {(httpsHref(item.actionUrl) || httpsHref(item.sourceUrl)) ? <a href={httpsHref(item.actionUrl) || httpsHref(item.sourceUrl)} target="_blank" rel="noreferrer">{item.actionLabel || 'Visit the website'} ↗</a> : null}
       {featureButton(item)}
       <IntentLink intent="edit" params={{id: item._id, type: 'backstageOpportunity'}}>Edit opportunity</IntentLink>
     </div>
-    <p data-slot="source">Source checked {item.sourceCheckedAt || 'date not recorded'} · <a href={httpsHref(item.sourceUrl)} target="_blank" rel="noreferrer">Official source ↗</a></p>
+    <p data-slot="source">Source checked {item.sourceCheckedAt || 'date not recorded'}{httpsHref(item.sourceUrl) ? <> · <a href={httpsHref(item.sourceUrl)} target="_blank" rel="noreferrer">Source ↗</a></> : null}</p>
   </>
 
   return <div className={styles.board}>
     <header data-slot="board-heading">
-      <div><p data-slot="eyebrow">Freaky Frank / Backstage</p><h1>A little room to look ahead.</h1><p>This week’s work, and the places it could lead.</p></div>
+      <div><p data-slot="eyebrow">Freaky Frank / Backstage</p><h1>Make the next move.</h1><p>Your music, events, and opportunities. Everything you need to get the word out and build the next connection.</p></div>
       <div><button type="button" disabled={refreshing || saving} onClick={refresh}>{refreshing ? 'Refreshing…' : 'Refresh the view'}</button><p data-slot="source">{loadedAt ? `Snapshot · ${loadedAt.toLocaleString()}` : 'Loading your workspace…'}</p></div>
     </header>
     {error ? <p role="alert" data-slot="notice">{error}</p> : null}
     <p role="status" aria-live="polite" data-slot="save-message">{saving ? 'Saving feature…' : message}</p>
     {data ? <main>
       <section aria-labelledby="focus-heading" data-slot="spotlight">
-        <header><p data-slot="eyebrow">In focus</p><h2 id="focus-heading">{featured?.title || 'Leave a little space.'}</h2></header>
+        <header><p data-slot="eyebrow">{!data.board && !nextEvent && featured ? 'Suggested next move' : 'In focus'}</p><h2 id="focus-heading">{featured?.title || 'Choose your next move.'}</h2></header>
         {featured && 'startsAt' in featured ? <div data-slot="event-focus">
           <div><p data-slot="date">{featured.dateDisplay || (featured.startsAt ? new Intl.DateTimeFormat('en-US', {dateStyle: 'full', timeStyle: 'short', timeZone: 'America/New_York'}).format(new Date(featured.startsAt)) : 'Date to be confirmed')}</p><address>{[featured.venue, featured.location].filter(Boolean).join(' · ')}</address><p>{featured.summary}</p><div data-slot="actions">{httpsHref(featured.eventUrl) ? <a href={httpsHref(featured.eventUrl)} target="_blank" rel="noreferrer">Open the event listing ↗</a> : null}<IntentLink intent="edit" params={{id: featured._id, type: 'event'}}>Edit event</IntentLink>{featureButton(featured)}</div></div>
           {featured.image ? <figure data-slot="frame"><SanityImage image={featured.image} alt={featured.image.alt} sizes="(max-width: 767px) 90vw, 28vw" /></figure> : null}
-        </div> : featured && 'sourceUrl' in featured ? opportunityContent(featured) : <p>{mode === 'hidden' ? 'Nothing is featured. Everything is still available below.' : 'There isn’t an upcoming event to feature yet.'}</p>}
-        <div data-slot="focus-options"><button type="button" disabled={saving || refreshing} onClick={() => feature('nextEvent')}>Follow the next event</button><span>One featured item. Your choice is shared with the editorial team.</span></div>
+        </div> : featured && 'sourceUrl' in featured ? opportunityContent(featured) : <p>{mode === 'hidden' ? 'Nothing is featured. Everything is still available below.' : 'Pin an opportunity below, or share your music and press kit.'}</p>}
+        <div data-slot="focus-options"><button type="button" disabled={saving || refreshing} onClick={() => feature('nextEvent')}>Follow the next event</button><span>Pin what you want to work on next. Your focus is shared with the editorial team.</span></div>
       </section>
 
       <div data-slot="groups">
         <section aria-labelledby="promote-heading" data-slot="group">
-          <header><p data-slot="eyebrow">01 / Promote</p><h2 id="promote-heading">Bring people into the night.</h2><p>Preparation examples for {nextEvent?.title || 'your next event'}. Platform activity isn’t monitored.</p></header>
-          {recentListings.length ? <article data-slot="card" data-complete="true"><p data-slot="eyebrow">Resident Advisor · Recent listings</p><h3>Keep your event history close.</h3><p>RA is the reference for RA-listed events. These links come from your published event records; listing changes are not monitored.</p>{recentListings.map((event) => <p key={event._id}><a href={raListingHref(event.eventUrl)} target="_blank" rel="noreferrer">{event.title} ↗</a>{event.dateDisplay ? <> · {event.dateDisplay}</> : null}</p>)}</article> : null}
-          {nextEvent ? <>
-            <article data-slot="card"><p data-slot="eyebrow">Instagram · Preparation example</p><h3>Give the night a little airtime.</h3><p>Review the flyer alongside a starting caption. Edit the final presentation in Instagram.</p><details><summary>Review the starting caption</summary><p data-slot="caption">{copyEvent}</p></details><div data-slot="actions"><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(copyEvent); setMessage('Event copy copied. Nothing was posted.')} catch {setError('Clipboard unavailable. Select and copy the caption above.')} }}>Copy event text</button><a href="https://www.instagram.com/" target="_blank" rel="noreferrer">Open Instagram ↗</a></div></article>
-            {[
-              {name: 'Posh', title: 'Prepare the Posh listing.', href: 'https://posh.vip/'},
-              {name: 'Shotgun', title: 'Make room on Shotgun.', href: 'https://shotgun.live/'},
-              {name: 'Facebook', title: 'Bring it to the feed.', href: 'https://www.facebook.com/'},
-            ].map((destination) => <article data-slot="card" key={destination.name}><p data-slot="eyebrow">{destination.name} · Preparation example</p><h3>{destination.title}</h3><p>Start with the event facts. Destination-specific content and publication status still need review.</p><a href={destination.href} target="_blank" rel="noreferrer">Open {destination.name} ↗</a></article>)}
-          </> : <article data-slot="card"><h3>A clear slate.</h3><p>Reconcile your next RA listing, or add a non-RA event in Structure, and publish it to begin preparing it here.</p></article>}
-          {upcoming.map((event) => <article data-slot="card" key={event._id}><p data-slot="eyebrow">Upcoming event</p><h3>{event.title}</h3><p>{event.dateDisplay}</p>{featureButton(event)}</article>)}
+          <header><p data-slot="eyebrow">01 / Promote</p><h2 id="promote-heading">Get the word out.</h2><p>Share your music, your story, and what’s coming up.</p></header>
+          {upcoming.map((event) => <article data-slot="card" key={event._id}>
+            <p data-slot="eyebrow">Upcoming event</p><h3>{event.title}</h3>
+            <p>{event.dateDisplay || event.startsAt}</p>
+            {event.image?.asset ? <figure data-slot="frame"><SanityImage image={event.image} alt={event.image.alt} sizes="(max-width: 767px) 90vw, 28vw" /></figure> : null}
+            <details><summary>Event details and caption</summary><p data-slot="caption">{eventText(event)}</p></details>
+            <div data-slot="actions"><button type="button" onClick={() => copy(eventText(event), 'Event details')}>Copy event details</button>
+            {httpsHref(event.eventUrl) ? <a href={httpsHref(event.eventUrl)} target="_blank" rel="noreferrer">{raListingHref(event.eventUrl) ? 'Open RA listing' : 'Open event listing'} ↗</a> : null}
+            {httpsHref(event.image?.src) ? <a href={httpsHref(event.image?.src)} target="_blank" rel="noreferrer">Open original artwork ↗</a> : null}
+            <IntentLink intent="edit" params={{id: event._id, type: 'event'}}>Edit event</IntentLink>{featureButton(event)}</div>
+          </article>)}
+          <article data-slot="card">
+            <p data-slot="eyebrow">Your public links</p><h3>Make an introduction.</h3><p>Send your website or a press kit to a promoter, venue, or collaborator.</p>
+            {shareLink('Website', 'https://www.freakyfrank.com/')}
+            {shareLink('House music EPK', 'https://www.freakyfrank.com/epk')}
+          </article>
+          {mixes.length ? <article data-slot="card">
+            <p data-slot="eyebrow">Listen & share</p><h3>Let the music speak.</h3><p>Pick the mix that fits the person or the room.</p>
+            {mixes.map((mix) => <div key={mix._key}>{shareLink(mix.title || 'Listen to mix', httpsHref(mix.sourceUrl)!)}</div>)}
+          </article> : null}
+          {pressAssets.length ? <article data-slot="card">
+            <p data-slot="eyebrow">Press assets</p><h3>Give them what they need.</h3><p>Open the original headshot or logo when someone needs artwork.</p>
+            {pressAssets.map((asset, index) => <div key={asset.url + ':' + index}>{shareLink(asset.label || 'Press asset', httpsHref(asset.url)!)}</div>)}
+          </article> : null}
+          {socials.length ? <article data-slot="card">
+            <p data-slot="eyebrow">Your channels</p><h3>Keep the conversation going.</h3>
+            {socials.map((link, index) => <div key={link.href + ':' + index}>{shareLink(link.label || 'Social profile', httpsHref(link.href)!)}</div>)}
+          </article> : null}
+          {!upcoming.length ? <article data-slot="card"><h3>What’s next on the calendar?</h3><p>When your next RA listing is reconciled here, its event details and artwork will be ready to share. Non-RA events can be added in Studio.</p><div data-slot="actions"><a href="https://ra.co/" target="_blank" rel="noreferrer">Resident Advisor ↗</a><IntentLink intent="create" params={{type: 'event'}}>Add an event</IntentLink></div></article> : null}
+          {recentListings.length ? <details data-slot="card"><summary>Recent RA listings ({recentListings.length})</summary><p>Use your event history when introducing yourself or revisiting a night.</p>{recentListings.map((event) => <div key={event._id}>{shareLink(event.title || 'RA listing', raListingHref(event.eventUrl)!)}{event.dateDisplay ? <p data-slot="source">{event.dateDisplay}</p> : null}</div>)}</details> : null}
         </section>
         {(['research', 'engage'] as const).map((group) => <section aria-labelledby={`${group}-heading`} data-slot="group" key={group}>
-          <header><p data-slot="eyebrow">{group === 'research' ? '02 / Research' : '03 / Engage'}</p><h2 id={`${group}-heading`}>{group === 'research' ? 'Go where the music is.' : 'Give the next connection a start.'}</h2><p>{group === 'research' ? 'Experience the room before you try to play it.' : 'A real opening, with a manageable next step.'}</p></header>
+          <header><p data-slot="eyebrow">{group === 'research' ? '02 / Research' : '03 / Engage'}</p><h2 id={`${group}-heading`}>{group === 'research' ? 'Find the right rooms.' : 'Make the connection.'}</h2><p>{group === 'research' ? 'Discover venues and nights that fit your sound. Go listen, meet people, and learn the room.' : 'Follow a real opportunity with a mix, an introduction, or a conversation.'}</p></header>
           {!data.opportunities.some((item) => item.group === group) ? <p>No sourced opportunities here yet. Add one in Structure when ready.</p> : null}
           {data.opportunities.filter((item) => item.group === group).map((item) => <article data-slot="card" key={item._id}><h3>{item.title}</h3>{opportunityContent(item)}</article>)}
         </section>)}
       </div>
-      <footer><p>This is a working view: real event content and sourced opportunities, with clearly labeled preparation examples. No posts, submissions, or performance measurements are automated.</p><p>Events leave the upcoming view when they end. Opportunity details stay until you edit or remove them in Structure.</p></footer>
+      <footer><p>Make this workspace your own. <IntentLink intent="create" params={{type: 'backstageOpportunity'}}>Add a venue or opportunity</IntentLink> as you discover it.</p><p>Event details come from your published records. Research and opportunities show their source and check date so you can decide what to pursue.</p></footer>
     </main> : null}
   </div>
 }

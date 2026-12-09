@@ -1,0 +1,136 @@
+/* Public homepage identity. The EPK is a separate presentation. */
+.frank-home {
+  --brand-ink: #171715;
+  --brand-panel: #242420;
+  --brand-paper: #f4efe2;
+  --brand-muted: #c0baaa;
+  --brand-gold: #e9c568;
+  --brand-gold-hover: #f8dc92;
+  --brand-line: #575348;
+  --brand-radius: 0.25rem;
+  --brand-font: var(--font-geist-sans), system-ui, sans-serif;
+  --brand-mono: var(--font-geist-mono), monospace;
+  --background: var(--brand-ink);
+  --foreground: var(--brand-paper);
+  --card: var(--brand-panel);
+  --card-foreground: var(--brand-paper);
+  --muted: var(--brand-panel);
+  --muted-foreground: var(--brand-muted);
+  --primary: var(--brand-gold);
+  --primary-foreground: var(--brand-ink);
+  --border: var(--brand-line);
+  --ring: var(--brand-gold);
+  --radius: var(--brand-radius);
+  font-family: var(--brand-font);
+}
+
+.frank-home header {
+  border-bottom-color: var(--brand-line);
+}
+.frank-home header nav a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.frank-brand {
+  color: var(--brand-paper);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.frank-wordmark {
+  object-fit: contain;
+}
+.frank-hero {
+  border-bottom: 3px solid var(--brand-gold);
+  background: var(--brand-ink);
+}
+.frank-eyebrow {
+  color: var(--brand-gold);
+  font-family: var(--brand-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.frank-title {
+  color: var(--brand-paper);
+  font-size: clamp(2.75rem, 6.5vw, 5.5rem);
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  line-height: 0.96;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.frank-portrait {
+  background: var(--brand-panel);
+  border: 1px solid var(--brand-line);
+  border-bottom: 4px solid var(--brand-gold);
+}
+.frank-section-title {
+  font-size: clamp(1.875rem, 4vw, 3rem);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+}
+.frank-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+  border-radius: var(--brand-radius);
+}
+.frank-action-primary {
+  background: var(--brand-gold);
+  color: var(--brand-ink);
+}
+.frank-action-primary:hover {
+  background: var(--brand-gold-hover);
+}
+.frank-action-outline {
+  border: 1px solid var(--brand-gold);
+  color: var(--brand-paper);
+}
+.frank-action-outline:hover, .frank-track:hover {
+  background: var(--brand-panel);
+  border-color: var(--brand-gold);
+}
+.frank-action-text {
+  padding-inline: 0.25rem;
+  color: var(--brand-gold);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.frank-track {
+  display: flex;
+  min-height: 80px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--brand-radius);
+  background: var(--brand-panel);
+  padding: 1.25rem;
+  font-weight: 550;
+}
+.frank-record {
+  flex: none;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--brand-line);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--brand-ink) 0 7%, var(--brand-gold) 8% 25%, var(--brand-ink) 26% 40%, var(--brand-line) 41% 43%, var(--brand-ink) 44% 63%, var(--brand-line) 64% 66%, var(--brand-ink) 67%);
+}
+.frank-home article {
+  border-radius: var(--brand-radius);
+}
+.frank-contact {
+  background: var(--brand-panel);
+  border-top: 1px solid var(--brand-line);
+}
+.frank-home :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--brand-gold);
+  outline-offset: 3px;
+}

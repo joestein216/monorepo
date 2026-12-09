@@ -1,6 +1,8 @@
 import Link from "next/link"
+import { SanityImage } from "./sanity-image"
+import type { SanityImageValue } from "../../../sanity/queries/image"
 
-export function SiteHeader({ hasMusic = false, hasEvents = false, hasAlbums = false }: { hasMusic?: boolean; hasEvents?: boolean; hasAlbums?: boolean } = {}) {
+export function SiteHeader({ hasMusic = false, hasEvents = false, hasAlbums = false, wordmark }: { hasMusic?: boolean; hasEvents?: boolean; hasAlbums?: boolean; wordmark?: SanityImageValue | null } = {}) {
   return (
     <>
       <a
@@ -11,8 +13,10 @@ export function SiteHeader({ hasMusic = false, hasEvents = false, hasAlbums = fa
       </a>
       <header className="border-b border-border bg-background">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <Link className="text-sm font-semibold tracking-wide" href="/">
-            Freaky Frank
+          <Link className="frank-brand inline-flex min-h-11 items-center text-sm font-semibold tracking-wide" href="/" aria-label="Freaky Frank home">
+            {wordmark?.src ? (
+              <SanityImage image={wordmark} alt="Freaky Frank" width={180} height={77} sizes="180px" className="frank-wordmark h-auto w-36 sm:w-44" />
+            ) : <span>Freaky Frank</span>}
           </Link>
           <nav aria-label="Primary navigation">
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">

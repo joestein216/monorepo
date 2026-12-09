@@ -116,52 +116,52 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f2eb] text-foreground">
-      <SiteHeader hasMusic={mixes.length > 0} hasEvents={visibleEvents.length > 0} hasAlbums={visibleAlbums.length > 0} />
+    <div className="frank-home min-h-screen bg-background text-foreground">
+      <SiteHeader wordmark={frank?.wordmark} hasMusic={mixes.length > 0} hasEvents={visibleEvents.length > 0} hasAlbums={visibleAlbums.length > 0} />
 
       <main id="main-content">
-        <section aria-labelledby="home-heading" className="border-b-4 border-[#b58b42] bg-[#191a16] text-[#f5f0e4]">
+        <section aria-labelledby="home-heading" className="frank-hero">
           <div className={`mx-auto grid w-full max-w-6xl items-center gap-10 px-6 py-12 sm:py-16 lg:gap-14 lg:py-20 ${frank?.heroImage?.src ? "lg:grid-cols-[1.2fr_0.8fr]" : ""}`}>
             <div className="min-w-0">
-              <p className="font-mono text-xs font-medium uppercase tracking-[0.22em] text-[#d5bd84]">
+              <p className="frank-eyebrow">
                 {home?.eyebrow}
               </p>
               <h1
                 id="home-heading"
-                className="mt-5 text-4xl font-black uppercase leading-none tracking-tight text-[#e5ce94] sm:text-6xl lg:text-7xl"
+                className="frank-title mt-5"
               >
                 {home?.heading || frank?.name || "DJ Freaky Frank"}
               </h1>
               {frank?.positioning ? (
-                <p className="mt-4 text-sm font-semibold uppercase tracking-widest text-[#d5bd84]">
+                <p className="frank-eyebrow mt-4">
                   {frank.positioning}
                 </p>
               ) : null}
-              <p className="mt-6 max-w-xl text-base leading-7 text-[#e0ded5] sm:text-lg sm:leading-8">
+              <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
                 {home?.introduction}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
-                  className="inline-flex min-h-11 items-center bg-[#e5ce94] px-5 py-2.5 text-sm font-semibold text-[#191a16] hover:bg-[#f5e3b9] focus-visible:outline-2 focus-visible:outline-offset-4"
+                  className="frank-action frank-action-primary"
                   href={bookingHref || "#contact"}
                 >
                   Book Frank
                 </a>
                 {mixes.length ? (
-                  <Link className="inline-flex min-h-11 items-center border border-[#d5bd84] px-5 py-2.5 text-sm font-semibold text-[#f5f0e4] hover:bg-[#34332b]" href="#music">
+                  <Link className="frank-action frank-action-outline" href="#music">
                     Listen to mixes
                   </Link>
                 ) : null}
-                <Link className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#e5ce94] underline underline-offset-4" href="#contact">
+                <Link className="frank-action frank-action-text" href="#contact">
                   Connect
                 </Link>
               </div>
-              <Link className="mt-4 inline-flex min-h-11 items-center text-sm text-[#e5ce94] underline underline-offset-4" href="/electronic-press-kit">
+              <Link className="frank-action frank-action-text mt-4" href="/electronic-press-kit">
                 Electronic press kit
               </Link>
             </div>
             {frank?.heroImage?.src ? (
-              <div className="relative aspect-[4/5] w-full max-w-md justify-self-center overflow-hidden border border-[#b58b42]/40 bg-[#24241e]">
+              <div className="frank-portrait relative aspect-[4/5] w-full max-w-md justify-self-center overflow-hidden">
                 <SanityImage
                   image={frank.heroImage}
                   alt={frank.heroImage.alt || frank.name || "DJ Freaky Frank"}
@@ -178,12 +178,12 @@ export default async function HomePage() {
         {mixes.length ? (
           <section id="music" aria-labelledby="music-heading" className="border-b border-border">
             <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
-              <h2 id="music-heading" className="text-3xl font-semibold tracking-tight sm:text-5xl">Listen</h2>
+              <h2 id="music-heading" className="frank-section-title">Listen</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {mixes.map((mix: { _key?: string | null; title?: string | null; sourceUrl?: string | null }) => (
-                  <a key={mix._key || mix.sourceUrl} href={webHref(mix.sourceUrl)} className="flex min-h-16 items-center justify-between gap-4 border border-border bg-card p-5 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4">
-                    <span>{mix.title || "DJ mix"}</span>
-                    <span className="shrink-0 text-sm underline underline-offset-4">Listen ↗</span>
+                  <a key={mix._key || mix.sourceUrl} href={webHref(mix.sourceUrl)} className="frank-track">
+                    <span className="flex min-w-0 items-center gap-3"><span aria-hidden="true" className="frank-record" /> <span>{mix.title || "DJ mix"}</span></span>
+                    <span className="shrink-0 text-sm text-primary underline underline-offset-4">Listen ↗</span>
                   </a>
                 ))}
               </div>
@@ -194,7 +194,7 @@ export default async function HomePage() {
         {visibleEvents.length ? (
           <section id="events" aria-labelledby="events-heading" className="border-b border-border">
             <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
-              <h2 id="events-heading" className="text-3xl font-semibold tracking-tight sm:text-5xl">Events</h2>
+              <h2 id="events-heading" className="frank-section-title">Events</h2>
               <div className="mt-8 grid gap-6 sm:grid-cols-2">
                 {visibleEvents.map((event) => (
                   <EventCard key={event.slug} event={event} href={webHref(event.eventUrl) || null} />
@@ -207,7 +207,7 @@ export default async function HomePage() {
         {visibleAlbums.length ? (
           <section id="albums" aria-labelledby="albums-heading" className="border-b border-border">
             <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
-              <h2 id="albums-heading" className="text-3xl font-semibold tracking-tight sm:text-5xl">Gallery</h2>
+              <h2 id="albums-heading" className="frank-section-title">Gallery</h2>
               <div className="mt-8 grid gap-6 sm:grid-cols-2">
                 {visibleAlbums.map((album) => (
                   <AlbumCard key={album.slug} album={album} inline />
@@ -224,7 +224,7 @@ export default async function HomePage() {
                 <p className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">
                   Artist profiles
                 </p>
-                <h2 id="artists-heading" className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
+                <h2 id="artists-heading" className="frank-section-title mt-3">
                   Artists
                 </h2>
                 <p className="mt-4 leading-7 text-muted-foreground">
@@ -241,7 +241,7 @@ export default async function HomePage() {
                 {featuredArtists.map((artist) => (
                   <article
                     key={artist.slug}
-                    className="overflow-hidden rounded-2xl border border-border bg-card"
+                    className="frank-card overflow-hidden border border-border bg-card"
                   >
                     {artist.heroImage ? (
                       <Link
@@ -282,13 +282,13 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section id="contact" aria-labelledby="contact-heading">
+        <section id="contact" aria-labelledby="contact-heading" className="frank-contact">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-16 sm:py-24 lg:grid-cols-2">
             <div>
               <p className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 Contact
               </p>
-              <h2 id="contact-heading" className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
+              <h2 id="contact-heading" className="frank-section-title mt-3">
                 Connect with Freaky Frank
               </h2>
               <p className="mt-5 max-w-xl leading-7 text-muted-foreground">
@@ -298,10 +298,10 @@ export default async function HomePage() {
             <address className="not-italic lg:pt-8">
               <div className="flex flex-wrap gap-3">
                 {inquiryHref ? (
-                  <a className="inline-flex min-h-11 items-center bg-primary px-5 py-3 font-medium text-primary-foreground" href={inquiryHref}>Email Frank</a>
+                  <a className="frank-action frank-action-primary" href={inquiryHref}>Email Frank</a>
                 ) : null}
                 {bookingHref && bookingHref !== inquiryHref ? (
-                  <a className="inline-flex min-h-11 items-center border border-border px-5 py-3 font-medium" href={bookingHref}>Booking inquiries</a>
+                  <a className="frank-action frank-action-outline" href={bookingHref}>Booking inquiries</a>
                 ) : null}
               </div>
               {externalLinks.length ? (

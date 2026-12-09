@@ -2,7 +2,7 @@ import Link from "next/link"
 import { SanityImage } from "./sanity-image"
 import type { SanityImageValue } from "../../../sanity/queries/image"
 
-export function SiteHeader({ hasMusic = false, hasEvents = false, hasAlbums = false, wordmark }: { hasMusic?: boolean; hasEvents?: boolean; hasAlbums?: boolean; wordmark?: SanityImageValue | null } = {}) {
+export function SiteHeader({ hasMusic = false, hasEvents = false, hasAlbums = false, hasVideos = false, hasRecords = false, hasArtists = true, wordmark }: { hasMusic?: boolean; hasEvents?: boolean; hasAlbums?: boolean; hasVideos?: boolean; hasRecords?: boolean; hasArtists?: boolean; wordmark?: SanityImageValue | null } = {}) {
   return (
     <>
       <a
@@ -21,13 +21,13 @@ export function SiteHeader({ hasMusic = false, hasEvents = false, hasAlbums = fa
           <nav aria-label="Primary navigation">
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
               {hasMusic ? <li><Link className="transition-colors hover:text-foreground" href="/#music">Listen</Link></li> : null}
+              {hasVideos ? <li><Link className="transition-colors hover:text-foreground" href="/#video">Live sets</Link></li> : null}
               {hasEvents ? <li><Link className="transition-colors hover:text-foreground" href="/#events">Events</Link></li> : null}
               {hasAlbums ? <li><Link className="transition-colors hover:text-foreground" href="/#albums">Gallery</Link></li> : null}
-              <li>
-                <Link className="transition-colors hover:text-foreground" href="/artists">
-                  Artists
-                </Link>
-              </li>
+              {hasRecords ? <li><Link className="transition-colors hover:text-foreground" href="/#records">Records</Link></li> : null}
+              {hasArtists ? (
+                <li><Link className="transition-colors hover:text-foreground" href="/artists">Artists</Link></li>
+              ) : null}
               <li>
                 <Link className="transition-colors hover:text-foreground" href="/#contact">
                   Contact

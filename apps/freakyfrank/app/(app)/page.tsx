@@ -6,7 +6,7 @@ import { EventCard } from "../components/site/event-card"
 import { SanityImage } from "../components/site/sanity-image"
 import { SiteHeader } from "../components/site/site-header"
 import { SiteFooter } from "../components/site/site-footer"
-import { getArtistCards } from "../../sanity/queries/artists"
+import { getArtistBySlug, getArtistCards } from "../../sanity/queries/artists"
 import { getOpenGraphImageUrl } from "../../sanity/lib/image"
 import { getAlbums, getEvents, getHomePage, getSiteSettings } from "../../sanity/queries/site"
 
@@ -49,12 +49,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [settings, home, events, albums, artists] = await Promise.all([
+  const [settings, home, events, albums, artists, frank] = await Promise.all([
     getSiteSettings(),
     getHomePage(),
     getEvents(),
     getAlbums(),
     getArtistCards(),
+    getArtistBySlug("freaky-frank"),
   ])
   const featuredEvent =
     events.find((event) => event.slug === home?.featuredEventSlug) ??
@@ -88,38 +89,63 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-[#f5f2eb] text-foreground">
       <SiteHeader />
 
       <main id="main-content">
-        <section aria-labelledby="home-heading" className="border-b border-border">
-          <div className="mx-auto w-full max-w-6xl px-6 py-20 sm:py-28 lg:py-32">
-            <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              {home?.eyebrow}
-            </p>
-            <h1
-              id="home-heading"
-              className="mt-4 max-w-5xl text-5xl font-semibold tracking-tight sm:text-7xl lg:text-8xl"
-            >
-              {home?.heading}
-            </h1>
-            <p className="mt-7 max-w-3xl text-lg leading-8 text-muted-foreground sm:text-xl">
-              {home?.introduction}
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link
-                className="inline-flex min-h-11 items-center rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
-                href="/events"
+        <section aria-labelledby="home-heading" className="border-b-4 border-[#b58b42] bg-[#191a16] text-[#f5f0e4]">
+          <div className={`mx-auto grid w-full max-w-6xl items-center gap-10 px-6 py-12 sm:py-16 lg:gap-14 lg:py-20 ${frank?.heroImage?.src ? "lg:grid-cols-[1.2fr_0.8fr]" : ""}`}>
+            <div className="min-w-0">
+              <p className="font-mono text-xs font-medium uppercase tracking-[0.22em] text-[#d5bd84]">
+                {home?.eyebrow}
+              </p>
+              <h1
+                id="home-heading"
+                className="mt-5 text-4xl font-black uppercase leading-none tracking-tight text-[#e5ce94] sm:text-6xl lg:text-7xl"
               >
-                Explore events
-              </Link>
-              <Link
-                className="inline-flex min-h-11 items-center rounded-md border border-border px-5 py-2.5 text-sm font-medium"
-                href="/artists"
-              >
-                Meet the artists
-              </Link>
+                {home?.heading || frank?.name || "DJ Freaky Frank"}
+              </h1>
+              {frank?.positioning ? (
+                <p className="mt-4 text-sm font-semibold uppercase tracking-widest text-[#d5bd84]">
+                  {frank.positioning}
+                </p>
+              ) : null}
+              <p className="mt-6 max-w-xl text-base leading-7 text-[#e0ded5] sm:text-lg sm:leading-8">
+                {home?.introduction}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link
+                  className="inline-flex min-h-11 items-center bg-[#e5ce94] px-5 py-2.5 text-sm font-semibold text-[#191a16] hover:bg-[#f5e3b9] focus-visible:outline-2 focus-visible:outline-offset-4"
+                  href="/events"
+                >
+                  Explore events
+                </Link>
+                <Link
+                  className="inline-flex min-h-11 items-center border border-[#d5bd84] px-5 py-2.5 text-sm font-semibold text-[#f5f0e4] hover:bg-[#34332b] focus-visible:outline-2 focus-visible:outline-offset-4"
+                  href="/artists"
+                >
+                  Meet the artists
+                </Link>
+                <Link
+                  className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#e5ce94] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                  href="/electronic-press-kit"
+                >
+                  Electronic press kit
+                </Link>
+              </div>
             </div>
+            {frank?.heroImage?.src ? (
+              <div className="relative aspect-[4/5] w-full max-w-md justify-self-center overflow-hidden border border-[#b58b42]/40 bg-[#24241e]">
+                <SanityImage
+                  image={frank.heroImage}
+                  alt={frank.heroImage.alt || frank.name || "DJ Freaky Frank"}
+                  fill
+                  priority
+                  sizes="(max-width: 1023px) 90vw, 40vw"
+                  className="object-contain"
+                />
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -139,7 +165,7 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="mt-10 grid gap-6 lg:grid-cols-[2fr_1fr]">
+            <div className="mt-10 max-w-4xl">
               {featuredEvent ? <EventCard event={featuredEvent} featured /> : null}
             </div>
           </div>

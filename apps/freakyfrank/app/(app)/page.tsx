@@ -7,10 +7,12 @@ import { SanityImage } from "../components/site/sanity-image"
 import { SiteHeader } from "../components/site/site-header"
 import { SiteFooter } from "../components/site/site-footer"
 import { getArtistBySlug, getArtistCards } from "../../sanity/queries/artists"
-import { getOpenGraphImageUrl } from "../../sanity/lib/image"
+import { getHomeShareImageUrl } from "../../sanity/lib/image"
 import { getAlbums, getEvents, getHomePage, getSiteSettings } from "../../sanity/queries/site"
 
 export const revalidate = 300
+
+const publicSiteUrl = "https://www.freakyfrank.com"
 
 function webHref(value?: string | null) {
   if (!value) return undefined
@@ -29,29 +31,27 @@ function emailHref(value?: string | null) {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [settings, home, albums] = await Promise.all([
+  const [settings, home, frank] = await Promise.all([
     getSiteSettings(),
     getHomePage(),
-    getAlbums(),
+    getArtistBySlug("freaky-frank"),
   ])
 
-  const title = home?.seo?.metaTitle?.trim() || `${settings?.siteTitle} | Artists, Events & Underground Culture`
+  const title = home?.seo?.metaTitle?.trim() || `${settings?.siteTitle || "DJ Freaky Frank"} | Music, Events & Booking`
   const description = home?.seo?.metaDescription?.trim() || settings?.siteDescription
-  const featuredAlbum =
-    albums.find((album) => album.slug === home?.featuredAlbumSlug) ??
-    albums.find((album) => album.showOnHome === true)
-  const socialImage = home?.seo?.openGraphImage ?? featuredAlbum?.coverPhoto?.image
-  const socialImageUrl = getOpenGraphImageUrl(socialImage)
+  const socialImage = home?.seo?.openGraphImage ?? frank?.wordmark
+  const socialImageUrl = getHomeShareImageUrl(socialImage)
 
   return {
     title,
     description: description || undefined,
-    alternates: { canonical: "/" },
+    metadataBase: new URL(publicSiteUrl),
+    alternates: { canonical: publicSiteUrl },
     openGraph: {
       title,
       description: description || undefined,
       type: "website",
-      url: "/",
+      url: publicSiteUrl,
       siteName: settings?.siteTitle || "DJ Freaky Frank",
       images: socialImageUrl && socialImage ? [{ url: socialImageUrl, alt: socialImage.alt || undefined }] : undefined,
     },
@@ -59,7 +59,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title,
       description: description || undefined,
-      images: socialImageUrl ? [socialImageUrl] : undefined,
+      images: socialImageUrl ? [{ url: socialImageUrl, alt: socialImage?.alt || "DJ Freaky Frank" }] : undefined,
     },
   }
 }
@@ -98,19 +98,19 @@ export default async function HomePage() {
     "@graph": [
       {
         "@type": "Organization",
-        "@id": "https://www.djfreakyfrank.com/#organization",
+        "@id": "https://www.freakyfrank.com/#organization",
         name: settings?.siteTitle,
-        url: "https://www.djfreakyfrank.com",
+        url: publicSiteUrl,
         email: home?.inquiryEmail,
         sameAs: home && home.socialLinks?.length ? home.socialLinks.map((link) => link.href) : '',
       },
       {
         "@type": "WebSite",
-        "@id": "https://www.djfreakyfrank.com/#website",
-        url: "https://www.djfreakyfrank.com",
+        "@id": "https://www.freakyfrank.com/#website",
+        url: publicSiteUrl,
         name: settings?.siteTitle,
         description: settings?.siteDescription,
-        publisher: { "@id": "https://www.djfreakyfrank.com/#organization" },
+        publisher: { "@id": "https://www.freakyfrank.com/#organization" },
       },
     ],
   }

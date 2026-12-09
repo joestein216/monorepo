@@ -8,7 +8,7 @@ import { SiteHeader } from "../components/site/site-header"
 import { SiteFooter } from "../components/site/site-footer"
 import { getArtistBySlug, getArtistCards } from "../../sanity/queries/artists"
 import { getHomeShareImageUrl } from "../../sanity/lib/image"
-import { getAlbums, getEvents, getHomePage, getSiteSettings } from "../../sanity/queries/site"
+import { getAlbums, getEvents, getHomePage, getSiteSettings, type SiteEvent } from "../../sanity/queries/site"
 
 export const revalidate = 300
 
@@ -28,6 +28,33 @@ function emailHref(value?: string | null) {
   return value && /^[^\s@<>?&#]+@[^\s@<>?&#]+\.[^\s@<>?&#]+$/.test(value)
     ? `mailto:${value}`
     : undefined
+}
+
+function eventTime(event: SiteEvent) {
+  const value = event.startsAt || event.eventDate
+  const time = value ? Date.parse(value) : NaN
+  return Number.isFinite(time) ? time : null
+}
+
+function eventPhase(event: SiteEvent, now: number, today: string) {
+  if (event.status === "cancelled") return "cancelled"
+  if (event.status === "past") return "past"
+  const ends = event.endsAt ? Date.parse(event.endsAt) : NaN
+  if (Number.isFinite(ends)) return ends > now ? "upcoming" : "past"
+  const starts = event.startsAt ? Date.parse(event.startsAt) : NaN
+  if (Number.isFinite(starts)) return starts > now ? "upcoming" : "past"
+  if (event.eventDate && /^\d{4}-\d{2}-\d{2}$/.test(event.eventDate)) {
+    return event.eventDate >= today ? "upcoming" : "past"
+  }
+  return "unconfirmed"
+}
+
+function hostedVideo(value?: string | null) {
+  const href = webHref(value)
+  if (!href) return undefined
+  const url = new URL(href)
+  return url.protocol === "https:" && url.hostname === "cdn.sanity.io" &&
+    url.pathname.startsWith("/files/e6kdq235/") ? href : undefined
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -73,25 +100,39 @@ export default async function HomePage() {
     getArtistCards(),
     getArtistBySlug("freaky-frank"),
   ])
-  const featuredEvent =
-    events.find((event) => event.slug === home?.featuredEventSlug) ??
-    events.find((event) => event.showOnHome === true) ??
-    events[0]
   const featuredAlbum =
     albums.find((album) => album.slug === home?.featuredAlbumSlug) ??
     albums.find((album) => album.showOnHome === true) ??
     albums[0]
-  const featuredArtists = artists.slice(0, 3)
+  const featuredArtists = artists.filter((artist) => artist.slug !== "freaky-frank").slice(0, 3)
   const bookingEmail = home?.artistBookingEmail || frank?.bookingEmail
   const bookingHref = emailHref(bookingEmail)
   const inquiryHref = emailHref(home?.inquiryEmail)
-  const mixes = (frank?.audioEmbeds ?? []).filter((mix: { sourceUrl?: string | null }) => webHref(mix.sourceUrl))
+  const mixes = (frank?.audioEmbeds ?? []).filter((mix) => webHref(mix.sourceUrl))
+  const videos = (frank?.videos ?? []).filter((video) => hostedVideo(video.fileUrl) || webHref(video.externalUrl))
+  const genres = (frank?.genres ?? []).filter(Boolean)
   const externalLinks = (home?.socialLinks ?? []).filter((link) => {
     const href = webHref(link.href)
     if (!href) return false
     return !["freakyfrank.com", "www.freakyfrank.com", "djfreakyfrank.com", "www.djfreakyfrank.com"].includes(new URL(href).hostname)
   })
-  const visibleEvents = featuredEvent ? [featuredEvent, ...events.filter((event) => event.slug !== featuredEvent.slug)] : []
+  const now = Date.now()
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York" }).format(now)
+  const visibleEvents = events.filter((event) => event.showOnHome !== false || event.slug === home?.featuredEventSlug)
+  const upcomingEvents = visibleEvents.filter((event) => eventPhase(event, now, today) === "upcoming")
+    .sort((a, b) => (eventTime(a) ?? Infinity) - (eventTime(b) ?? Infinity))
+  const recentEvents = visibleEvents.filter((event) => eventPhase(event, now, today) === "past")
+    .sort((a, b) => (eventTime(b) ?? -Infinity) - (eventTime(a) ?? -Infinity))
+  const unconfirmedEvents = visibleEvents.filter((event) => eventPhase(event, now, today) === "unconfirmed")
+  const cancelledEvents = visibleEvents.filter((event) => eventPhase(event, now, today) === "cancelled")
+  const featuredEventSlug = home?.featuredEventSlug
+  const recordStore = externalLinks.find((link) => {
+    const href = webHref(link.href)
+    return href && new URL(href).hostname.replace(/^www\./, "") === "discogs.com"
+  })
+  const recordStoreHref = webHref(recordStore?.href)
+  const archiveEvents = recentEvents.slice(3)
+  const highlights = frank?.careerHighlights ?? []
   const visibleAlbums = featuredAlbum ? [featuredAlbum, ...albums.filter((album) => album.slug !== featuredAlbum.slug)] : []
   const structuredData = {
     "@context": "https://schema.org",
@@ -117,7 +158,7 @@ export default async function HomePage() {
 
   return (
     <div className="frank-home min-h-screen bg-background text-foreground">
-      <SiteHeader wordmark={frank?.wordmark} hasMusic={mixes.length > 0} hasEvents={visibleEvents.length > 0} hasAlbums={visibleAlbums.length > 0} />
+      <SiteHeader wordmark={frank?.wordmark} hasMusic={mixes.length > 0} hasEvents hasAlbums={visibleAlbums.length > 0} hasVideos={videos.length > 0} hasRecords={Boolean(recordStoreHref)} hasArtists={featuredArtists.length > 0} />
 
       <main id="main-content">
         <section aria-labelledby="home-heading" className="frank-hero">
@@ -140,6 +181,11 @@ export default async function HomePage() {
               <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
                 {home?.introduction}
               </p>
+              {genres.length ? (
+                <ul aria-label="Musical styles" className="mt-5 flex flex-wrap gap-2">
+                  {genres.map((genre) => <li key={genre} className="rounded-sm border border-border px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">{genre}</li>)}
+                </ul>
+              ) : null}
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
                   className="frank-action frank-action-primary"
@@ -180,9 +226,15 @@ export default async function HomePage() {
             <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
               <h2 id="music-heading" className="frank-section-title">Listen</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                {mixes.map((mix: { _key?: string | null; title?: string | null; sourceUrl?: string | null }) => (
+                {mixes.map((mix) => (
                   <a key={mix._key || mix.sourceUrl} href={webHref(mix.sourceUrl)} className="frank-track">
-                    <span className="flex min-w-0 items-center gap-3"><span aria-hidden="true" className="frank-record" /> <span>{mix.title || "DJ mix"}</span></span>
+                    <span className="flex min-w-0 items-start gap-3">
+                      <span aria-hidden="true" className="frank-record" />
+                      <span className="min-w-0">
+                        <span className="block">{mix.title || "DJ mix"}</span>
+                        {mix.details ? <span className="mt-2 block text-sm font-normal leading-6 text-muted-foreground">{mix.details}</span> : null}
+                      </span>
+                    </span>
                     <span className="shrink-0 text-sm text-primary underline underline-offset-4">Listen ↗</span>
                   </a>
                 ))}
@@ -191,15 +243,115 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        {visibleEvents.length ? (
-          <section id="events" aria-labelledby="events-heading" className="border-b border-border">
+        {videos.length ? (
+          <section id="video" aria-labelledby="video-heading" className="border-b border-border">
             <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
-              <h2 id="events-heading" className="frank-section-title">Events</h2>
+              <h2 id="video-heading" className="frank-section-title">Behind the decks</h2>
+              <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">Live sets and moments from the dance floor.</p>
               <div className="mt-8 grid gap-6 sm:grid-cols-2">
-                {visibleEvents.map((event) => (
-                  <EventCard key={event.slug} event={event} href={webHref(event.eventUrl) || null} />
-                ))}
+                {videos.map((video) => {
+                  const file = hostedVideo(video.fileUrl)
+                  const external = webHref(video.externalUrl?.replaceAll("&amp;", "&"))
+                  return (
+                    <article key={video._key} className="overflow-hidden border border-border bg-card">
+                      {file ? (
+                        <video className="aspect-video w-full bg-black object-contain" controls playsInline preload="none" poster={webHref(video.poster?.src)} aria-label={video.title || "Live DJ performance"} src={file}>
+                          <a href={file}>Open video</a>
+                        </video>
+                      ) : external && video.poster?.src ? (
+                        <a href={external} className="relative block aspect-video overflow-hidden bg-muted" aria-label={video.title || "Watch live set"}>
+                          <SanityImage image={video.poster} alt={video.poster.alt || video.title || "Live DJ performance"} fill sizes="(max-width: 639px) 100vw, 50vw" className="object-contain" />
+                        </a>
+                      ) : null}
+                      <div className="p-5">
+                        <h3 className="text-lg font-semibold">{video.title || "Live set"}</h3>
+                        {video.caption ? <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">{video.caption}</p> : null}
+                        {external ? <a className="frank-action frank-action-text mt-2" href={external}>Watch the set ↗</a> : file ? <a className="frank-action frank-action-text mt-2" href={file}>Open video ↗</a> : null}
+                      </div>
+                    </article>
+                  )
+                })}
               </div>
+            </div>
+          </section>
+        ) : null}
+
+        <section id="events" aria-labelledby="events-heading" className="border-b border-border">
+          <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
+            <h2 id="events-heading" className="frank-section-title">Find Frank</h2>
+            <h3 className="mt-8 text-xl font-semibold">Upcoming appearances</h3>
+            {upcomingEvents.length ? (
+              <div className="mt-5 grid gap-6 sm:grid-cols-2">
+                {upcomingEvents.map((event) => <EventCard key={event.id} event={event} featured={event.slug === featuredEventSlug} href={webHref(event.eventUrl) || null} />)}
+              </div>
+            ) : (
+              <p className="mt-4 leading-7 text-muted-foreground">No upcoming dates announced here yet. <a className="text-primary underline underline-offset-4" href="#contact">Connect with Frank</a> for booking inquiries.</p>
+            )}
+            {unconfirmedEvents.length ? (
+              <div className="mt-10">
+                <h3 className="text-xl font-semibold">Dates to be confirmed</h3>
+                <div className="mt-5 grid gap-6 sm:grid-cols-2">
+                  {unconfirmedEvents.map((event) => <EventCard key={event.id} event={event} href={webHref(event.eventUrl) || null} />)}
+                </div>
+              </div>
+            ) : null}
+            {cancelledEvents.length ? (
+              <div className="mt-10">
+                <h3 className="text-xl font-semibold">Cancelled appearances</h3>
+                <div className="mt-5 grid gap-6 sm:grid-cols-2">
+                  {cancelledEvents.map((event) => <EventCard key={event.id} event={event} href={webHref(event.eventUrl) || null} />)}
+                </div>
+              </div>
+            ) : null}
+            {recentEvents.length ? (
+              <div className="mt-10">
+                <h3 className="text-xl font-semibold">Recent appearances</h3>
+                <div className="mt-5 grid gap-6 sm:grid-cols-2">
+                  {recentEvents.slice(0, 3).map((event) => <EventCard key={event.id} event={event} featured={event.slug === featuredEventSlug} href={webHref(event.eventUrl) || null} />)}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        {recordStoreHref ? (
+          <section id="records" aria-labelledby="records-heading" className="border-b border-border bg-card">
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-12 sm:py-16 md:flex-row md:items-center md:justify-between">
+              <div className="max-w-2xl">
+                <p className="frank-eyebrow">Vinyl</p>
+                <h2 id="records-heading" className="frank-section-title mt-3">Dig through the crates</h2>
+                <p className="mt-4 leading-7 text-muted-foreground">Explore Frank&apos;s record store on Discogs.</p>
+              </div>
+              <a href={recordStoreHref} className="frank-action frank-action-primary self-start whitespace-nowrap md:self-center">Shop records ↗</a>
+            </div>
+          </section>
+        ) : null}
+
+        {frank?.shortBio || highlights.length || archiveEvents.length ? (
+          <section id="archives" aria-labelledby="archives-heading" className="border-b border-border">
+            <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
+              <h2 id="archives-heading" className="frank-section-title">From the archives</h2>
+              {frank?.activeSince ? <p className="frank-eyebrow mt-4">Active since the {frank.activeSince}</p> : null}
+              {frank?.shortBio ? <p className="mt-4 max-w-3xl whitespace-pre-line leading-7 text-muted-foreground">{frank.shortBio}</p> : null}
+              {highlights.length ? (
+                <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  {highlights.map((highlight, index) => (
+                    <article key={index} className="border border-border bg-card p-5">
+                      {highlight.label ? <p className="frank-eyebrow">{highlight.label}</p> : null}
+                      <h3 className="mt-2 font-semibold">{highlight.title}</h3>
+                      {highlight.description ? <p className="mt-2 text-sm leading-6 text-muted-foreground">{highlight.description}</p> : null}
+                    </article>
+                  ))}
+                </div>
+              ) : null}
+              {archiveEvents.length ? (
+                <details className="mt-8 border border-border bg-card p-5">
+                  <summary className="cursor-pointer font-semibold">Earlier appearances ({archiveEvents.length})</summary>
+                  <div className="mt-5 grid gap-6 sm:grid-cols-2">
+                    {archiveEvents.map((event) => <EventCard key={event.id} event={event} href={webHref(event.eventUrl) || null} />)}
+                  </div>
+                </details>
+              ) : null}
             </div>
           </section>
         ) : null}
@@ -217,6 +369,7 @@ export default async function HomePage() {
           </section>
         ) : null}
 
+        {featuredArtists.length ? (
         <section id="artists" aria-labelledby="artists-heading" className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-24">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -281,6 +434,7 @@ export default async function HomePage() {
             ) : null}
           </div>
         </section>
+        ) : null}
 
         <section id="contact" aria-labelledby="contact-heading" className="frank-contact">
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-16 sm:py-24 lg:grid-cols-2">
@@ -292,7 +446,7 @@ export default async function HomePage() {
                 Connect with Freaky Frank
               </h2>
               <p className="mt-5 max-w-xl leading-7 text-muted-foreground">
-                Event ideas, collaborations, artist inquiries, and future chapters all start with a conversation.
+                Bookings, event ideas, collaborations, and future chapters all start with a conversation.
               </p>
             </div>
             <address className="not-italic lg:pt-8">
@@ -304,6 +458,7 @@ export default async function HomePage() {
                   <a className="frank-action frank-action-outline" href={bookingHref}>Booking inquiries</a>
                 ) : null}
               </div>
+              <Link className="frank-action frank-action-text mt-3" href="/epk">Electronic press kit</Link>
               {externalLinks.length ? (
                 <ul className="mt-5 grid gap-2">
                   {externalLinks.map((link) => (

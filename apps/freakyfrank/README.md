@@ -35,6 +35,8 @@ The `live` dataset is a legacy rollback source, not an active editing destinatio
 | `/studio` | Authenticated content management |
 | `/studio/backstage` | Editor/admin workspace: Promote, Research, Engage |
 
+The homepage leads with Frank's identity and music, then live footage, upcoming and recent appearances, the existing Discogs store, archives, and contact. Mix descriptions, artist genres, and performance footage come from published artist material without modifying shared selections. Hosted Sanity videos use native on-demand playback; external videos link out rather than loading arbitrary embeds. Event presentation respects the homepage visibility flag (or explicit feature selection), distinguishes future/current, past, unconfirmed, and cancelled appearances, and uses New York dates for date-only listings. Recent appearances are newest-first; earlier appearances remain accessible in a collapsed archive. The artist roster appears only when another artist is published for the index. Archive stories and albums can grow as Frank supplies real material. No separate EPK curation model is introduced by this homepage update.
+
 Music and contact actions use existing content and destinations. Events with external destinations link to them; otherwise their details remain readable on the homepage. Albums can expand inline when content exists. Standalone event and album detail routes are not currently implemented. The artist-detail route reuses the EPK component under the public layout; verify its dedicated styling before extending it.
 
 ### Backstage pilot (December 9, 2026)

@@ -12,6 +12,8 @@ Commit the outputs and inventory together. Generation is a development task; bui
 
 ## Sources and ownership
 
+- `public/brand/welcome-banner.svg` (relative to the app root): the canonical editable, 3:1 brand infographic used by the shared `BrandBanner` component in the portfolio welcome and Colophon. Its composition is human → gramophone → integrate, observe, automate, create, grow → human, with the existing mantra. Maintain the Inkscape layers in this source; derive platform-specific crops separately. This curated SVG is not an output of `brand:generate`.
+
 - `mark.svg`: supplied gramophone vector, shared by every mark/icon/card.
 - `app/globals.css`: authoritative concrete semantic palette tokens. Exported artwork resolves these to colors at generation time.
 - `social-cards.json`: canonical production origin, card paths, fallback metadata, static artwork copy, and image descriptions. For another project, change this configuration and source artwork/palette together.

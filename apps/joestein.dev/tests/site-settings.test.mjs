@@ -95,7 +95,7 @@ test("missing or blank copy has deterministic UI defaults and the home shell use
     const banner = doc.querySelector('[data-slot="brand-banner"]');
     assert.equal(banner.getAttribute("src"), "/brand/welcome-banner.svg");
     assert.equal(banner.getAttribute("width"), "873");
-    assert.equal(banner.getAttribute("height"), "295");
+    assert.equal(banner.getAttribute("height"), "291");
     assert.ok(banner.alt);
     assert.equal(banner.closest('[data-slot="portfolio-welcome"]'), questions.parentElement);
     assert.equal(doc.querySelector('[data-slot="example-select"]').disabled, true);

@@ -59,7 +59,7 @@ test("colophon renders semantic content and inspectable diagrams without inline 
   const banner = banners[0];
   assert.ok(banner.includes('src="/brand/welcome-banner.svg"'));
   assert.ok(banner.includes('width="873"'));
-  assert.ok(banner.includes('height="295"'));
+  assert.ok(banner.includes('height="291"'));
   assert.ok(banner.includes('alt="Bring your things'));
   assert.ok(html.indexOf(banner) < html.indexOf('<footer data-slot="colophon-footer">'));
   // Next Image supplies intrinsic dimensions and its own image style.

@@ -12,6 +12,22 @@ import { getAlbums, getEvents, getHomePage, getSiteSettings } from "../../sanity
 
 export const revalidate = 300
 
+function webHref(value?: string | null) {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function emailHref(value?: string | null) {
+  return value && /^[^\s@<>?&#]+@[^\s@<>?&#]+\.[^\s@<>?&#]+$/.test(value)
+    ? `mailto:${value}`
+    : undefined
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const [settings, home, albums] = await Promise.all([
     getSiteSettings(),
@@ -66,6 +82,17 @@ export default async function HomePage() {
     albums.find((album) => album.showOnHome === true) ??
     albums[0]
   const featuredArtists = artists.slice(0, 3)
+  const bookingEmail = home?.artistBookingEmail || frank?.bookingEmail
+  const bookingHref = emailHref(bookingEmail)
+  const inquiryHref = emailHref(home?.inquiryEmail)
+  const mixes = (frank?.audioEmbeds ?? []).filter((mix: { sourceUrl?: string | null }) => webHref(mix.sourceUrl))
+  const externalLinks = (home?.socialLinks ?? []).filter((link) => {
+    const href = webHref(link.href)
+    if (!href) return false
+    return !["freakyfrank.com", "www.freakyfrank.com", "djfreakyfrank.com", "www.djfreakyfrank.com"].includes(new URL(href).hostname)
+  })
+  const visibleEvents = featuredEvent ? [featuredEvent, ...events.filter((event) => event.slug !== featuredEvent.slug)] : []
+  const visibleAlbums = featuredAlbum ? [featuredAlbum, ...albums.filter((album) => album.slug !== featuredAlbum.slug)] : []
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -90,7 +117,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#f5f2eb] text-foreground">
-      <SiteHeader />
+      <SiteHeader hasMusic={mixes.length > 0} hasEvents={visibleEvents.length > 0} hasAlbums={visibleAlbums.length > 0} />
 
       <main id="main-content">
         <section aria-labelledby="home-heading" className="border-b-4 border-[#b58b42] bg-[#191a16] text-[#f5f0e4]">
@@ -114,25 +141,24 @@ export default async function HomePage() {
                 {home?.introduction}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link
+                <a
                   className="inline-flex min-h-11 items-center bg-[#e5ce94] px-5 py-2.5 text-sm font-semibold text-[#191a16] hover:bg-[#f5e3b9] focus-visible:outline-2 focus-visible:outline-offset-4"
-                  href="/events"
+                  href={bookingHref || "#contact"}
                 >
-                  Explore events
-                </Link>
-                <Link
-                  className="inline-flex min-h-11 items-center border border-[#d5bd84] px-5 py-2.5 text-sm font-semibold text-[#f5f0e4] hover:bg-[#34332b] focus-visible:outline-2 focus-visible:outline-offset-4"
-                  href="/artists"
-                >
-                  Meet the artists
-                </Link>
-                <Link
-                  className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#e5ce94] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
-                  href="/electronic-press-kit"
-                >
-                  Electronic press kit
+                  Book Frank
+                </a>
+                {mixes.length ? (
+                  <Link className="inline-flex min-h-11 items-center border border-[#d5bd84] px-5 py-2.5 text-sm font-semibold text-[#f5f0e4] hover:bg-[#34332b]" href="#music">
+                    Listen to mixes
+                  </Link>
+                ) : null}
+                <Link className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-[#e5ce94] underline underline-offset-4" href="#contact">
+                  Connect
                 </Link>
               </div>
+              <Link className="mt-4 inline-flex min-h-11 items-center text-sm text-[#e5ce94] underline underline-offset-4" href="/electronic-press-kit">
+                Electronic press kit
+              </Link>
             </div>
             {frank?.heroImage?.src ? (
               <div className="relative aspect-[4/5] w-full max-w-md justify-self-center overflow-hidden border border-[#b58b42]/40 bg-[#24241e]">
@@ -149,50 +175,47 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section id="events" aria-labelledby="events-heading" className="border-b border-border">
-          <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-24">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                  Past and future
-                </p>
-                <h2 id="events-heading" className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
-                  Events
-                </h2>
+        {mixes.length ? (
+          <section id="music" aria-labelledby="music-heading" className="border-b border-border">
+            <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
+              <h2 id="music-heading" className="text-3xl font-semibold tracking-tight sm:text-5xl">Listen</h2>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {mixes.map((mix: { _key?: string | null; title?: string | null; sourceUrl?: string | null }) => (
+                  <a key={mix._key || mix.sourceUrl} href={webHref(mix.sourceUrl)} className="flex min-h-16 items-center justify-between gap-4 border border-border bg-card p-5 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4">
+                    <span>{mix.title || "DJ mix"}</span>
+                    <span className="shrink-0 text-sm underline underline-offset-4">Listen ↗</span>
+                  </a>
+                ))}
               </div>
-              <Link className="text-sm font-medium underline underline-offset-4" href="/events">
-                View all events
-              </Link>
             </div>
+          </section>
+        ) : null}
 
-            <div className="mt-10 max-w-4xl">
-              {featuredEvent ? <EventCard event={featuredEvent} featured /> : null}
+        {visibleEvents.length ? (
+          <section id="events" aria-labelledby="events-heading" className="border-b border-border">
+            <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
+              <h2 id="events-heading" className="text-3xl font-semibold tracking-tight sm:text-5xl">Events</h2>
+              <div className="mt-8 grid gap-6 sm:grid-cols-2">
+                {visibleEvents.map((event) => (
+                  <EventCard key={event.slug} event={event} href={webHref(event.eventUrl) || null} />
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        ) : null}
 
-        <section id="albums" aria-labelledby="albums-heading" className="border-b border-border">
-          <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-24">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                  Curated visual records
-                </p>
-                <h2 id="albums-heading" className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">
-                  Gallery
-                </h2>
+        {visibleAlbums.length ? (
+          <section id="albums" aria-labelledby="albums-heading" className="border-b border-border">
+            <div className="mx-auto w-full max-w-6xl px-6 py-12 sm:py-16">
+              <h2 id="albums-heading" className="text-3xl font-semibold tracking-tight sm:text-5xl">Gallery</h2>
+              <div className="mt-8 grid gap-6 sm:grid-cols-2">
+                {visibleAlbums.map((album) => (
+                  <AlbumCard key={album.slug} album={album} inline />
+                ))}
               </div>
-              <Link className="text-sm font-medium underline underline-offset-4" href="/albums">
-                Browse albums
-              </Link>
             </div>
-            {featuredAlbum ? (
-              <div className="mt-10">
-                <AlbumCard album={featuredAlbum} featured />
-              </div>
-            ) : null}
-          </div>
-        </section>
+          </section>
+        ) : null}
 
         <section id="artists" aria-labelledby="artists-heading" className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-24">
@@ -273,37 +296,20 @@ export default async function HomePage() {
               </p>
             </div>
             <address className="not-italic lg:pt-8">
-              <dl className="space-y-6">
-                <div>
-                  <dt className="text-sm text-muted-foreground">Freaky Frank inquiries</dt>
-                  <dd className="mt-1 text-lg">
-                    <a className="underline underline-offset-4" href={`mailto:${home?.inquiryEmail}`}>
-                      {home?.inquiryEmail}
-                    </a>
-                  </dd>
-                </div>
-                {home?.artistBookingEmail ? (
-                  <div>
-                    <dt className="text-sm text-muted-foreground">Freaky Frank bookings</dt>
-                    <dd className="mt-1 text-lg">
-                      <a className="underline underline-offset-4" href={`mailto:${home.artistBookingEmail}`}>
-                        {home?.artistBookingEmail}
-                      </a>
-                    </dd>
-                  </div>
+              <div className="flex flex-wrap gap-3">
+                {inquiryHref ? (
+                  <a className="inline-flex min-h-11 items-center bg-primary px-5 py-3 font-medium text-primary-foreground" href={inquiryHref}>Email Frank</a>
                 ) : null}
-              </dl>
-              {home?.socialLinks?.length ? (
-                <ul className="mt-8 flex flex-wrap gap-4">
-                  {home.socialLinks.map((link) => (
+                {bookingHref && bookingHref !== inquiryHref ? (
+                  <a className="inline-flex min-h-11 items-center border border-border px-5 py-3 font-medium" href={bookingHref}>Booking inquiries</a>
+                ) : null}
+              </div>
+              {externalLinks.length ? (
+                <ul className="mt-5 grid gap-2">
+                  {externalLinks.map((link) => (
                     <li key={link.href}>
-                      <a
-                        className="text-sm font-medium underline underline-offset-4"
-                        href={link.href || undefined}
-                        target={link.openInNewTab ? "_blank" : undefined}
-                        rel={link.openInNewTab ? "noreferrer" : undefined}
-                      >
-                        {link.label}
+                      <a className="flex min-h-11 items-center justify-between gap-4 border-b border-border py-2 font-medium hover:underline" href={webHref(link.href)}>
+                        <span>{link.label || "Visit link"}</span><span aria-hidden="true">↗</span>
                       </a>
                     </li>
                   ))}
@@ -314,7 +320,7 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <SiteFooter inquiryEmail={home?.inquiryEmail} socialLinks={home?.socialLinks} />
+      <SiteFooter inquiryEmail={inquiryHref ? home?.inquiryEmail : undefined} socialLinks={externalLinks} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}

@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-export function SiteHeader() {
+export function SiteHeader({ hasMusic = false, hasEvents = false, hasAlbums = false }: { hasMusic?: boolean; hasEvents?: boolean; hasAlbums?: boolean } = {}) {
   return (
     <>
       <a
@@ -16,16 +16,9 @@ export function SiteHeader() {
           </Link>
           <nav aria-label="Primary navigation">
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-              <li>
-                <Link className="transition-colors hover:text-foreground" href="/events">
-                  Events
-                </Link>
-              </li>
-              <li>
-                <Link className="transition-colors hover:text-foreground" href="/albums">
-                  Albums
-                </Link>
-              </li>
+              {hasMusic ? <li><Link className="transition-colors hover:text-foreground" href="/#music">Listen</Link></li> : null}
+              {hasEvents ? <li><Link className="transition-colors hover:text-foreground" href="/#events">Events</Link></li> : null}
+              {hasAlbums ? <li><Link className="transition-colors hover:text-foreground" href="/#albums">Gallery</Link></li> : null}
               <li>
                 <Link className="transition-colors hover:text-foreground" href="/artists">
                   Artists

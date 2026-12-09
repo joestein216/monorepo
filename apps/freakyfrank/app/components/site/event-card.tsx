@@ -18,19 +18,18 @@ export type EventCardItem = {
 export type EventCardProps = {
   event: EventCardItem | null | undefined
   featured?: boolean
+  href?: string | null
 }
 
-export function EventCard({ event, featured }: EventCardProps) {
+export function EventCard({ event, featured, href }: EventCardProps) {
   if (!event) return null
+
+  const destination = href === undefined ? `/events/${event.slug}` : href
 
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card">
       {event.heroImage ? (
-        <Link
-          className="relative block bg-muted aspect-[4/3]"
-          href={`/events/${event.slug}`}
-          aria-label={`View ${event.chapterLabel ?? event.title}`}
-        >
+        <div className="relative block bg-muted aspect-[4/3]">
           <SanityImage
             image={event.heroImage}
             alt={event.heroImage.alt || event.title || "event image"}
@@ -42,16 +41,14 @@ export function EventCard({ event, featured }: EventCardProps) {
             }
             className="object-cover"
           />
-        </Link>
+        </div>
       ) : null}
       <div className="p-6 sm:p-7">
         <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
-          {event.chapterLabel ?? event.status}
+          {event.chapterLabel || "Event"}
         </p>
         <h3 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-          <Link className="underline-offset-4 hover:underline" href={`/events/${event.slug}`}>
-            {event.title}
-          </Link>
+          {destination ? <Link className="underline-offset-4 hover:underline" href={destination}>{event.title}</Link> : event.title}
         </h3>
         {[event.dateDisplay, event.venue, event.location].filter(Boolean).length ? (
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -59,12 +56,7 @@ export function EventCard({ event, featured }: EventCardProps) {
           </p>
         ) : null}
         <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">{event.summary}</p>
-        <Link
-          className="mt-5 inline-flex text-sm font-medium underline underline-offset-4"
-          href={`/events/${event.slug}`}
-        >
-          View event
-        </Link>
+        {destination ? <Link className="mt-5 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4" href={destination}>Event details</Link> : null}
       </div>
     </article>
   )

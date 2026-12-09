@@ -78,3 +78,9 @@
 @media (min-width: 76rem) {
   .board [data-slot="groups"] { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+.board [data-slot="share-row"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-block: var(--space-3); padding-block: var(--space-2); border-block-end: 1px solid var(--color-border); }
+.board [data-slot="share-row"] a { flex: 1 1 12rem; min-width: 0; }
+.board [data-slot="share-row"] button { flex: 0 0 auto; }
+.board details[data-slot="card"] > summary { font-weight: 500; }
+.board [data-slot="card"] figure { margin-block: var(--space-4); }

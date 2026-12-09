@@ -1,6 +1,6 @@
 // Query result contract copied from Tasty Techno's generated Backstage query type.
 // Keep this local to Frank's application until TypeGen can be run in the workspace.
-import type {SanityImageAssetReference, SanityImageCrop, SanityImageHotspot} from '../../../sanity.types'
+import type {ArtistQueryResult, SanityImageAssetReference, SanityImageCrop, SanityImageHotspot} from '../../../sanity.types'
 
 export type BackstageQueryResult = {
   board:
@@ -37,9 +37,11 @@ export type BackstageQueryResult = {
       width: number | null;
       height: number | null;
       lqip: string | null;
+      src: string | null;
     } | null;
   }>;
   recentListings: Array<Pick<BackstageQueryResult['events'][number], '_id' | 'title' | 'dateDisplay' | 'eventUrl'>>;
+  artist: Pick<NonNullable<ArtistQueryResult>, 'audioEmbeds' | 'externalLinks' | 'pressAssets'> | null;
   opportunities: Array<{
     _id: string;
     title: string | null;

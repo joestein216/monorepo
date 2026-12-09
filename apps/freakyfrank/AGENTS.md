@@ -45,6 +45,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Keep the public homepage a useful general entry point for listening, booking, contact, events, and Frank's other work. Render interactions when their destinations and supporting content exist.
 - Treat an EPK as a curated instance for a specific audience or opportunity, derived from the artist's body of work. Preserve the existing house-music presentation for Gabrielle and its established URLs when developing additional representations.
 - Keep shared UI primitives reusable and presentation-specific brand tokens scoped to their own contexts. Visual identity, content selection, and layout can differ across EPKs and the public site. Seek a second concrete use case before generalizing an instance model or theme abstraction.
+- Backstage is Frank's working space for promotion, discovery, and relationships. Prioritize useful real actions with existing content (share, copy, open, edit, pursue); show value even between events. Preserve a clear source and check date for opportunities. RA is authoritative for RA-listed event facts; the app provides context and preparation. Do not frame the workspace around unimplemented auto-posting or platform-status placeholders.
 - Favor real content, existing media, and stable references over duplicate records. Preserve distinct drafts and media during migrations. Verify references and public delivery before retiring a previous source.
 
 ## Scope and delivery

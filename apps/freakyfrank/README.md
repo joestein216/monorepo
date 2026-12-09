@@ -33,8 +33,15 @@ The `live` dataset is a legacy rollback source, not an active editing destinatio
 | `/epk`, `/electronic-press-kit` | Existing specialized press kit |
 | `/artists`, `/artists/[slug]` | Artist index and artist presentation |
 | `/studio` | Authenticated content management |
+| `/studio/backstage` | Editor/admin workspace: Promote, Research, Engage |
 
 Music and contact actions use existing content and destinations. Events with external destinations link to them; otherwise their details remain readable on the homepage. Albums can expand inline when content exists. Standalone event and album detail routes are not currently implemented. The artist-detail route reuses the EPK component under the public layout; verify its dedicated styling before extending it.
+
+### Backstage pilot (December 9, 2026)
+
+Backstage is a port of the existing Tasty Techno Studio tool, adapted to this project's own authoritative dataset. It uses the authenticated Studio client and Sanity permissions for focus mutations; only editors and administrators can open the tool. The shared focus singleton is created lazily. Promotion cards are preparation examples, not a publishing or monitoring service. RA is the source of truth for RA-listed events; recent links come from Frank's event records, and non-RA events are supported. Research and Engage are sourced editorial snapshots with their original check dates. No external submissions, credential sharing, or cross-project writes. These documents are stored in the public dataset; keep sensitive operational information out of them.
+
+The first port intentionally stays app-local. Revisit shared extraction after client feedback. The temporary local Backstage result contract is copied from the source application's generated query type; run the destination TypeGen and replace the local contract with the regenerated query result when a workspace checkout is available.
 
 ## Direction and open decisions
 

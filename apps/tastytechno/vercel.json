@@ -1,0 +1,3 @@
+{
+  "installCommand": "cd ../.. && pnpm --filter '@repo/tastytechno...' install --frozen-lockfile"
+}

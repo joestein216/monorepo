@@ -106,6 +106,8 @@ retain the normal scrolling background. These tokens are scoped to the homepage.
 
 ### Backstage: this week and the next connection
 
+**December 11 publicity landing:** Backstage now leads with equal-weight, dated publicity receipts and an Up Next area. Past listing links remain visible independently of upcoming-event filtering. Submit an event opens Studio creation; the existing published event preparation and focus controls remain available. Venue research and open-deck opportunities are secondary, not an automatic fallback. Manual promoter coordination, destination receipts, feedback, and analytics are next workflow directions, not connected capabilities. The two project datasets and permissions remain separate.
+
 This is a small pilot for one DJ we work closely with. Manual opportunity research,
 card maintenance, and curation are acceptable while we evaluate whether the feed's
 intent and next actions are useful and intuitive. Feedback can come directly from

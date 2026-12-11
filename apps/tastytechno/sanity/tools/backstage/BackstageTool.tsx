@@ -89,7 +89,6 @@ function BackstageBoard() {
   const selectedOpportunity = data?.opportunities.find((item) => item._id === data.board?.featuredId)
   const featured = mode === 'hidden' ? undefined : mode === 'selected' ? selectedEvent ?? selectedOpportunity ?? nextEvent : nextEvent
   const featuredId = featured?._id
-  const referenceEvent = upcoming.find((item) => item.slug === 'into-haven-2026-11-27')
   const copyEvent = nextEvent ? [nextEvent.title, nextEvent.dateDisplay, [nextEvent.venue, nextEvent.location].filter(Boolean).join(' · '), nextEvent.summary].filter(Boolean).join('\n\n') : ''
 
   const featureButton = (item: Event | Opportunity) => (
@@ -112,25 +111,54 @@ function BackstageBoard() {
 
   return <div className={styles.board}>
     <header data-slot="board-heading">
-      <div><p data-slot="eyebrow">Tasty Techno / Backstage</p><h1>A little room to look ahead.</h1><p>This week’s work, and the places it could lead.</p></div>
+      <div><p data-slot="eyebrow">Tasty Techno / Backstage</p><h1>The street team.</h1><p>Promote the music. Support the artists. Keep the scene moving.</p></div>
       <div><button type="button" disabled={refreshing || saving} onClick={refresh}>{refreshing ? 'Refreshing…' : 'Refresh the view'}</button><p data-slot="source">{loadedAt ? `Snapshot · ${loadedAt.toLocaleString()}` : 'Loading your workspace…'}</p></div>
     </header>
     {error ? <p role="alert" data-slot="notice">{error}</p> : null}
     <p role="status" aria-live="polite" data-slot="save-message">{saving ? 'Saving feature…' : message}</p>
     {data ? <main>
+      <div data-slot="baseline">
+        <section aria-labelledby="baseline-heading" data-slot="group">
+          <header><p data-slot="eyebrow">The work so far</p><h2 id="baseline-heading">Where we are.</h2><p>Publicity already in motion. Keep the receipts, even after the night ends.</p></header>
+          <article data-slot="card" data-complete="true">
+            <h3>Into: Haven</h3><p>Recurring nights, public event listings, and cross-platform promotion.</p>
+            <ul>
+              <li>Nov 27 · Black Friday / Mikey’s birthday: <a href="https://ra.co/events/2590968" target="_blank" rel="noreferrer">RA (team-confirmed listing)</a> · <a href="https://ra.co/events/2593144" target="_blank" rel="noreferrer">RA (artist history)</a> · <a href="https://r.shotgun.live/en/events/into-haven-black-friday" target="_blank" rel="noreferrer">Shotgun</a></li>
+              <li>Dec 4 · Sounds So Sweet: <a href="https://ra.co/events/2597664" target="_blank" rel="noreferrer">RA</a></li>
+              <li><a href="https://r.shotgun.live/en/artists/frankclementi" target="_blank" rel="noreferrer">Frank’s Shotgun profile and past events</a></li>
+            </ul>
+            <p data-slot="source">Published event records and public listings · baseline December 11, 2026. Listings are not attendance or engagement metrics.</p>
+          </article>
+          <article data-slot="card" data-complete="true">
+            <h3>Freaky Frank</h3><p>An independent home for music, live footage, events, vinyl, archives, booking, and direct contact. A dedicated house-music press kit and reusable artist assets.</p>
+            <div data-slot="actions"><a href="https://freakyfrank.com/" target="_blank" rel="noreferrer">Website ↗</a><a href="https://freakyfrank.com/epk" target="_blank" rel="noreferrer">House EPK ↗</a></div>
+            <p data-slot="source">Homepage and content improvements merged December 9, 2026.</p>
+          </article>
+          <article data-slot="card" data-complete="true"><h3>Tasty Techno</h3><p>Existing event publicity and a foundation for the street team.</p><a href="https://posh.vip/e/tasty-techno-a-burlesque-affair-the-first-temptation" target="_blank" rel="noreferrer">July 17 · A Burlesque Affair on POSH ↗</a><p data-slot="source">Into: Haven POSH links still to be supplied.</p></article>
+        </section>
+        <section aria-labelledby="next-heading" data-slot="group">
+          <header><p data-slot="eyebrow">Up next</p><h2 id="next-heading">What’s on the menu?</h2><p>Bring the next event, the flyer, or a listing you’ve already published. We build from what you share.</p></header>
+          <article data-slot="card"><h3>{nextEvent ? nextEvent.title : 'What are we promoting next?'}</h3>
+            {nextEvent ? <><p>{nextEvent.dateDisplay || nextEvent.startsAt}</p><IntentLink intent="edit" params={{id: nextEvent._id, type: 'event'}}>Review event</IntentLink></> : <p>No upcoming event is recorded in this workspace yet. That does not mean nothing is happening.</p>}
+            <div data-slot="actions"><IntentLink intent="create" params={{type: 'event'}}>Submit an event →</IntentLink></div>
+            <p>Add or update the event in Studio and publish it here to make its details available for preparation. If it is already listed, include the original link.</p>
+          </article>
+          <article data-slot="card"><p data-slot="eyebrow">Next workflow · manual coordination</p><h3>Get the word out.</h3><p>Prepare artwork and copy; have promoters share or cross-post to RA, Shotgun, POSH, social channels, and direct contacts. Bring the published links back so the team can see what’s done.</p><p data-slot="source">Current: event preparation and platform links. Shared per-platform assignments and receipt tracking are proposed, not yet implemented.</p></article>
+          <article data-slot="card"><p data-slot="eyebrow">Next workflow · observe and respond</p><h3>Keep the conversation going.</h3><p>Monitor responses, reply as people, and bring available platform analytics and feedback back to the team. Use what we learn for the next night.</p><p data-slot="source">Monitoring and analytics collection are not connected yet.</p></article>
+        </section>
+      </div>
       <section aria-labelledby="focus-heading" data-slot="spotlight">
         <header><p data-slot="eyebrow">In focus</p><h2 id="focus-heading">{featured?.title || 'Leave a little space.'}</h2></header>
         {featured && 'startsAt' in featured ? <div data-slot="event-focus">
           <div><p data-slot="date">{featured.dateDisplay || (featured.startsAt ? new Intl.DateTimeFormat('en-US', {dateStyle: 'full', timeStyle: 'short', timeZone: 'America/New_York'}).format(new Date(featured.startsAt)) : 'Date to be confirmed')}</p><address>{[featured.venue, featured.location].filter(Boolean).join(' · ')}</address><p>{featured.summary}</p><div data-slot="actions"><a href={`/events/${featured.slug}`} target="_blank" rel="noreferrer">See the public event ↗</a>{featureButton(featured)}</div></div>
           {featured.image ? <figure data-slot="frame"><SanityImage image={featured.image} alt={featured.image.alt} sizes="(max-width: 767px) 90vw, 28vw" /></figure> : null}
         </div> : featured && 'sourceUrl' in featured ? opportunityContent(featured) : <p>{mode === 'hidden' ? 'Nothing is featured. Everything is still available below.' : 'There isn’t an upcoming event to feature yet.'}</p>}
-        <div data-slot="focus-options"><button type="button" disabled={saving || refreshing} onClick={() => feature('nextEvent')}>Follow the next event</button><span>One featured item. Your choice is shared with Frank.</span></div>
+        <div data-slot="focus-options"><button type="button" disabled={saving || refreshing} onClick={() => feature('nextEvent')}>Follow the next event</button><span>One featured item. Your choice is shared with authorized editors.</span></div>
       </section>
 
-      <div data-slot="groups">
+      <div data-slot="groups" data-publicity="true">
         <section aria-labelledby="promote-heading" data-slot="group">
           <header><p data-slot="eyebrow">01 / Promote</p><h2 id="promote-heading">Bring people into the night.</h2><p>Preparation examples for {nextEvent?.title || 'your next event'}. Platform activity isn’t monitored.</p></header>
-          {referenceEvent?.eventUrl === 'https://ra.co/events/2590968' ? <article data-slot="card" data-complete="true"><p data-slot="eyebrow">Resident Advisor · Finished business</p><h3>Mikey’s party is listed.</h3><p>You confirmed this one is published. Keep the listing close for reference.</p><a href={referenceEvent.eventUrl} target="_blank" rel="noreferrer">Open the RA listing ↗</a><p data-slot="source">Manually confirmed · November 23, 2026</p></article> : null}
           {nextEvent ? <>
             <article data-slot="card"><p data-slot="eyebrow">Instagram · Preparation example</p><h3>Give the night a little airtime.</h3><p>Review the flyer alongside a starting caption. Edit the final presentation in Instagram.</p><details><summary>Review the starting caption</summary><p data-slot="caption">{copyEvent}</p></details><div data-slot="actions"><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(copyEvent); setMessage('Event copy copied. Nothing was posted.')} catch {setError('Clipboard unavailable. Select and copy the caption above.')} }}>Copy event text</button><a href="https://www.instagram.com/" target="_blank" rel="noreferrer">Open Instagram ↗</a></div></article>
             {[
@@ -141,12 +169,12 @@ function BackstageBoard() {
           </> : <article data-slot="card"><h3>A clear slate.</h3><p>Add and publish the next event in Structure to begin preparing it here.</p></article>}
           {upcoming.map((event) => <article data-slot="card" key={event._id}><p data-slot="eyebrow">Upcoming event</p><h3>{event.title}</h3><p>{event.dateDisplay}</p>{featureButton(event)}</article>)}
         </section>
-        {(['research', 'engage'] as const).map((group) => <section aria-labelledby={`${group}-heading`} data-slot="group" key={group}>
+        {(['research', 'engage'] as const).map((group) => <details data-slot="opportunity-details" key={group}><summary>{group === 'research' ? 'More: venue research' : 'More: connections and open decks'}</summary><section aria-labelledby={`${group}-heading`} data-slot="group">
           <header><p data-slot="eyebrow">{group === 'research' ? '02 / Research' : '03 / Engage'}</p><h2 id={`${group}-heading`}>{group === 'research' ? 'Go where the music is.' : 'Give the next connection a start.'}</h2><p>{group === 'research' ? 'Experience the room before you try to play it.' : 'A real opening, with a manageable next step.'}</p></header>
           {data.opportunities.filter((item) => item.group === group).map((item) => <article data-slot="card" key={item._id}><h3>{item.title}</h3>{opportunityContent(item)}</article>)}
-        </section>)}
+        </section></details>)}
       </div>
-      <footer><p>This is a working view: real event content and sourced opportunities, with clearly labeled preparation examples. No posts, submissions, or performance measurements are automated.</p><p>Events leave the upcoming view when they end. Opportunity details stay until you edit or remove them in Structure.</p></footer>
+      <footer><p>This is a working view: real event content and sourced opportunities, with clearly labeled preparation examples. No posts, submissions, or performance measurements are automated.</p><p>Events leave the upcoming view when they end; the dated publicity baseline stays visible. Opportunity details stay until you edit or remove them in Structure.</p></footer>
     </main> : null}
   </div>
 }

@@ -146,7 +146,7 @@ function BackstageBoard() {
 
   return <div className={styles.board}>
     <header data-slot="board-heading">
-      <div><p data-slot="eyebrow">Freaky Frank / Backstage</p><h1>The street team.</h1><p>Your music, events, publicity, and what’s next.</p></div>
+      <div><p data-slot="eyebrow">Freaky Frank / Backstage</p><h1>Your Backstage.</h1><p>Your music, your appearances, your publicity. What’s next?</p></div>
       <div><button type="button" disabled={refreshing || saving} onClick={refresh}>{refreshing ? 'Refreshing…' : 'Refresh the view'}</button><p data-slot="source">{loadedAt ? `Snapshot · ${loadedAt.toLocaleString()}` : 'Loading your workspace…'}</p></div>
     </header>
     {error ? <p role="alert" data-slot="notice">{error}</p> : null}
@@ -154,32 +154,32 @@ function BackstageBoard() {
     {data ? <main>
       <div data-slot="baseline">
         <section aria-labelledby="baseline-heading" data-slot="group">
-          <header><p data-slot="eyebrow">The work so far</p><h2 id="baseline-heading">Where we are.</h2><p>Publicity already in motion. Keep the receipts, even after the night ends.</p></header>
+          <header><p data-slot="eyebrow">The work so far</p><h2 id="baseline-heading">What you have.</h2><p>Your public presence and past appearances, ready to share.</p></header>
           <article data-slot="card" data-complete="true">
             <h3>Into: Haven</h3><p>Recurring nights, public event listings, and cross-platform promotion.</p>
             <ul>
-              <li>Nov 27 · Black Friday / Mikey’s birthday: <a href="https://ra.co/events/2590968" target="_blank" rel="noreferrer">RA (team-confirmed listing)</a> · <a href="https://ra.co/events/2593144" target="_blank" rel="noreferrer">RA (artist history)</a> · <a href="https://r.shotgun.live/en/events/into-haven-black-friday" target="_blank" rel="noreferrer">Shotgun</a></li>
+              <li>Nov 27 · Black Friday / Mikey’s birthday: <a href="https://ra.co/events/2593144" target="_blank" rel="noreferrer">Resident Advisor</a> · <a href="https://r.shotgun.live/en/events/into-haven-black-friday" target="_blank" rel="noreferrer">Shotgun</a></li>
               <li>Dec 4 · Sounds So Sweet: <a href="https://ra.co/events/2597664" target="_blank" rel="noreferrer">RA</a></li>
               <li><a href="https://r.shotgun.live/en/artists/frankclementi" target="_blank" rel="noreferrer">Frank’s Shotgun profile and past events</a></li>
             </ul>
-            <p data-slot="source">Published event records and public listings · baseline December 11, 2026. Listings are not attendance or engagement metrics.</p>
+            <p data-slot="source">Public listings checked December 11, 2026.</p>
           </article>
           <article data-slot="card" data-complete="true">
             <h3>Freaky Frank</h3><p>An independent home for music, live footage, events, vinyl, archives, booking, and direct contact. A dedicated house-music press kit and reusable artist assets.</p>
             <div data-slot="actions"><a href="https://freakyfrank.com/" target="_blank" rel="noreferrer">Website ↗</a><a href="https://freakyfrank.com/epk" target="_blank" rel="noreferrer">House EPK ↗</a></div>
             <p data-slot="source">Homepage and content improvements merged December 9, 2026.</p>
           </article>
-          <article data-slot="card" data-complete="true"><h3>Tasty Techno</h3><p>Existing event publicity and a foundation for the street team.</p><a href="https://posh.vip/e/tasty-techno-a-burlesque-affair-the-first-temptation" target="_blank" rel="noreferrer">July 17 · A Burlesque Affair on POSH ↗</a><p data-slot="source">Into: Haven POSH links still to be supplied.</p></article>
+          <article data-slot="card" data-complete="true"><h3>Promotional partners</h3><p>Tasty Techno and Awakening Productions are credited as promoters on the November 27 and December 4 Into: Haven listings. Follow the organizer’s event history for more publicity receipts.</p><div data-slot="actions"><a href="https://ra.co/promoters/198351" target="_blank" rel="noreferrer">Tasty Techno on Resident Advisor ↗</a><a href="https://tastytechno.com/" target="_blank" rel="noreferrer">Tasty Techno website ↗</a></div><p data-slot="source">POSH organizer profile and further listings not yet verified.</p></article>
         </section>
         <section aria-labelledby="next-heading" data-slot="group">
-          <header><p data-slot="eyebrow">Up next</p><h2 id="next-heading">What’s on the menu?</h2><p>Bring the next event, the flyer, or a listing you’ve already published. We build from what you share.</p></header>
-          <article data-slot="card"><h3>{nextEvent ? nextEvent.title : 'What are we promoting next?'}</h3>
+          <header><p data-slot="eyebrow">Up next</p><h2 id="next-heading">What’s on the menu?</h2><p>Add your next appearance, flyer, or an existing event link. Bring your preferred agent to help maintain your calendar.</p></header>
+          <article data-slot="card"><h3>{nextEvent ? nextEvent.title : 'What are you playing next?'}</h3>
             {nextEvent ? <><p>{nextEvent.dateDisplay || nextEvent.startsAt}</p><IntentLink intent="edit" params={{id: nextEvent._id, type: 'event'}}>Review event</IntentLink></> : <p>No upcoming event is recorded in this workspace yet. That does not mean nothing is happening.</p>}
             <div data-slot="actions"><IntentLink intent="create" params={{type: 'event'}}>Submit an event →</IntentLink></div>
             <p>Add or update the event in Studio and publish it here to make its details available for preparation. If it is already listed, include the original link.</p>
           </article>
-          <article data-slot="card"><p data-slot="eyebrow">Next workflow · manual coordination</p><h3>Get the word out.</h3><p>Prepare artwork and copy; have promoters share or cross-post to RA, Shotgun, POSH, social channels, and direct contacts. Bring the published links back so the team can see what’s done.</p><p data-slot="source">Current: event preparation and platform links. Shared per-platform assignments and receipt tracking are proposed, not yet implemented.</p></article>
-          <article data-slot="card"><p data-slot="eyebrow">Next workflow · observe and respond</p><h3>Keep the conversation going.</h3><p>Monitor responses, reply as people, and bring available platform analytics and feedback back to the team. Use what we learn for the next night.</p><p data-slot="source">Monitoring and analytics collection are not connected yet.</p></article>
+          <article data-slot="card"><p data-slot="eyebrow">Next workflow · publicity</p><h3>Get the word out.</h3><p>Use your event details and artwork to prepare publicity for RA, Shotgun, POSH, social channels, and direct contacts. Share manually or use your preferred agent where supported, and keep the resulting listing links.</p><p data-slot="source">Current: event preparation and platform links. Cross-platform publishing and receipt tracking are not connected yet.</p></article>
+          <article data-slot="card"><p data-slot="eyebrow">Next workflow · observe and respond</p><h3>Keep the conversation going.</h3><p>Review responses to your publicity, connect with people, and use available platform feedback and analytics to inform your next appearance.</p><p data-slot="source">Monitoring and analytics collection are not connected yet.</p></article>
         </section>
       </div>
       <section aria-labelledby="focus-heading" data-slot="spotlight">
@@ -188,7 +188,7 @@ function BackstageBoard() {
           <div><p data-slot="date">{featured.dateDisplay || (featured.startsAt ? new Intl.DateTimeFormat('en-US', {dateStyle: 'full', timeStyle: 'short', timeZone: 'America/New_York'}).format(new Date(featured.startsAt)) : 'Date to be confirmed')}</p><address>{[featured.venue, featured.location].filter(Boolean).join(' · ')}</address><p>{featured.summary}</p><div data-slot="actions">{httpsHref(featured.eventUrl) ? <a href={httpsHref(featured.eventUrl)} target="_blank" rel="noreferrer">Open the event listing ↗</a> : null}<IntentLink intent="edit" params={{id: featured._id, type: 'event'}}>Edit event</IntentLink>{featureButton(featured)}</div></div>
           {featured.image ? <figure data-slot="frame"><SanityImage image={featured.image} alt={featured.image.alt} sizes="(max-width: 767px) 90vw, 28vw" /></figure> : null}
         </div> : featured && 'sourceUrl' in featured ? opportunityContent(featured) : <p>{mode === 'hidden' ? 'Nothing is featured. Everything is still available below.' : 'Submit your next event or share your music and press kit.'}</p>}
-        <div data-slot="focus-options"><button type="button" disabled={saving || refreshing} onClick={() => feature('nextEvent')}>Follow the next event</button><span>Pin what you want to work on next. Your focus is shared with the editorial team.</span></div>
+        <div data-slot="focus-options"><button type="button" disabled={saving || refreshing} onClick={() => feature('nextEvent')}>Follow the next event</button><span>Pin what you want to work on next. Your focus is shared with your authorized collaborator.</span></div>
       </section>
 
       <div data-slot="groups" data-publicity="true">

@@ -1,0 +1,6 @@
+/* Browser-native presentation. Only content legibility and intrinsic diagram rendering. */
+[data-slot="summary-block"], [data-slot="user-query"], pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-slot="svg-exhibit-render"] svg, [data-slot="diagram-render"] svg { max-inline-size: 100%; block-size: auto; }
+[data-slot="svg-exhibit-render"] svg { fill: none; stroke: currentColor; }
+[data-slot="svg-exhibit-render"] :is(text,tspan) { fill: currentColor; stroke: none; }
+[data-slot="svg-exhibit-render"] :is([data-slot="exhibit-line-soft"],[data-slot="exhibit-line-strong"]) { fill: currentColor; stroke: none; }

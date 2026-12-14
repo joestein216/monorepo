@@ -184,3 +184,26 @@ test("synthesis fallback retains public LinkedIn biography and repository invent
   assert.equal(context.projects[0].repoUrl, source.url);
   assert.equal(context.projects[0].techStack[0].name, "C#");
 });
+
+test("public LinkedIn extraction retains earlier roles and additional professional sections when present", async () => {
+  const { extractLinkedin } = await import("../lib/discovery/linkedin.ts");
+  const html = '<section data-section="currentPositionsDetails"><p>Current role</p></section><section data-section="pastPositionsDetails"><p>Earlier role</p></section><section data-section="skills"><p>C#</p></section><section data-section="certifications"><p>Certificate</p></section><section data-section="projects"><p>Independent application</p></section>';
+  const sources = extractLinkedin(html, "https://www.linkedin.com/in/demo");
+  assert.deepEqual(sources.map(item => item.locator), ["currentPositionsDetails", "pastPositionsDetails", "skills", "certifications", "projects"]);
+  assert.ok(sources.some(item => item.text.includes("Earlier role")));
+});
+test("distinct historical responsibilities remain independently selectable even without outcome or implementation details", async () => {
+  const oldRole = { company: "Earlier employer", title: "Engineer", dateRange: "2010–2013", summary: "Worked on integrations and accessibility.", technologies: [], sourceIds: [source.id], interpretation: "observed", achievements: [
+    { summary: "Maintained partner integrations.", details: "", sourceIds: [source.id], interpretation: "observed" },
+    { summary: "Supported accessibility improvements.", details: "", sourceIds: [source.id], interpretation: "observed" },
+  ] };
+  const context = assemblePortfolio({ ...value, roles: [oldRole] }, discovery);
+  const { getReceiptCatalog } = await import("../lib/receipt-catalog.ts");
+  const catalog = getReceiptCatalog(context);
+  assert.equal(catalog.filter(record => record.type === "achievement").length, 2);
+  const receipts = await createPortfolioTools(context).showReceipts.execute({ receipts: [
+    { id: "role:0:achievement:0", relevanceScore: 85, tailoredNarrative: "Demo Person maintained partner integrations." },
+    { id: "role:0:achievement:1", relevanceScore: 70, tailoredNarrative: "Demo Person supported accessibility improvements." },
+  ] }, { toolCallId: "test", messages: [] });
+  assert.equal(receipts.length, 2);
+});

@@ -7,7 +7,7 @@ export function extractLinkedin(html: string, url: string): Source[] {
   const sources: Source[] = [];
   const links = new Set<string>();
   const sections: { locator: string; text: string }[] = [];
-  for (const match of html.matchAll(/<section\b[^>]*data-section=["'](summary|currentPositionsDetails|educationsDetails|websites|recommendations)["'][^>]*>([\s\S]*?)<\/section>/gi)) {
+  for (const match of html.matchAll(/<section\b[^>]*data-section=["'](summary|currentPositionsDetails|pastPositionsDetails|positionsDetails|experienceDetails|experience|educationsDetails|education|websites|recommendations|skillsDetails|skills|certificationsDetails|certifications|projectsDetails|projects|publicationsDetails|publications|coursesDetails|courses|honorsAwards|volunteerExperience)["'][^>]*>([\s\S]*?)<\/section>/gi)) {
     const text = plainHtml(match[2]);
     if (text) sections.push({ locator: match[1], text });
     if (match[1] === "websites") {

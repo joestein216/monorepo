@@ -172,3 +172,12 @@ test("missing reasons leave otherwise valid receipts intact without synthesized 
   assert.ok(results.every((item) => item.matchReason === undefined));
   assert.equal(results[0].tailoredNarrative, withoutReason.tailoredNarrative);
 });
+
+test("demo receipt policy keeps the ceiling and gives substantive prose more output headroom", async () => {
+  const { getReceiptPolicy, receiptSelectionGuidance } = await import("../lib/receipt-policy.ts");
+  const policy = getReceiptPolicy(null);
+  assert.equal(policy.maximum, 6);
+  assert.equal(policy.maxOutputTokens, 7500);
+  assert.match(receiptSelectionGuidance(policy.maximum), /earlier work/);
+  assert.match(receiptSelectionGuidance(policy.maximum), /not recency or completeness/);
+});

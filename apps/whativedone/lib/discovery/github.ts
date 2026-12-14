@@ -2,9 +2,12 @@ import { createHash } from "node:crypto";
 import type { Report, Source } from "./types";
 import { githubLogin, publicUrl } from "./urls";
 import { githubPublicDiscovery } from "./github-public";
+import { readPublicFile } from "./public-pages";
+import { selectArtifactPaths } from "./artifacts";
 
 type Repository = { private?: boolean; name: string; full_name: string; description: string | null; html_url: string; homepage: string | null; language: string | null; topics?: string[]; fork: boolean; archived: boolean; default_branch: string; stargazers_count: number; pushed_at: string };
 type TreeEntry = { path: string; type: string; size?: number; sha: string };
+const gitOid = /^[a-f\d]{40}$/i;
 const idFor = (url: string) => `github:${createHash("sha256").update(url).digest("hex").slice(0, 20)}`;
 export async function githubDiscovery(profileUrl: string, report: Report, signal: AbortSignal): Promise<Source[]> {
   const login = githubLogin(profileUrl);
@@ -55,25 +58,37 @@ export async function githubDiscovery(profileUrl: string, report: Report, signal
         const repo = repositories[next++];
         try {
           const base = `/repos/${repo.full_name.split("/").map(encodeURIComponent).join("/")}`;
-          const tree = await api<{ tree: TreeEntry[]; sha: string; truncated: boolean }>(`${base}/git/trees/${encodeURIComponent(repo.default_branch)}?recursive=1`);
-          if (!tree) continue;
-          const metadata = add(repo.html_url, repo.full_name, JSON.stringify(inventory.find(item => item.full_name === repo.full_name)), "github-api", idFor(profileUrl));
-          const files = tree.tree.filter(item => item.type === "blob" && (item.size ?? 0) < 100_000 &&
-            !/(?:^|\/)(?:node_modules|vendor|\.next|dist|build|coverage)\//.test(item.path) &&
-            /(?:^|\/)(?:readme(?:\.[\w-]+)?|agents\.md|package\.json|pyproject\.toml|cargo\.toml|go\.mod|requirements\.txt|architecture\.md|contributing\.md)$/i.test(item.path));
-          files.sort((a, b) => a.path.split("/").length - b.path.split("/").length || a.path.localeCompare(b.path));
-          if (tree.truncated || files.length > 40) report("github.bounded", "Repository inspection retained selected documentation and manifests.", { repository: repo.full_name, treeTruncated: tree.truncated, candidates: files.length, retained: Math.min(40, files.length) });
-          for (const file of files.slice(0, 40)) {
-            if (signal.aborted) break;
-            // Fixed origin and immutable commit. Never send GitHub credentials to raw hosts.
-            const raw = `https://raw.githubusercontent.com/${repo.full_name}/${tree.sha}/${file.path.split("/").map(encodeURIComponent).join("/")}`;
-            const response = await fetch(raw, { cache: "no-store", redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]) });
-            if (!response.ok) continue;
-            const text = await response.text();
-            const url = `${repo.html_url}/blob/${tree.sha}/${file.path.split("/").map(encodeURIComponent).join("/")}`;
-            if (publicUrl(url)) add(url, `${repo.full_name} / ${file.path}`, text, "github-file", metadata.id);
+          // A Git tree object SHA is not a commit ref. Resolve both identities
+          // once, so tree selection, raw reads and evidence links use the same revision.
+          const revision = await api<{ sha: string; commit: { tree: { sha: string } } }>(`${base}/commits/${encodeURIComponent(repo.default_branch)}`);
+          const commit = revision?.sha;
+          const treeSha = revision?.commit?.tree?.sha;
+          if (!commit || !treeSha || !gitOid.test(commit) || !gitOid.test(treeSha)) {
+            report("github.partial", "Could not resolve an immutable repository revision.", { repository: repo.full_name });
+            continue;
           }
-          report("github.inspected", `Read ${repo.full_name}.`, { documents: Math.min(files.length, 40), fork: repo.fork });
+          const tree = await api<{ tree: TreeEntry[]; sha: string; truncated: boolean }>(`${base}/git/trees/${treeSha}?recursive=1`);
+          if (!tree || tree.sha !== treeSha) continue;
+          const metadata = add(repo.html_url, repo.full_name, JSON.stringify(inventory.find(item => item.full_name === repo.full_name)), "github-api", idFor(profileUrl));
+          const eligible = tree.tree.filter(item => item.type === "blob" && (item.size ?? 0) < 100_000).map(item => item.path);
+          const paths = selectArtifactPaths(eligible);
+          const candidates = selectArtifactPaths(eligible, eligible.length).length;
+          if (tree.truncated || candidates > paths.length) report("github.bounded", "Repository inspection retained selected documentation and manifests.", { repository: repo.full_name, treeTruncated: tree.truncated, candidates, retained: paths.length });
+          let attempted = 0, retrieved = 0;
+          for (const path of paths) {
+            if (signal.aborted) break;
+            attempted++;
+            try {
+              const encoded = path.split("/").map(encodeURIComponent).join("/");
+              const raw = `https://raw.githubusercontent.com/${repo.full_name}/${commit}/${encoded}`;
+              const response = await fetch(raw, { cache: "no-store", redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]) });
+              if (!response.ok) continue;
+              const text = await readPublicFile(response);
+              const url = `${repo.html_url}/blob/${commit}/${encoded}`;
+              if (text.trim() && publicUrl(url)) { add(url, `${repo.full_name} / ${path}`, text, "github-file", metadata.id); retrieved++; }
+            } catch { /* Keep inspecting remaining artifacts within the deadline. */ }
+          }
+          report("github.inspected", `Read ${repo.full_name}.`, { commit, attempted, documents: retrieved, fork: repo.fork });
         } catch {
           report("github.partial", "A repository could not be fully inspected; keeping collected evidence.", { repository: repo.full_name });
         }

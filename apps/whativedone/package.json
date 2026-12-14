@@ -1,0 +1,36 @@
+{
+  "name": "@repo/whativedone",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3008",
+    "build": "next build",
+    "start": "next start -p 3008",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.mjs"
+  },
+  "packageManager": "pnpm@11.9.0",
+  "dependencies": {
+    "@ai-sdk/google": "^4.0.121",
+    "@ai-sdk/react": "^4.0.177",
+    "@base-ui-components/react": "1.0.0-rc.0",
+    "@portabletext/react": "^8.0.1",
+    "ai": "^7.0.173",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "jsdom": "^28.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}

@@ -82,7 +82,7 @@ export function assemblePortfolio(value: DiscoveredPortfolio, discovery: Discove
   const projects: PortfolioData["projects"] = value.projects.flatMap((project, index) => {
     const _id = `project:${index}`;
     if (!retain(_id, project)) return [];
-    return [{ _id, title: project.title, slug: null, subtitle: null, order: index, liveUrl: evidencedUrl(project.liveUrl, sources, evidence[_id].sourceIds), repoUrl: evidencedUrl(project.repoUrl, sources, evidence[_id].sourceIds), problem: project.summary, architectureNotes: blocks(project.implementation), techStack: project.technologies.map(technology) }];
+    return [{ _id, title: project.title, slug: null, subtitle: null, order: index, liveUrl: evidencedUrl(project.liveUrl, discovery.sources, evidence[_id].sourceIds), repoUrl: evidencedUrl(project.repoUrl, discovery.sources, evidence[_id].sourceIds), problem: project.summary, architectureNotes: blocks(project.implementation), techStack: project.technologies.map(technology) }];
   });
   const roles: PortfolioData["roles"] = value.roles.flatMap((role, index) => {
     const _id = `role:${index}`;

@@ -133,7 +133,7 @@ export function streamPortfolioTurn(options: Options, { onError, getModelId, res
       });
       if (enrich) {
         const enrichment = await run("receipt-enrichment", [...options.messages, { role: "assistant", content: answer.summary }, { role: "user", content:
-          "The preceding answer is complete and must not be rewritten. If genuinely relevant documented evidence supports that answer, call showReceipts once; otherwise omit receipts. Do not write prose. " +
+          "The preceding answer is complete and must not be rewritten. Consider the entire receipt catalog, including older experience and transferable connections. If any records meaningfully support that answer or a relevant part of the question, call showReceipts once with the distinct supporting records; otherwise omit receipts. Sparse details are not a reason to omit an otherwise relevant record. Do not write prose. " +
           (answer.suggestions ? "Existing exploration questions are sufficient; do not repeat them." : "You may also suggest contextual exploration questions in the same generation step.") }], !answer.suggestions);
         record("enrichment.evaluated", "Evaluated optional receipt enrichment", { initialDecision: answer.receiptDecision, enrichmentDecision: enrichment.receiptDecision, acceptedReceipts: enrichment.receiptCount, suggestionsAdded: enrichment.suggestions, failure: enrichment.failure, finishReason: enrichment.finishReason,
           outcome: enrichment.receiptCount > 0 ? "added-receipts" : enrichment.failure ? "failed" : "no-receipts-added", rule: "model-assessment-is-observational-not-an-enrichment-gate" });

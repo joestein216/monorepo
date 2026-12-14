@@ -2,7 +2,7 @@ import { google } from "@ai-sdk/google";
 import { generateText, Output, jsonSchema } from "ai";
 import { z } from "zod";
 import type { PortfolioContext, PortfolioData } from "../portfolio-context";
-import type { DiscoveryResult, Evidence, Report } from "./types";
+import type { DiscoveryResult, Evidence, Report, Source } from "./types";
 import { discoveryModel, withDiscoveryModel } from "./models";
 import { publicUrl } from "./urls";
 import { discoveryFailure } from "./failure";
@@ -48,6 +48,26 @@ export const portfolioGenerationSchema = jsonSchema<DiscoveredPortfolio>(provide
 
 const blocks = (text: string) => text.trim() ? [{ _type: "block" as const, _key: "text", style: "normal" as const, children: [{ _type: "span" as const, _key: "span", marks: [], text }], markDefs: [] }] : null;
 const technology = (name: string) => ({ _id: `tech:${name.toLowerCase()}`, name, slug: null, category: null, iconKey: null });
+// A generated project link must be traceable to its supporting material.
+// Repository roots can also be derived from commit-pinned file evidence.
+function evidencedUrl(candidate: string, sources: Source[], ids: string[]): string | null {
+  const url = publicUrl(candidate);
+  if (!url) return null;
+  for (const source of sources) {
+    if (!ids.includes(source.id)) continue;
+    if ([source.url, ...(source.links ?? [])].some(link => publicUrl(link) === url)) return url;
+    for (const match of source.text.matchAll(/https:\/\/[^\s<>"'\]\)]+/g)) {
+      if (publicUrl(match[0].replace(/[.,;]+$/, "")) === url) return url;
+    }
+    if (source.method === "github-file") {
+      const parsed = new URL(source.url);
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      if (parsed.hostname === "github.com" && parts.length > 4 && parts[2] === "blob" &&
+          publicUrl("https://github.com/" + parts.slice(0, 2).join("/")) === url) return url;
+    }
+  }
+  return null;
+}
 export function assemblePortfolio(value: DiscoveredPortfolio, discovery: DiscoveryResult, report: Report = () => {}): PortfolioContext {
   const sources = discovery.sources.map(source => ({ ...source, text: source.text.slice(0, 6000) }));
   const allowed = new Set(sources.map(source => source.id));
@@ -58,11 +78,11 @@ export function assemblePortfolio(value: DiscoveredPortfolio, discovery: Discove
     evidence[id] = { sourceIds, interpretation: item.interpretation };
     return true;
   }
-  retain("about", { sourceIds: value.aboutSourceIds, interpretation: "inferred" });
+  const hasAboutEvidence = retain("about", { sourceIds: value.aboutSourceIds, interpretation: "inferred" });
   const projects: PortfolioData["projects"] = value.projects.flatMap((project, index) => {
     const _id = `project:${index}`;
     if (!retain(_id, project)) return [];
-    return [{ _id, title: project.title, slug: null, subtitle: null, order: index, liveUrl: publicUrl(project.liveUrl) ?? null, repoUrl: publicUrl(project.repoUrl) ?? null, problem: project.summary, architectureNotes: blocks(project.implementation), techStack: project.technologies.map(technology) }];
+    return [{ _id, title: project.title, slug: null, subtitle: null, order: index, liveUrl: evidencedUrl(project.liveUrl, discovery.sources, evidence[_id].sourceIds), repoUrl: evidencedUrl(project.repoUrl, discovery.sources, evidence[_id].sourceIds), problem: project.summary, architectureNotes: blocks(project.implementation), techStack: project.technologies.map(technology) }];
   });
   const roles: PortfolioData["roles"] = value.roles.flatMap((role, index) => {
     const _id = `role:${index}`;
@@ -82,27 +102,51 @@ export function assemblePortfolio(value: DiscoveredPortfolio, discovery: Discove
   const name = value.name.trim() || "Portfolio subject";
   return {
     subjectName: name, siteSettings: null, colophonSummary: null,
-    about: { _id: "about", headline: value.headline || name, intro: value.summary || null, story: null, nextRole: null, advisory: null,
+    about: { _id: "about", headline: hasAboutEvidence ? value.headline || name : name, intro: hasAboutEvidence ? value.summary || null : null, story: null, nextRole: null, advisory: null,
       contact: { ...(discovery.inputs.github ? { github: discovery.inputs.github } : {}), ...(discovery.inputs.linkedin ? { linkedin: discovery.inputs.linkedin } : {}) }, downloads: [] },
     projects, roles, education, courses: [], technologies: skills.map(item => technology(item.name)),
     starterTopics: value.questions.filter(question => question.trim()).map((question, index) => ({ id: `starter:${index}`, question })),
     sources, evidence,
   };
 }
-function fallback(discovery: DiscoveryResult): DiscoveredPortfolio {
+export function fallback(discovery: DiscoveryResult): DiscoveredPortfolio {
   const profile = discovery.sources.find(source => (source.method === "github-api" || source.method === "github-public") && /GitHub profile:/.test(source.title));
-  let user: { name?: string; login?: string; bio?: string } = {};
-  try { user = profile ? JSON.parse(profile.text) : {}; } catch { /* Profile metadata remains optional. */ }
+  const linkedinProfile = discovery.sources.find(source => source.method === "linkedin-public" && source.locator === "profile");
+  const linkedinSummary = discovery.sources.find(source => source.method === "linkedin-public" && source.locator === "summary");
+  const text = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
+  let github: { name?: unknown; login?: unknown; bio?: unknown } = {};
+  let linkedin: { name?: unknown; description?: unknown; jobTitle?: unknown } = {};
+  try { github = profile ? JSON.parse(profile.text) || {} : {}; } catch { /* Profile metadata remains optional. */ }
+  try {
+    const data = linkedinProfile ? JSON.parse(linkedinProfile.text) : [];
+    linkedin = (Array.isArray(data) ? data[0] : data) || {};
+  } catch { /* Visible sections remain available. */ }
+  const githubName = text(github.name, 200);
+  const linkedinName = text(linkedin.name, 200);
+  const name = githubName || linkedinName || text(github.login, 200) || "Portfolio subject";
+  const matching = !githubName || !linkedinName || githubName.toLowerCase() === linkedinName.toLowerCase();
+  const linkedinBio = matching ? text(linkedinSummary?.text, 6000) || text(linkedin.description, 6000) : "";
+  const githubBio = text(github.bio, 6000);
+  const aboutSourceIds = [
+    ...(profile ? [profile.id] : []),
+    ...(matching && linkedinProfile ? [linkedinProfile.id] : []),
+    ...(linkedinBio && linkedinSummary ? [linkedinSummary.id] : []),
+  ];
   const projects: DiscoveredPortfolio["projects"] = [];
+  const seen = new Set<string>();
   for (const source of discovery.sources) {
     if (source.method !== "github-api" && source.method !== "github-public") continue;
     try {
-      const repository = JSON.parse(source.text);
-      if (!repository.full_name) continue;
-      projects.push({ title: repository.name, summary: repository.description || repository.full_name, implementation: repository.fork ? "Public fork in this GitHub account." : "Public repository in this GitHub account.", technologies: repository.language ? [repository.language] : [], repoUrl: repository.html_url || source.url, liveUrl: repository.homepage || "", sourceIds: [source.id], interpretation: "observed" });
+      const value = JSON.parse(source.text);
+      for (const repository of Array.isArray(value) ? value : [value]) {
+        const fullName = text(repository?.full_name, 300);
+        if (!fullName || seen.has(fullName.toLowerCase())) continue;
+        seen.add(fullName.toLowerCase());
+        projects.push({ title: text(repository.name, 300) || fullName, summary: text(repository.description, 3000) || fullName, implementation: repository.fork ? "Public fork in this GitHub account." : "Public repository in this GitHub account.", technologies: repository.language ? [text(repository.language, 100)] : [], repoUrl: text(repository.html_url, 3000) || source.url, liveUrl: text(repository.homepage, 3000), sourceIds: [source.id], interpretation: "observed" });
+      }
     } catch { /* Other source shapes are not repository metadata. */ }
   }
-  return { name: user.name || user.login || "Portfolio subject", headline: user.name || user.login || "Your discovered portfolio", summary: user.bio || "", aboutSourceIds: profile ? [profile.id] : [], skills: [], projects, roles: [], education: [], questions: ["What projects stand out?", "What technologies appear in the work?", "What can you tell me about this person?"] };
+  return { name, headline: (matching && text(linkedin.jobTitle, 500)) || name, summary: linkedinBio || githubBio, aboutSourceIds, skills: [], projects: projects.slice(0, 60), roles: [], education: [], questions: ["What projects stand out?", "What technologies appear in the work?", "What can you tell me about this person?"] };
 }
 export async function transform(discovery: DiscoveryResult, signal: AbortSignal, report: Report): Promise<PortfolioContext> {
   if (!discovery.sources.length) return assemblePortfolio(fallback(discovery), discovery, report);

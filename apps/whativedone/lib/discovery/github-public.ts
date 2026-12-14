@@ -3,6 +3,7 @@ import { z } from "zod";
 import { githubLogin } from "./urls";
 import type { Report, Source } from "./types";
 import { plainHtml, readPublicPage, readPublicFile } from "./public-pages";
+import { artifactKind, directoryPriority, isArtifactDirectory, isArtifactPath, selectArtifactPaths } from "./artifacts";
 const routeSchema = z.object({ refInfo: z.object({ currentOid: z.string().regex(/^[a-f\d]{40}$/i) }), tree: z.object({ items: z.array(z.object({ path: z.string().max(1000), contentType: z.string() })) }) });
 export function githubPageTree(html: string) {
   const json = html.match(/<script[^>]*data-target=["']react-app\.embeddedData["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
@@ -36,28 +37,44 @@ export async function githubPublicDiscovery(profileUrl: string, report: Report, 
           if (!root) continue;
           const commit = root.refInfo.currentOid;
           const files = new Set<string>();
-          let pages = 0;
-          const safePath = (path: string) => !path.split("/").some(part => part === ".." || part === "." || !part) && /^[\w./ -]+$/.test(path);
-          async function inspect(items: NonNullable<typeof root>["tree"]["items"], depth: number) {
+          // Prioritize common application and infrastructure directories, but
+          // allow other public source layouts within the same bounded traversal.
+          const queue: { path: string; depth: number }[] = [];
+          const visited = new Set<string>();
+          function inspect(items: NonNullable<typeof root>["tree"]["items"], depth: number) {
             for (const item of items) {
-              if (!safePath(item.path) || signal.aborted) continue;
-              if (item.contentType === "file" && /(?:^|\/)(?:readme(?:\.[\w-]+)?|agents\.md|package\.json|pyproject\.toml|cargo\.toml|go\.mod|architecture\.md|requirements\.txt)$/i.test(item.path)) files.add(item.path);
-              if (item.contentType === "directory" && depth < 2 && pages < 12 && (depth > 0 || /^(apps|packages|docs|client|server|frontend|backend)$/.test(item.path))) {
-                pages++;
-                try {
-                  const tree = githubPageTree(await readPublicPage(`${repoUrl}/tree/${commit}/${item.path.split("/").map(encodeURIComponent).join("/")}`, "https://github.com", signal));
-                  if (tree) await inspect(tree.tree.items, depth + 1);
-                } catch { /* Preserve successfully retrieved siblings. */ }
-              }
+              if (!isArtifactPath(item.path) || signal.aborted) continue;
+              if (item.contentType === "file" && artifactKind(item.path)) files.add(item.path);
+              if (item.contentType === "directory" && depth < 3 && isArtifactDirectory(item.path)) queue.push({ path: item.path, depth: depth + 1 });
             }
           }
-          await inspect(root.tree.items, 0);
-          for (const path of [...files].slice(0, 40)) {
-            const encoded = path.split("/").map(encodeURIComponent).join("/");
-            const response = await fetch(`https://raw.githubusercontent.com/${login}/${name}/${commit}/${encoded}`, { cache: "no-store", redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]) });
-            if (response.ok) add(`${repoUrl}/blob/${commit}/${encoded}`, `${login}/${name} / ${path}`, (await readPublicFile(response)).slice(0, 60_000), "github-file");
+          inspect(root.tree.items, 0);
+          let pages = 0;
+          while (queue.length && pages < 12 && !signal.aborted) {
+            queue.sort((a, b) => directoryPriority(a.path) - directoryPriority(b.path) || a.depth - b.depth || a.path.localeCompare(b.path));
+            const item = queue.shift()!;
+            if (visited.has(item.path)) continue;
+            visited.add(item.path);
+            pages++;
+            try {
+              const tree = githubPageTree(await readPublicPage(`${repoUrl}/tree/${commit}/${item.path.split("/").map(encodeURIComponent).join("/")}`, "https://github.com", signal));
+              if (tree?.refInfo.currentOid === commit) inspect(tree.tree.items, item.depth);
+            } catch { /* Preserve successfully retrieved siblings. */ }
           }
-          report("github.public-inspected", `Read public documentation for ${login}/${name}.`, { documents: Math.min(files.size, 40) });
+          const selected = selectArtifactPaths([...files]);
+          let attempted = 0, retrieved = 0;
+          for (const path of selected) {
+            if (signal.aborted) break;
+            attempted++;
+            try {
+              const encoded = path.split("/").map(encodeURIComponent).join("/");
+              const response = await fetch(`https://raw.githubusercontent.com/${login}/${name}/${commit}/${encoded}`, { cache: "no-store", redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]) });
+              if (!response.ok) continue;
+              const text = await readPublicFile(response);
+              if (text.trim()) { add(`${repoUrl}/blob/${commit}/${encoded}`, `${login}/${name} / ${path}`, text, "github-file"); retrieved++; }
+            } catch { /* A failed artifact does not discard retrieved siblings. */ }
+          }
+          report("github.public-inspected", `Read public documentation for ${login}/${name}.`, { commit, attempted, documents: retrieved, directoryPages: pages, directoriesRemaining: queue.length });
         } catch { report("github.public-partial", "A public repository page could not be fully inspected.", { repository: `${login}/${name}` }); }
       }
     }

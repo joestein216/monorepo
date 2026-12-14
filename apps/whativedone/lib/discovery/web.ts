@@ -48,7 +48,7 @@ export async function webDiscovery(inputs: DiscoveryInputs, report: Report, sign
       if (!url) continue;
       const excerpts = (grounding?.groundingSupports ?? []).filter(item => item.groundingChunkIndices?.includes(index)).map(item => item.segment?.text).filter(Boolean).join("\n\n");
       if (!excerpts.trim()) continue;
-      sources.push({ id: `web:${createHash("sha256").update(url).digest("hex").slice(0, 20)}`, url, title: chunk.web?.title || url, retrievedAt: new Date().toISOString(), method: usedSearch ? "search-grounding" : "url-context", text: excerpts.slice(0, 60_000) });
+      sources.push({ id: `web:${usedSearch ? "search" : "url"}:${createHash("sha256").update(url).digest("hex").slice(0, 20)}`, url, title: chunk.web?.title || url, retrievedAt: new Date().toISOString(), method: usedSearch ? "search-grounding" : "url-context", text: excerpts.slice(0, 60_000) });
     }
     // URL context sometimes has retrieval status but no grounding segments.
     // Retain its research brief explicitly as synthesis, never a verbatim page.
@@ -56,7 +56,7 @@ export async function webDiscovery(inputs: DiscoveryInputs, report: Report, sign
     const successful = retrieved.filter(item => item.urlRetrievalStatus === "URL_RETRIEVAL_STATUS_SUCCESS");
     if (!sources.length && successful.length === 1 && publicUrl(successful[0].retrievedUrl)) {
       const url = publicUrl(successful[0].retrievedUrl)!;
-      sources.push({ id: `web:${createHash("sha256").update(url).digest("hex").slice(0, 20)}`, url, title: url, retrievedAt: new Date().toISOString(), method: "url-context", text: `Model research synthesis after URL retrieval (not a page quotation):\n${result.text.slice(0, 50_000)}` });
+      sources.push({ id: `web:url:${createHash("sha256").update(url).digest("hex").slice(0, 20)}`, url, title: url, retrievedAt: new Date().toISOString(), method: "url-context", text: `Model research synthesis after URL retrieval (not a page quotation):\n${result.text.slice(0, 50_000)}` });
     }
     report("web.completed", `Retained ${sources.length} attributed web sources.`, { queries: grounding?.webSearchQueries, retrieval: retrieved, model: result.response.modelId, usage: result.usage });
   } catch (error) {

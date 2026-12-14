@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { validateInputs, publicUrl, githubLogin } from "../lib/discovery/urls.ts";
-import { mergeSources } from "../lib/discovery/orchestrate.ts";
-import { assemblePortfolio } from "../lib/discovery/transform.ts";
+import { mergeSources, rankRelatedSources } from "../lib/discovery/orchestrate.ts";
+import { artifactKind, selectArtifactPaths } from "../lib/discovery/artifacts.ts";
+import { assemblePortfolio, fallback } from "../lib/discovery/transform.ts";
 import { signContext, verifyContext } from "../lib/demo-session.ts";
 import { githubDiscovery } from "../lib/discovery/github.ts";
 import { createPortfolioTools } from "../lib/portfolio-tools.ts";
@@ -52,16 +53,21 @@ test("transient context survives a new request but rejects tampering, wrong secr
 test("GitHub ingestion reads nested app docs at immutable commits and includes forks", async () => {
   const original = globalThis.fetch;
   const requests = [];
+  const commit = "a".repeat(40), tree = "b".repeat(40);
   globalThis.fetch = async (url, options) => {
     requests.push({ url, options });
     if (url.includes("raw.githubusercontent.com")) return new Response("# App\nA TypeScript deployment.");
-    if (url.includes("/git/trees/")) return Response.json({ sha: "commit123", truncated: false, tree: [{ type: "blob", path: "apps/example/README.md", size: 100 }] });
+    if (url.includes("/commits/main")) return Response.json({ sha: commit, commit: { tree: { sha: tree } } });
+    if (url.includes(`/git/trees/${tree}`)) return Response.json({ sha: tree, truncated: false, tree: [{ type: "blob", path: "apps/example/README.md", size: 100 }, { type: "blob", path: "services/api/Api.csproj", size: 100 }, { type: "blob", path: ".github/workflows/build.yml", size: 100 }] });
     if (url.includes("/repos?")) return Response.json([{ name: "project", full_name: "demo/project", html_url: "https://github.com/demo/project", default_branch: "main", fork: true, archived: false, pushed_at: "2026-12-01" }]);
     return Response.json({ login: "demo", name: "Demo Person" });
   };
   try {
     const sources = await githubDiscovery("https://github.com/demo", () => {}, new AbortController().signal);
-    assert.ok(sources.some(item => item.url.includes("/blob/commit123/apps/example/README.md")));
+    assert.ok(sources.some(item => item.url.includes(`/blob/${commit}/apps/example/README.md`)));
+    assert.ok(sources.some(item => item.url.endsWith("/services/api/Api.csproj")));
+    assert.ok(sources.some(item => item.url.endsWith("/.github/workflows/build.yml")));
+    assert.ok(requests.filter(item => item.url.includes("raw.githubusercontent.com")).every(item => item.url.includes(`/${commit}/`) && !item.url.includes(tree)));
     assert.ok(sources.some(item => item.text.includes('"fork":true')));
     const raw = requests.find(item => item.url.includes("raw.githubusercontent.com"));
     assert.equal(raw.options.headers, undefined);
@@ -143,4 +149,38 @@ test("GitHub HTML fallback preserves immutable nested documentation without forw
     assert.ok(sources.some(item => item.url.includes(`/blob/${commit}/apps/example/README.md`)));
     assert.ok(requests.filter(item => item.url.includes("github.com")).every(item => item.options.headers?.Authorization === undefined));
   } finally { globalThis.fetch = original; }
+});
+
+
+test("artifact selection is ecosystem-independent, bounded and excludes generated directories", () => {
+  const files = ["README.md", "src/Service.csproj", "app/pom.xml", "android/build.gradle.kts", "ios/Package.swift", "Podfile", "Gemfile", "composer.json", "CMakeLists.txt", "pubspec.yaml", "infra/main.tf", "Dockerfile", ".github/workflows/build.yml", "node_modules/x/package.json", "obj/Generated.csproj", ".env", "secrets.json"];
+  const selected = selectArtifactPaths(files);
+  assert.deepEqual(new Set(selected), new Set(files.slice(0, 13)));
+  assert.deepEqual(new Set(selectArtifactPaths(files, 3).map(artifactKind)), new Set(["documentation", "manifest", "infrastructure"]));
+});
+test("related-source ranking favors explicit profile and project links over incidental docs", () => {
+  const sources = [
+    { ...source, method: "github-file", text: "See https://dependency-docs.org/start and https://shields.io/badge.svg" },
+    { ...source, method: "github-api", text: JSON.stringify({ homepage: "https://myproject.dev" }) },
+    { ...source, method: "linkedin-public", links: ["https://mywork.dev", "https://github.com/demo"] },
+  ];
+  assert.deepEqual(rankRelatedSources(sources, discovery.inputs), ["https://mywork.dev/", "https://myproject.dev/", "https://dependency-docs.org/start"]);
+});
+
+test("project links and introductory prose require associated evidence", () => {
+  const file = { ...source, method: "github-file", url: "https://github.com/demo/project/blob/" + "a".repeat(40) + "/README.md", text: "Live: https://project.dev/" };
+  const context = assemblePortfolio({ ...value, aboutSourceIds: ["unknown"], projects: [{ ...value.projects[0], liveUrl: "https://project.dev" }, { ...value.projects[0], liveUrl: "https://unrelated.dev" }] }, { ...discovery, sources: [file] });
+  assert.equal(context.about.intro, null);
+  assert.equal(context.projects[0].repoUrl, "https://github.com/demo/project");
+  assert.equal(context.projects[0].liveUrl, "https://project.dev/");
+  assert.equal(context.projects[1].liveUrl, null);
+});
+test("synthesis fallback retains public LinkedIn biography and repository inventory", () => {
+  const linkedin = { ...source, id: "li:1", method: "linkedin-public", locator: "profile", text: JSON.stringify([{ name: "Demo Person", description: "Builds systems", jobTitle: "Engineer" }]) };
+  const inventory = { ...source, id: "gh:1", text: JSON.stringify([{ full_name: "demo/project", name: "project", html_url: source.url, language: "C#" }]) };
+  const context = assemblePortfolio(fallback({ ...discovery, sources: [linkedin, inventory] }), { ...discovery, sources: [linkedin, inventory] });
+  assert.equal(context.subjectName, "Demo Person");
+  assert.equal(context.about.intro, "Builds systems");
+  assert.equal(context.projects[0].repoUrl, source.url);
+  assert.equal(context.projects[0].techStack[0].name, "C#");
 });

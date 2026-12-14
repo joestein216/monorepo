@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 import { validateInputs, publicUrl, githubLogin } from "../lib/discovery/urls.ts";
 import { mergeSources, rankRelatedSources } from "../lib/discovery/orchestrate.ts";
 import { artifactKind, selectArtifactPaths } from "../lib/discovery/artifacts.ts";
-import { assemblePortfolio } from "../lib/discovery/transform.ts";
+import { assemblePortfolio, fallback } from "../lib/discovery/transform.ts";
 import { signContext, verifyContext } from "../lib/demo-session.ts";
 import { githubDiscovery } from "../lib/discovery/github.ts";
 import { createPortfolioTools } from "../lib/portfolio-tools.ts";
@@ -165,4 +165,22 @@ test("related-source ranking favors explicit profile and project links over inci
     { ...source, method: "linkedin-public", links: ["https://mywork.dev", "https://github.com/demo"] },
   ];
   assert.deepEqual(rankRelatedSources(sources, discovery.inputs), ["https://mywork.dev/", "https://myproject.dev/", "https://dependency-docs.org/start"]);
+});
+
+test("project links and introductory prose require associated evidence", () => {
+  const file = { ...source, method: "github-file", url: "https://github.com/demo/project/blob/" + "a".repeat(40) + "/README.md", text: "Live: https://project.dev/" };
+  const context = assemblePortfolio({ ...value, aboutSourceIds: ["unknown"], projects: [{ ...value.projects[0], liveUrl: "https://project.dev" }, { ...value.projects[0], liveUrl: "https://unrelated.dev" }] }, { ...discovery, sources: [file] });
+  assert.equal(context.about.intro, null);
+  assert.equal(context.projects[0].repoUrl, "https://github.com/demo/project");
+  assert.equal(context.projects[0].liveUrl, "https://project.dev/");
+  assert.equal(context.projects[1].liveUrl, null);
+});
+test("synthesis fallback retains public LinkedIn biography and repository inventory", () => {
+  const linkedin = { ...source, id: "li:1", method: "linkedin-public", locator: "profile", text: JSON.stringify([{ name: "Demo Person", description: "Builds systems", jobTitle: "Engineer" }]) };
+  const inventory = { ...source, id: "gh:1", text: JSON.stringify([{ full_name: "demo/project", name: "project", html_url: source.url, language: "C#" }]) };
+  const context = assemblePortfolio(fallback({ ...discovery, sources: [linkedin, inventory] }), { ...discovery, sources: [linkedin, inventory] });
+  assert.equal(context.subjectName, "Demo Person");
+  assert.equal(context.about.intro, "Builds systems");
+  assert.equal(context.projects[0].repoUrl, source.url);
+  assert.equal(context.projects[0].techStack[0].name, "C#");
 });

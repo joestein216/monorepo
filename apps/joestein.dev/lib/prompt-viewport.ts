@@ -1,5 +1,5 @@
-// Bridge only viewport geometry that CSS cannot consistently observe when a
-// mobile keyboard shrinks the visual viewport without resizing page layout.
+// Bridge viewport geometry CSS cannot consistently observe: keyboard occlusion
+// and the document header's measured height, independent of scroll position.
 // CSS remains responsible for density and layout; the document remains scrollable.
 export function observePromptViewport(shell: HTMLElement) {
   if (!window.requestAnimationFrame) return () => {};
@@ -15,7 +15,12 @@ export function observePromptViewport(shell: HTMLElement) {
     shell.style.setProperty("--viewport-bottom-inset", `${inset}px`);
     shell.dataset.viewportConstrained = String(!zoomed && height < window.innerHeight - 1);
     const headerPosition = header ? window.getComputedStyle(header).position : "static";
-    const headerHeight = headerPosition === "sticky" || headerPosition === "fixed" ? header?.getBoundingClientRect().height ?? 0 : 0;
+    const headerRect = header?.getBoundingClientRect();
+    const headerInset = `${headerRect?.height ?? 0}px`;
+    if (shell.style.getPropertyValue("--viewport-header-inset") !== headerInset) {
+      shell.style.setProperty("--viewport-header-inset", headerInset);
+    }
+    const headerHeight = headerPosition === "sticky" || headerPosition === "fixed" ? headerRect?.height ?? 0 : 0;
     const occupied = headerHeight + (control?.getBoundingClientRect().height ?? 0);
     shell.dataset.controlsOverflow = String(occupied >= height);
   }
@@ -34,6 +39,7 @@ export function observePromptViewport(shell: HTMLElement) {
     viewport?.removeEventListener("resize", schedule);
     viewport?.removeEventListener("scroll", schedule);
     shell.style.removeProperty("--viewport-bottom-inset");
+    shell.style.removeProperty("--viewport-header-inset");
     delete shell.dataset.viewportConstrained;
     delete shell.dataset.controlsOverflow;
   };

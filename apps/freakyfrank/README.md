@@ -14,6 +14,7 @@ The public homepage is the general-purpose entry point. An electronic press kit 
 - Sanity owns structured editorial content and media. The application owns presentation and interaction.
 - The public homepage has its own scoped brand treatment in `app/(app)/brand.css`. The EPK has dedicated styling in `app/(epk)/globals.css`. Shared engineering conventions support distinct expressions.
 - The embedded Studio uses its own route group to isolate its styles.
+- `/epk` and `/electronic-press-kit` are aliases sharing one page implementation and metadata, with `/electronic-press-kit` as the canonical and Open Graph URL. Both retain the isolated EPK layout. Media card types derive from the generated artist query result; reader navigation derives neighboring links from one ordered section list. The kit stays a brief, curated presentation for promoters and organizers, distinct from the artist homepage; PDF export remains an unimplemented idea.
 
 ### Content dataset
 

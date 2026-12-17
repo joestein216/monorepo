@@ -1,8 +1,8 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import { ArtistQueryResult } from "../../../sanity.types"
-import { type SanityImageValue, getSiteImageUrl } from "../../../sanity/queries/image"
+import type { ArtistQueryResult } from "../../../sanity.types"
+import { getSiteImageUrl } from "../../../sanity/queries/image"
 import { SanityImage } from "../site/sanity-image"
 import { Headphones, Calendar, Video, ArrowDown, ArrowUp, Handshake } from "lucide-react"
 import MessageForm from "../../components/site/message-form"
@@ -12,33 +12,9 @@ type ArtistEpkProps = {
   artist: ArtistQueryResult
 }
 
-export type ArtistAudio = {
-  _key: string
-  title: string | null
-  provider: "hearthis" | "mixcloud" | "soundcloud" | "spotify" | "youtube" | null
-  sourceUrl: string | null
-  embedUrl: string | null
-  details: string | null
-  trackId: string | null
-  thumbUrl: string | null
-  thumbImage: SanityImageValue | null
-  coverArtUrl: string | null
-  coverArtImage: SanityImageValue | null
-  waveformUrl: string | null
-  waveformImage: SanityImageValue | null
-  waveformBgUrl: string | null
-  waveformBgImage: SanityImageValue | null
-}
-
-export type ArtistVideo = {
-  _key: string
-  title: string
-  fileUrl?: string | null
-  externalUrl?: string | null
-  caption?: string | null
-  poster?: SanityImageValue | null
-  loop: boolean
-}
+type Artist = NonNullable<ArtistQueryResult>
+export type ArtistAudio = NonNullable<Artist["audioEmbeds"]>[number]
+export type ArtistVideo = NonNullable<Artist["videos"]>[number]
 
 const trustedEmbedHosts = new Set([
   "hearthis.at",
@@ -149,8 +125,8 @@ function VideoCard({ videoIndex, totalVideoCount, video }: VideoCardProps) {
             playsInline
             preload="metadata"
             poster={posterUrl}
-            aria-label={video.title}
-            loop={video.loop}
+            aria-label={video.title ?? undefined}
+            loop={video.loop ?? undefined}
           >
             <source src={localOrHostedFile} />
             Your browser does not support embedded video.
@@ -159,7 +135,7 @@ function VideoCard({ videoIndex, totalVideoCount, video }: VideoCardProps) {
           <iframe
             className="content-card w-full aspect-video max-h-[75vh] max-w-full shadow-sm shadow-black"
             src={embedUrl}
-            title={video.title}
+            title={video.title ?? undefined}
             loading="lazy"
             allow="autoplay; fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
@@ -196,27 +172,37 @@ function EventCard({ event }: { event: EpkEvent }) {
   )
 }
 
-type SectionId = 'bio' | 'audio1' | 'audio2' | 'video1' | 'video2' | 'events' | 'connect';
+const sectionOrder = [
+  { id: 'bio', label: 'DJ FREAKY FRANK EPK', navigationLabel: 'BIO' },
+  { id: 'audio1', label: 'DJ MIX 1/2' },
+  { id: 'audio2', label: 'DJ MIX 2/2' },
+  { id: 'video1', label: 'VIDEO CLIP 1/2' },
+  { id: 'video2', label: 'VIDEO CLIP 2/2' },
+  { id: 'events', label: 'EVENTS' },
+  { id: 'connect', label: 'BOOK + CONNECT' },
+] as const
 
-type Section = {
-  id: SectionId;
-  label: string;
-  icon: string;
-  previous: SectionId | null;
-  previousLabel: string | null;
-  next: SectionId | null;
-  nextLabel: string | null;
-};
+type SectionId = (typeof sectionOrder)[number]['id']
+type SectionEntry = (typeof sectionOrder)[number]
 
-const sections: Section[] = [
-  { id: 'bio', label: 'DJ FREAKY FRANK EPK', icon: '◼', previous: null, previousLabel: null, next: 'audio1', nextLabel: 'DJ MIX 1/2' },
-  { id: 'audio1', label: 'DJ MIX 1/2', icon: '◉', previous: 'bio', previousLabel: 'BIO', next: 'audio2', nextLabel: 'DJ MIX 2/2' },
-  { id: 'audio2', label: 'DJ MIX 2/2', icon: '◉', previous: 'audio1', previousLabel: 'DJ MIX 1/2', next: 'video1', nextLabel: 'VIDEO CLIP 1/2' },
-  { id: 'video1', label: 'VIDEO CLIP 1/2', icon: '◷', previous: 'audio2', previousLabel: 'DJ MIX 2/2', next: 'video2', nextLabel: 'VIDEO CLIP 2/2' },
-  { id: 'video2', label: 'VIDEO CLIP 2/2', icon: '◷', previous: 'video1', previousLabel: 'VIDEO CLIP 1/2', next: 'events', nextLabel: 'EVENTS' },
-  { id: 'events', label: 'EVENTS', icon: '◷', previous: 'video2', previousLabel: 'VIDEO CLIP 2/2', next: 'connect', nextLabel: 'BOOK + CONNECT' },
-  { id: 'connect', label: 'BOOK + CONNECT', icon: '⌁', previous: 'events', previousLabel: 'EVENTS', next: null, nextLabel: null },
-];
+function navigationLabel(section: SectionEntry | undefined) {
+  if (!section) return null
+  return 'navigationLabel' in section ? section.navigationLabel : section.label
+}
+
+const sections = sectionOrder.map((section, index) => {
+  const previous = sectionOrder[index - 1]
+  const next = sectionOrder[index + 1]
+  return {
+    ...section,
+    previous: previous?.id ?? null,
+    previousLabel: navigationLabel(previous),
+    next: next?.id ?? null,
+    nextLabel: navigationLabel(next),
+  }
+})
+
+type Section = (typeof sections)[number]
 
 function TopHeader({ section }: { section: Section }) {
   const previousSection = section.previous;
@@ -370,7 +356,7 @@ export function ArtistEpk({ artist }: ArtistEpkProps) {
         {audioEmbeds?.length ? (
           <section className="section-paper w-full p-4">
             {audioEmbeds.map((audio, i) => (
-              <AudioCard key={audio._key} audioIndex={i + 1} totalAudioCount={audioEmbeds.length} audio={audio as ArtistAudio} />
+              <AudioCard key={audio._key} audioIndex={i + 1} totalAudioCount={audioEmbeds.length} audio={audio} />
             ))}
           </section>
         ) : null}
@@ -379,7 +365,7 @@ export function ArtistEpk({ artist }: ArtistEpkProps) {
         {videos?.length ? (
           <section className="section-paper w-full p-4">
             {videos.map((video, i) => (
-              <VideoCard key={video._key} videoIndex={i + 1} totalVideoCount={videos.length} video={video as ArtistVideo} />
+              <VideoCard key={video._key} videoIndex={i + 1} totalVideoCount={videos.length} video={video} />
             ))}
           </section>
         ) : null}

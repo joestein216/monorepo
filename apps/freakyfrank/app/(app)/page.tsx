@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { stegaClean } from "@sanity/client/stega"
 
 import { AlbumCard } from "../components/site/album-card"
 import { EventCard } from "../components/site/event-card"
@@ -37,8 +38,9 @@ function eventTime(event: SiteEvent) {
 }
 
 function eventPhase(event: SiteEvent, now: number, today: string) {
-  if (event.status === "cancelled") return "cancelled"
-  if (event.status === "past") return "past"
+  const status = stegaClean(event.status)
+  if (status === "cancelled") return "cancelled"
+  if (status === "past") return "past"
   const ends = event.endsAt ? Date.parse(event.endsAt) : NaN
   if (Number.isFinite(ends)) return ends > now ? "upcoming" : "past"
   const starts = event.startsAt ? Date.parse(event.startsAt) : NaN

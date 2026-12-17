@@ -1,4 +1,5 @@
 import type { ArtistQueryResult } from "../../../sanity.types"
+import { stegaClean } from "@sanity/client/stega"
 
 export type EpkEvent = NonNullable<ArtistQueryResult>["events"][number]
 
@@ -12,7 +13,7 @@ const eventDay = new Intl.DateTimeFormat("en-CA", {
 export function selectEpkEvents(events: readonly EpkEvent[], now = new Date()): EpkEvent[] {
   const today = eventDay.format(now)
   const datedEvents = events.flatMap((event) => {
-    if (event.status === "cancelled") return []
+    if (stegaClean(event.status) === "cancelled") return []
     const date = event.startsAt || event.eventDate
     const timestamp = date ? Date.parse(date) : NaN
     if (!Number.isFinite(timestamp)) return []

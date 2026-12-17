@@ -15,8 +15,10 @@ export async function POST(request: Request) {
   const client = createClient({projectId, dataset, apiVersion, token: authorization.slice(7), useCdn: false, stega: false, maxRetries: 0, timeout: 10000})
   try {
     const project = await client.projects.getById(projectId)
-    const member = project.members.find(item => item.isCurrentUser && !item.isRobot)
-    if (!member || !['administrator', 'editor'].includes(member.role)) return Response.json({error: 'Only project editors and administrators may pull listings.'}, {status: 403, headers})
+    const members = project.members as Array<{id: string; isCurrentUser?: boolean; isRobot?: boolean; role?: string; roles?: Array<{name: string}>}>
+    const member = members.find(item => item.isCurrentUser && !item.isRobot)
+    const roles = member?.roles?.map(role => role.name) ?? (member?.role ? [member.role] : [])
+    if (!roles.some(role => role === 'administrator' || role === 'editor')) return Response.json({error: 'Only project editors and administrators may pull listings.'}, {status: 403, headers})
   } catch {
     return Response.json({error: 'Could not verify this Sanity editor session. No RA request was made.'}, {status: 401, headers})
   }

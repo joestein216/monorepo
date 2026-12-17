@@ -1,0 +1,50 @@
+# Freaky Frank / Tasty Techno — pre-merge review
+
+Date: 2026-12-16  
+Branch: `freakyfrank-and-tasty-techno-stuff`  
+Review baseline: `main` at `42ee91a2f0449f65bf4f0ee649a6ada89ad79822`  
+Reviewed comparison: three commits ahead, zero behind; 36 changed files before this review note.
+
+## Scope and disposition
+
+Static review of the pushed feature branch, relevant application code, shared RA reader and tests, README/AGENTS instructions, and the Codex session handoff. This is a review artifact, not authorization to implement every recommendation or merge. The reviewer did not run builds, execute tests, inspect the local checkout, or exercise authenticated Studio sessions. The collaborator independently reviewed and verified both EPK changes locally in steps before committing; preserve those verified boundaries. Codex reported parser and duplicate-detection tests passing and unauthenticated requests being rejected; its final build and live importer verification were interrupted by the usage limit.
+
+**Disposition:** ready for preview/local testing; the importer is implemented, not yet demonstrated end to end. Keep main unchanged until review and testing are complete. Do not let an experimental importer hold back independently verified EPK work if separating release boundaries becomes useful.
+
+## Resume here — verification before expansion
+
+1. Refresh the feature branch while preserving local work. Inspect the actual commits and diffs; review this note against the current code rather than blindly applying recommendations.
+2. Complete targeted type generation (where schemas/queries changed), typecheck, lint, tests, and builds for both apps; run the shared adapter tests. Record exact commands/results and any remaining pre-existing lint issues. Do not suppress a legitimate rule merely to get a green check.
+3. Exercise **Pull the Latest** in an authenticated local Backstage session with the saved RA artist source and explicit local artist mapping for Freaky Frank, and the separately configured RA promoter source for Tasty Techno. Verify both editor and admin behavior as access permits. A preview shares the authoritative content dataset; use fixtures or an explicitly authorized real draft test, not arbitrary writes to published content.
+4. Establish whether the supported public-page reader returns actual, relevant event facts. If it fails, record the actual authentication, retrieval, or parsing failure, stop without retries or bypass, and keep that result distinct from “no new events.” Prior agent-assisted RA research is evidence of an editorial workflow, not proof of the new reader.
+5. If retrieval succeeds, inspect the resulting draft(s), RA source links, date fields, artist attribution, organizer attribution, and publication visibility. Repeat the same import and verify no duplicates or modifications to existing records. Exercise simultaneous pulls and a changed source mapping. Check that review links open the correct drafts.
+6. Verify the final diff, remove incidental generated-file changes where safe, and record review results. Merge only after the collaborator approves the tested change. No automatic deployment or external posting is requested by this review.
+
+## Findings
+
+| ID | Priority | Finding / evidence | Recommended disposition |
+| --- | --- | --- | --- |
+| R1 | High — release validation | `packages/event-import/resident-advisor.ts` fetches public HTML and accepts JSON-LD plus linked event pages. The earlier terminal request returned 403; no successful live import has been established. This does not reproduce a verified earlier agent retrieval mechanism. | Test the existing implementation first. If blocked, investigate supported source access or an explicitly authorized export/editorial import workflow rather than expanding the reader around an unproven dependency. |
+| R2 | High — release validation | Both `sanity/tools/backstage/PullLatest.tsx` files require `client.config().token`; cookie-only sessions cannot use the endpoint. Both `app/api/backstage/pull-latest/route.ts` files independently check project membership. The actual Studio authentication mode remains unverified. | Test with the intended editor/admin sessions; verify viewer/unauthenticated requests are rejected before any RA request. Keep the caller's permissions, no new shared write credential. Never log session tokens. |
+| R3 | Medium — event semantics | Both draft builders set every imported event to `status: 'tba'` even when an explicit date is present. Tasty Techno excludes TBA from current/archive selection; Freaky Frank has different event policies. Draft state is already the editorial review boundary. | Decide how known dates, explicit source status, and editorial uncertainty should be represented before publishing an imported draft. Do not infer an unannounced status from the fact that a draft needs review. Keep classification/timezone work independently scoped. |
+| R4 | Medium — bounded discovery | The shared reader checks at most five new linked pages; unsupported or unrelated links can consume the same budget repeatedly. It verifies profile association using explicit URLs, not names, which is desirable. | Keep the POC bounded and describe partial results honestly. Test the real source first; do not add pagination, polling, or broad discovery infrastructure preemptively. |
+| R5 | Medium — deferred behavior | `apps/freakyfrank/app/components/artists/epk-events.ts` defaults to the current clock and `artist-epk.tsx` calls it during client rendering. It also retains New York assumptions for classification/formatting. There can be server/browser disagreement at boundaries. The homepage clock issue was intentionally deferred. | Preserve the reviewed EPK implementation. Treat temporal reconciliation as a separate behavior change, not a refactor or a lint suppression. An event's calendar date is not an instant; timezone, if needed, belongs to the event rather than the deployment. |
+| R6 | Medium — identity/concurrency verification | Both draft builders generate random document IDs, deduplicate against existing event URLs, and guard the atomic batch with the shared board revision. This protects competing importer batches using that board; it does not establish global uniqueness against unrelated event creation paths or stale/unavailable data. | Test simultaneous pulls, draft/published pairs, legacy RA URLs, and publication/retry. Consider deterministic source-derived document identity only if needed to close a demonstrated gap; do not migrate existing records casually. |
+| R7 | Low — maintenance | The two `PullLatest.tsx` implementations are essentially identical except for source defaults; the endpoint handlers are also duplicated. The shared parser is already extracted. | Note the duplication, but leave app-specific UI/authorization local until the first real workflow is proven. |
+| R8 | Low — repository hygiene | The branch includes `apps/whativedone/next-env.d.ts`, `apps/tastytechno/tsconfig.tsbuildinfo`, and a sizable lockfile diff (296 additions, 318 deletions). | Review the incidental generated files and lockfile churn; preserve required workspace dependency changes and do not hand-edit the lockfile. |
+| R9 | Low — documentation | The updated Tasty Techno AGENTS file correctly removes the mandatory separate confirmation gate, and both READMEs accurately describe the importer trial. However, older instructions still frame the cutover and syndication sequencing as active. | Reconcile current instructions with the user's reported static-site retirement and the new ingestion-first direction. Preserve dated decisions in the decision log; distinguish current capabilities from deferred plans and verify deployment before marking it independently confirmed. |
+| R10 | Low — attribution | Both existing event schemas default organizer credit to the deployment's brand. The new importer correctly omits organizer where absent from the source, but manually created events can still acquire an unsupported attribution. | Consider removing the implicit defaults as an independent, small change; never rewrite existing organizer credits without source evidence. |
+
+## Preserve these engineering decisions
+
+- EPK is for a promoter's quick evaluation; the homepage is for exploration. Keep route-group isolation, both aliases, canonical metadata, two-event selection, and responsive presentation. Do not reopen general EPK packaging or PDF export.
+- The EPK consolidation (route rendering, generated query-derived media types, navigation definitions) removes drift. Its locally verified behavior is a separate release boundary from the importer.
+- Frank participates in events; Tasty Techno may organize events; editorial association and publication do not imply either relationship. Keep the projects, datasets, permissions, and deployments independent.
+- The shared `@repo/event-import` public-page reader is a reasonable small extraction for two consumers. Its allowlisted URLs, manual redirect policy, bounded reads, explicit identity verification, and no retry/challenge recovery are useful constraints.
+- Keep new event imports draft-only, create-only, source-attributed, permission-aware, and reviewable. Do not introduce background polling, external auto-publication, private endpoints, cross-project synchronization, or extra infrastructure.
+- Documentation should communicate the current operating contract. Historical rationale belongs in dated decision records, not in competing active instructions.
+- A clean TypeGen check in CI is a useful future guardrail against the stale-type deployment failure. Do not make that a prerequisite to the immediate import test.
+
+## Handoff
+
+Start the next Codex session with review and test results, not a new architecture initiative. The next meaningful milestone is an authorized editor clicking **Pull the Latest** and receiving a real, correctly attributed draft or an accurate explanation of why the source cannot be read. Keep implementation, deployment, and delivery evidence separate. No changes to application code or content were made by the reviewer.

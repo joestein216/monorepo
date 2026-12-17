@@ -7,6 +7,7 @@ import type {BackstageQueryResult} from '../../../sanity.types'
 import {backstageQuery} from '../../queries/backstage'
 import {SanityImage} from '../../../components/site/sanity-image'
 import styles from './backstage.module.css'
+import {PullLatest} from './PullLatest'
 
 type Event = BackstageQueryResult['events'][number]
 type Opportunity = BackstageQueryResult['opportunities'][number]
@@ -116,6 +117,7 @@ function BackstageBoard() {
     </header>
     {error ? <p role="alert" data-slot="notice">{error}</p> : null}
     <p role="status" aria-live="polite" data-slot="save-message">{saving ? 'Saving feature…' : message}</p>
+    <PullLatest onImported={load} />
     {data ? <main>
       <div data-slot="baseline">
         <section aria-labelledby="baseline-heading" data-slot="group">

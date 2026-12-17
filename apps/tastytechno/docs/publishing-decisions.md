@@ -148,3 +148,11 @@ beyond close collaborators, or a proven action benefits from specific automation
 - Existing consumers, compatibility/migration impact, and verification needed.
 - User agreement: pending or the actual approval context; do not invent approval.
 - Conditions that would justify revisiting the decision.
+
+## December 16, 2026 — Manual RA intake trial
+
+The collaborator requested **Pull the Latest** in both Backstage instances to create missing local events from configurable RA artist/promoter URLs. This reverses the earlier publishing direction without coupling the two brands or datasets. Approval to implement was given in the conversation; the separate story-confirmation gate was explicitly removed from AGENTS.md.
+
+Source settings belong to each Backstage board; shared public-page parsing belongs to a small `@repo/event-import` adapter used by both apps. Event identity uses RA event IDs resolved from canonical listing URLs, never title matching. Imported facts become new drafts, with no external submission, existing-event updates, automatic retries, background polling, credentials stored in content, or automatic publication. Studio permissions authorize local writes; the read endpoint independently verifies editor/admin membership. A board revision guard and atomic create transaction prevent concurrent pulls from creating duplicate batches. Existing embedded artist event copies remain untouched.
+
+The alternative of a claimed official API or a background scraper was rejected because no supported structured feed has been verified. A public-page reader is an explicitly testable trial, not guaranteed platform support. The first terminal requests returned Cloudflare 403. It stops on blocks; no anti-detection or login recovery is introduced. If the live environment is also blocked or RA's structured markup lacks explicit event/profile relationships, the next decision is an authorized feed, export, or agent-assisted intake—not hidden retries or invented data. Reconsider the adapter after a real successful source response, not before.

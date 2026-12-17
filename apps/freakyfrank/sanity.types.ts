@@ -15,6 +15,13 @@
 export declare const internalGroqTypeReferenceTo: unique symbol;
 
 // Source: schema.json
+export type ArtistPageReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "artistPage";
+};
+
 export type EventReference = {
   _ref: string;
   _type: "reference";
@@ -35,6 +42,9 @@ export type BackstageBoard = {
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
+  raSourceUrl?: string;
+  raImportArtist?: ArtistPageReference;
+  lastRaImportAt?: string;
   focusMode?: "nextEvent" | "selected" | "hidden";
   featuredItem?: EventReference | BackstageOpportunityReference;
 };
@@ -141,13 +151,6 @@ export type Slug = {
   _type: "slug";
   current?: string;
   source?: string;
-};
-
-export type ArtistPageReference = {
-  _ref: string;
-  _type: "reference";
-  _weak?: boolean;
-  [internalGroqTypeReferenceTo]?: "artistPage";
 };
 
 export type Photo = {
@@ -586,6 +589,7 @@ export type Geopoint = {
 };
 
 export type AllSanitySchemaTypes =
+  | ArtistPageReference
   | EventReference
   | BackstageOpportunityReference
   | BackstageBoard
@@ -597,7 +601,6 @@ export type AllSanitySchemaTypes =
   | PhotoReference
   | PhotoAlbum
   | Slug
-  | ArtistPageReference
   | Photo
   | SanityImageCrop
   | SanityImageHotspot
@@ -890,6 +893,34 @@ export type BackstageQueryResult = {
     sourceCheckedAt: string | null;
     actionUrl: string | null;
     actionLabel: string | null;
+  }>;
+};
+
+// Source: sanity/queries/ra-import.ts
+// Variable: raImportQuery
+// Query: {  "board": *[_id == "backstageBoard"][0]{_id, _rev, raSourceUrl, "artistId": raImportArtist._ref},  "artists": *[_type == "artistPage" && !(_id in path("drafts.**"))]{_id, name},  "events": *[_type == "event" && defined(eventUrl)]{_id, eventUrl}}
+export type RaImportQueryResult = {
+  board:
+    | {
+        _id: "backstageBoard";
+        _rev: string;
+        raSourceUrl: null;
+        artistId: null;
+      }
+    | {
+        _id: "backstageBoard";
+        _rev: string;
+        raSourceUrl: string | null;
+        artistId: string | null;
+      }
+    | null;
+  artists: Array<{
+    _id: string;
+    name: string | null;
+  }>;
+  events: Array<{
+    _id: string;
+    eventUrl: string;
   }>;
 };
 
@@ -1217,6 +1248,7 @@ declare module "@sanity/client" {
     '*[\n  _type == "artistPage" &&\n  defined(slug.current) &&\n  showOnArtistIndex != false\n] | order(sortOrder asc, name asc){\n  name,\n  "slug": slug.current,\n  positioning,\n  shortBio,\n  "heroImage": heroImage {\n  _type,\n  asset,\n  crop,\n  hotspot,\n  alt,\n  caption,\n  credit,\n  "width": asset->metadata.dimensions.width,\n  "height": asset->metadata.dimensions.height,\n  "lqip": asset->metadata.lqip,\n  "src": asset->url\n},\n  showOnArtistIndex,\n  sortOrder\n}': ArtistCardsQueryResult;
     '*[_type == "artistPage" && defined(slug.current)].slug.current': ArtistSlugsQueryResult;
     '{\n  "board": *[_id == "backstageBoard"][0]{_id, _rev, focusMode, "featuredId": featuredItem._ref},\n  "events": *[_type == "event" && status == "upcoming" && defined(slug.current) && dateTime(coalesce(endsAt, startsAt)) > dateTime(now())] | order(startsAt asc)[0...50]{\n    _id, title, status, startsAt, endsAt, dateDisplay, venue, location, summary, eventUrl,\n    "slug": slug.current,\n    "image": heroImage{asset, crop, hotspot, alt, "width": asset->metadata.dimensions.width, "height": asset->metadata.dimensions.height, "lqip": asset->metadata.lqip, "src": asset->url}\n  },\n  "recentListings": *[_type == "event" && status == "past" && defined(eventUrl)] | order(coalesce(startsAt, eventDate) desc)[0...10]{_id, title, dateDisplay, eventUrl},\n  "artist": *[_type == "artistPage" && slug.current == "freaky-frank"][0]{\n    audioEmbeds[]{_key, title, provider, sourceUrl, embedUrl, details},\n    externalLinks[]{label, href, openInNewTab},\n    pressAssets[]{label, format, "url": coalesce(image.asset->url, file.asset->url, externalUrl)}\n  },\n  "opportunities": *[_type == "backstageOpportunity"] | order(title asc){\n    _id, title, group, summary, address, nextStep, sourceUrl, sourceCheckedAt, actionUrl, actionLabel\n  }\n}': BackstageQueryResult;
+    '{\n  "board": *[_id == "backstageBoard"][0]{_id, _rev, raSourceUrl, "artistId": raImportArtist._ref},\n  "artists": *[_type == "artistPage" && !(_id in path("drafts.**"))]{_id, name},\n  "events": *[_type == "event" && defined(eventUrl)]{_id, eventUrl}\n}': RaImportQueryResult;
     '*[_type == "siteSettings"] | order(_updatedAt desc)[0]{\n  siteTitle,\n  siteDescription\n}': SiteSettingsQueryResult;
     '*[_type == "homePage"] | order(_updatedAt desc)[0]{\n  eyebrow,\n  heading,\n  introduction,\n  "featuredEventSlug": featuredEvent->slug.current,\n  "featuredAlbumSlug": featuredAlbum->slug.current,\n  nextChapterLabel,\n  nextChapterTitle,\n  nextChapterCopy,\n  inquiryEmail,\n  artistBookingEmail,\n  socialLinks[]{label, href, openInNewTab},\n  "seo": seo {\n  metaTitle,\n  metaDescription,\n  "openGraphImage": openGraphImage {\n  _type,\n  asset,\n  crop,\n  hotspot,\n  alt,\n  caption,\n  credit,\n  "width": asset->metadata.dimensions.width,\n  "height": asset->metadata.dimensions.height,\n  "lqip": asset->metadata.lqip,\n  "src": asset->url\n}\n}\n}': HomePageQueryResult;
     '*[_type == "event" && defined(slug.current)]\n  | order(sortOrder asc, coalesce(startsAt, eventDate, "1900-01-01") desc, title asc) {\n  "id": _id,\n  title,\n  chapterLabel,\n  "slug": slug.current,\n  organizer,\n  status,\n  eventDate,\n  startsAt,\n  endsAt,\n  dateDisplay,\n  venue,\n  location,\n  summary,\n  "heroImage": heroImage {\n  _type,\n  asset,\n  crop,\n  hotspot,\n  alt,\n  caption,\n  credit,\n  "width": asset->metadata.dimensions.width,\n  "height": asset->metadata.dimensions.height,\n  "lqip": asset->metadata.lqip,\n  "src": asset->url\n},\n  lineup[]{"key": _key, name, role, "artistSlug": artist->slug.current},\n  eventUrl,\n  showOnHome,\n  sortOrder,\n  "seo": seo {\n  metaTitle,\n  metaDescription,\n  "openGraphImage": openGraphImage {\n  _type,\n  asset,\n  crop,\n  hotspot,\n  alt,\n  caption,\n  credit,\n  "width": asset->metadata.dimensions.width,\n  "height": asset->metadata.dimensions.height,\n  "lqip": asset->metadata.lqip,\n  "src": asset->url\n}\n}\n}': EventsQueryResult;

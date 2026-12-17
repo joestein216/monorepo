@@ -86,3 +86,7 @@
 .board [data-slot="groups"][data-publicity="true"] { grid-template-columns: minmax(0, 1fr); }
 .board [data-slot="opportunity-details"] { min-width: 0; border-block-start: 1px solid var(--color-border); }
 @media (min-width: 48rem) { .board [data-slot="baseline"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.board [data-slot="import-fields"] { display: grid; gap: var(--space-3); border: 0; padding: 0; margin-block: var(--space-4); }
+.board :is(input, select) { width: 100%; min-height: var(--control-min); padding: var(--space-2); background: var(--color-surface); color: var(--color-foreground); border: 1px solid var(--color-border); border-radius: var(--radius-control); font: inherit; }
+.board :is(input, select):focus-visible { outline: var(--focus-width) solid var(--color-focus-ring); outline-offset: var(--space-1); }

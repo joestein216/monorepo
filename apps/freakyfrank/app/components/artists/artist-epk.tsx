@@ -6,6 +6,7 @@ import { type SanityImageValue, getSiteImageUrl } from "../../../sanity/queries/
 import { SanityImage } from "../site/sanity-image"
 import { Headphones, Calendar, Video, ArrowDown, ArrowUp, Handshake } from "lucide-react"
 import MessageForm from "../../components/site/message-form"
+import { type EpkEvent, formatEpkEventDate, selectEpkEvents } from "./epk-events"
 
 type ArtistEpkProps = {
   artist: ArtistQueryResult
@@ -177,6 +178,24 @@ function VideoCard({ videoIndex, totalVideoCount, video }: VideoCardProps) {
   )
 }
 
+function EventCard({ event }: { event: EpkEvent }) {
+  const venueLine = [event.venue, event.location].filter(Boolean).join(" — ")
+  const url = safeHref(event.url)
+
+  return (
+    <article className="content-card sans flex flex-col gap-2 shadow-sm shadow-black">
+      <p className="font-semibold text-xl">{formatEpkEventDate(event)}</p>
+      <h3 className="text-lg font-medium">{event.title}</h3>
+      {venueLine && <p className="text-sm">{venueLine}</p>}
+      {url && (
+        <a href={url} target="_blank" rel="noreferrer" className="mono mt-2 inline-flex min-h-11 items-center text-xs uppercase underline underline-offset-4">
+          Event details ↗
+        </a>
+      )}
+    </article>
+  )
+}
+
 type SectionId = 'bio' | 'audio1' | 'audio2' | 'video1' | 'video2' | 'events' | 'connect';
 
 type Section = {
@@ -194,9 +213,9 @@ const sections: Section[] = [
   { id: 'audio1', label: 'DJ MIX 1/2', icon: '◉', previous: 'bio', previousLabel: 'BIO', next: 'audio2', nextLabel: 'DJ MIX 2/2' },
   { id: 'audio2', label: 'DJ MIX 2/2', icon: '◉', previous: 'audio1', previousLabel: 'DJ MIX 1/2', next: 'video1', nextLabel: 'VIDEO CLIP 1/2' },
   { id: 'video1', label: 'VIDEO CLIP 1/2', icon: '◷', previous: 'audio2', previousLabel: 'DJ MIX 2/2', next: 'video2', nextLabel: 'VIDEO CLIP 2/2' },
-  { id: 'video2', label: 'VIDEO CLIP 2/2', icon: '◷', previous: 'video1', previousLabel: 'VIDEO CLIP 1/2', next: 'events', nextLabel: 'UPCOMING EVENTS' },
-  { id: 'events', label: 'UPCOMING EVENTS', icon: '◷', previous: 'video2', previousLabel: 'VIDEO CLIP 2/2', next: 'connect', nextLabel: 'BOOK + CONNECT' },
-  { id: 'connect', label: 'BOOK + CONNECT', icon: '⌁', previous: 'events', previousLabel: 'UPCOMING EVENTS', next: null, nextLabel: null },
+  { id: 'video2', label: 'VIDEO CLIP 2/2', icon: '◷', previous: 'video1', previousLabel: 'VIDEO CLIP 1/2', next: 'events', nextLabel: 'EVENTS' },
+  { id: 'events', label: 'EVENTS', icon: '◷', previous: 'video2', previousLabel: 'VIDEO CLIP 2/2', next: 'connect', nextLabel: 'BOOK + CONNECT' },
+  { id: 'connect', label: 'BOOK + CONNECT', icon: '⌁', previous: 'events', previousLabel: 'EVENTS', next: null, nextLabel: null },
 ];
 
 function TopHeader({ section }: { section: Section }) {
@@ -297,7 +316,7 @@ export function ArtistEpk({ artist }: ArtistEpkProps) {
   if (!artist) { return null }
 
   const section = sections.find(({ id }) => id === activeSection) || sections[0];
-  const events = artist.events; //?.filter((event) => event.status !== "past" && event.status !== "cancelled") ?? []
+  const events = selectEpkEvents(artist.events);
   const videos = artist.videos?.slice(0, maxCountVideos);
   const audioEmbeds = artist.audioEmbeds?.slice(0, maxCountAudioEmbeds);
 
@@ -365,41 +384,18 @@ export function ArtistEpk({ artist }: ArtistEpkProps) {
           </section>
         ) : null}
 
-        {/* 4. UPCOMING EVENTS (LIGHT CORE) */}
-        {events?.length ? (
-          <section id="events" className="section-paper w-full p-4">
-            <article className="flex flex-col justify-center h-svh w-full p-2">
+        {/* 4. EVENTS */}
+        {events.length ? (
+          <section id="events" aria-labelledby="events-heading" className="section-paper w-full p-4">
+            <div className="flex min-h-svh flex-col justify-center w-full p-2">
               <div className="flex items-center gap-2 mb-4">
-                <Calendar className="text-[var(--signal)]" size={28} />
-                <h2 className="text-lg uppercase font-semibold tracking-tight text-[var(--white-muted)]">Upcoming Events</h2>
+                <Calendar aria-hidden="true" className="text-[var(--signal)]" size={28} />
+                <h2 id="events-heading" className="text-lg uppercase font-semibold tracking-tight text-[var(--white-muted)]">Events</h2>
               </div>
-              <div className="grid md:grid-cols-2 gap-8">
-                <div className="p-4">
-                  <div className="space-y-6">
-                    {events.map((event, i) => {
-                      const displayDate = event.dateDisplay || (event.startsAt ? new Date(event.startsAt).toLocaleDateString() : 'TBA')
-                      const venueLine = [event.venue, event.location].filter(Boolean).join(" — ")
-                      return (
-                        <div key={i} className="content-card flex flex-col shadow-sm shadow-black">
-                          <div>
-                            <div className="flex items-center gap-4 mb-2">
-                              <span className="font-semibold text-xl">{displayDate}</span>
-                            </div>
-                            <h3 className="text-lg font-medium">{event.title}</h3>
-                            {venueLine && <p className="opacity-70 mt-1 text-sm">{venueLine}</p>}
-                          </div>
-                          {event.url && (
-                            <a href={event.url} target="_blank" rel="noreferrer" className="mono text-[10px] uppercase whitespace-nowrap">
-                              Tickets ↗
-                            </a>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {events.map((event, i) => <EventCard key={i} event={event} />)}
               </div>
-            </article>
+            </div>
           </section>
         ) : null}
 

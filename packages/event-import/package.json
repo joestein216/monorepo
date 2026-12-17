@@ -1,0 +1,7 @@
+{
+  "name": "@repo/event-import",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {"./resident-advisor": "./resident-advisor.ts"}
+}

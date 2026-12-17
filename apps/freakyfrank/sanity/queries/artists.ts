@@ -51,7 +51,7 @@ const artistQuery = defineQuery(`*[_type == "artistPage" && slug.current == $slu
     loop
   },
   "gallery": gallery[] ${imageProjection},
-  "events": *[_type == "event" && references(^._id)] {title, organizer, status, startsAt, endsAt, dateDisplay, venue, location, details, "url": eventUrl},
+  "events": *[_type == "event" && references(^._id)] {title, organizer, status, eventDate, startsAt, endsAt, dateDisplay, venue, location, details, "url": eventUrl},
   bookingEmail,
   bookingLabel,
   externalLinks[]{label, href, openInNewTab},

@@ -1,43 +1,20 @@
 "use client"
 
 import React, { useEffect, useState } from "react"
-import { ArtistQueryResult } from "../../../sanity.types"
-import { type SanityImageValue, getSiteImageUrl } from "../../../sanity/queries/image"
+import type { ArtistQueryResult } from "../../../sanity.types"
+import { getSiteImageUrl } from "../../../sanity/queries/image"
 import { SanityImage } from "../site/sanity-image"
 import { Headphones, Calendar, Video, ArrowDown, ArrowUp, Handshake } from "lucide-react"
 import MessageForm from "../../components/site/message-form"
+import { type EpkEvent, formatEpkEventDate, selectEpkEvents } from "./epk-events"
 
 type ArtistEpkProps = {
   artist: ArtistQueryResult
 }
 
-export type ArtistAudio = {
-  _key: string
-  title: string | null
-  provider: "hearthis" | "mixcloud" | "soundcloud" | "spotify" | "youtube" | null
-  sourceUrl: string | null
-  embedUrl: string | null
-  details: string | null
-  trackId: string | null
-  thumbUrl: string | null
-  thumbImage: SanityImageValue | null
-  coverArtUrl: string | null
-  coverArtImage: SanityImageValue | null
-  waveformUrl: string | null
-  waveformImage: SanityImageValue | null
-  waveformBgUrl: string | null
-  waveformBgImage: SanityImageValue | null
-}
-
-export type ArtistVideo = {
-  _key: string
-  title: string
-  fileUrl?: string | null
-  externalUrl?: string | null
-  caption?: string | null
-  poster?: SanityImageValue | null
-  loop: boolean
-}
+type Artist = NonNullable<ArtistQueryResult>
+export type ArtistAudio = NonNullable<Artist["audioEmbeds"]>[number]
+export type ArtistVideo = NonNullable<Artist["videos"]>[number]
 
 const trustedEmbedHosts = new Set([
   "hearthis.at",
@@ -148,8 +125,8 @@ function VideoCard({ videoIndex, totalVideoCount, video }: VideoCardProps) {
             playsInline
             preload="metadata"
             poster={posterUrl}
-            aria-label={video.title}
-            loop={video.loop}
+            aria-label={video.title ?? undefined}
+            loop={video.loop ?? undefined}
           >
             <source src={localOrHostedFile} />
             Your browser does not support embedded video.
@@ -158,7 +135,7 @@ function VideoCard({ videoIndex, totalVideoCount, video }: VideoCardProps) {
           <iframe
             className="content-card w-full aspect-video max-h-[75vh] max-w-full shadow-sm shadow-black"
             src={embedUrl}
-            title={video.title}
+            title={video.title ?? undefined}
             loading="lazy"
             allow="autoplay; fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
@@ -177,27 +154,55 @@ function VideoCard({ videoIndex, totalVideoCount, video }: VideoCardProps) {
   )
 }
 
-type SectionId = 'bio' | 'audio1' | 'audio2' | 'video1' | 'video2' | 'events' | 'connect';
+function EventCard({ event }: { event: EpkEvent }) {
+  const venueLine = [event.venue, event.location].filter(Boolean).join(" — ")
+  const url = safeHref(event.url)
 
-type Section = {
-  id: SectionId;
-  label: string;
-  icon: string;
-  previous: SectionId | null;
-  previousLabel: string | null;
-  next: SectionId | null;
-  nextLabel: string | null;
-};
+  return (
+    <article className="content-card sans flex flex-col gap-2 shadow-sm shadow-black">
+      <p className="font-semibold text-xl">{formatEpkEventDate(event)}</p>
+      <h3 className="text-lg font-medium">{event.title}</h3>
+      {venueLine && <p className="text-sm">{venueLine}</p>}
+      {url && (
+        <a href={url} target="_blank" rel="noreferrer" className="mono mt-2 inline-flex min-h-11 items-center text-xs uppercase underline underline-offset-4">
+          Event details ↗
+        </a>
+      )}
+    </article>
+  )
+}
 
-const sections: Section[] = [
-  { id: 'bio', label: 'DJ FREAKY FRANK EPK', icon: '◼', previous: null, previousLabel: null, next: 'audio1', nextLabel: 'DJ MIX 1/2' },
-  { id: 'audio1', label: 'DJ MIX 1/2', icon: '◉', previous: 'bio', previousLabel: 'BIO', next: 'audio2', nextLabel: 'DJ MIX 2/2' },
-  { id: 'audio2', label: 'DJ MIX 2/2', icon: '◉', previous: 'audio1', previousLabel: 'DJ MIX 1/2', next: 'video1', nextLabel: 'VIDEO CLIP 1/2' },
-  { id: 'video1', label: 'VIDEO CLIP 1/2', icon: '◷', previous: 'audio2', previousLabel: 'DJ MIX 2/2', next: 'video2', nextLabel: 'VIDEO CLIP 2/2' },
-  { id: 'video2', label: 'VIDEO CLIP 2/2', icon: '◷', previous: 'video1', previousLabel: 'VIDEO CLIP 1/2', next: 'events', nextLabel: 'UPCOMING EVENTS' },
-  { id: 'events', label: 'UPCOMING EVENTS', icon: '◷', previous: 'video2', previousLabel: 'VIDEO CLIP 2/2', next: 'connect', nextLabel: 'BOOK + CONNECT' },
-  { id: 'connect', label: 'BOOK + CONNECT', icon: '⌁', previous: 'events', previousLabel: 'UPCOMING EVENTS', next: null, nextLabel: null },
-];
+const sectionOrder = [
+  { id: 'bio', label: 'DJ FREAKY FRANK EPK', navigationLabel: 'BIO' },
+  { id: 'audio1', label: 'DJ MIX 1/2' },
+  { id: 'audio2', label: 'DJ MIX 2/2' },
+  { id: 'video1', label: 'VIDEO CLIP 1/2' },
+  { id: 'video2', label: 'VIDEO CLIP 2/2' },
+  { id: 'events', label: 'EVENTS' },
+  { id: 'connect', label: 'BOOK + CONNECT' },
+] as const
+
+type SectionId = (typeof sectionOrder)[number]['id']
+type SectionEntry = (typeof sectionOrder)[number]
+
+function navigationLabel(section: SectionEntry | undefined) {
+  if (!section) return null
+  return 'navigationLabel' in section ? section.navigationLabel : section.label
+}
+
+const sections = sectionOrder.map((section, index) => {
+  const previous = sectionOrder[index - 1]
+  const next = sectionOrder[index + 1]
+  return {
+    ...section,
+    previous: previous?.id ?? null,
+    previousLabel: navigationLabel(previous),
+    next: next?.id ?? null,
+    nextLabel: navigationLabel(next),
+  }
+})
+
+type Section = (typeof sections)[number]
 
 function TopHeader({ section }: { section: Section }) {
   const previousSection = section.previous;
@@ -297,7 +302,7 @@ export function ArtistEpk({ artist }: ArtistEpkProps) {
   if (!artist) { return null }
 
   const section = sections.find(({ id }) => id === activeSection) || sections[0];
-  const events = artist.events; //?.filter((event) => event.status !== "past" && event.status !== "cancelled") ?? []
+  const events = selectEpkEvents(artist.events);
   const videos = artist.videos?.slice(0, maxCountVideos);
   const audioEmbeds = artist.audioEmbeds?.slice(0, maxCountAudioEmbeds);
 
@@ -351,7 +356,7 @@ export function ArtistEpk({ artist }: ArtistEpkProps) {
         {audioEmbeds?.length ? (
           <section className="section-paper w-full p-4">
             {audioEmbeds.map((audio, i) => (
-              <AudioCard key={audio._key} audioIndex={i + 1} totalAudioCount={audioEmbeds.length} audio={audio as ArtistAudio} />
+              <AudioCard key={audio._key} audioIndex={i + 1} totalAudioCount={audioEmbeds.length} audio={audio} />
             ))}
           </section>
         ) : null}
@@ -360,46 +365,23 @@ export function ArtistEpk({ artist }: ArtistEpkProps) {
         {videos?.length ? (
           <section className="section-paper w-full p-4">
             {videos.map((video, i) => (
-              <VideoCard key={video._key} videoIndex={i + 1} totalVideoCount={videos.length} video={video as ArtistVideo} />
+              <VideoCard key={video._key} videoIndex={i + 1} totalVideoCount={videos.length} video={video} />
             ))}
           </section>
         ) : null}
 
-        {/* 4. UPCOMING EVENTS (LIGHT CORE) */}
-        {events?.length ? (
-          <section id="events" className="section-paper w-full p-4">
-            <article className="flex flex-col justify-center h-svh w-full p-2">
+        {/* 4. EVENTS */}
+        {events.length ? (
+          <section id="events" aria-labelledby="events-heading" className="section-paper w-full p-4">
+            <div className="flex min-h-svh flex-col justify-center w-full p-2">
               <div className="flex items-center gap-2 mb-4">
-                <Calendar className="text-[var(--signal)]" size={28} />
-                <h2 className="text-lg uppercase font-semibold tracking-tight text-[var(--white-muted)]">Upcoming Events</h2>
+                <Calendar aria-hidden="true" className="text-[var(--signal)]" size={28} />
+                <h2 id="events-heading" className="text-lg uppercase font-semibold tracking-tight text-[var(--white-muted)]">Events</h2>
               </div>
-              <div className="grid md:grid-cols-2 gap-8">
-                <div className="p-4">
-                  <div className="space-y-6">
-                    {events.map((event, i) => {
-                      const displayDate = event.dateDisplay || (event.startsAt ? new Date(event.startsAt).toLocaleDateString() : 'TBA')
-                      const venueLine = [event.venue, event.location].filter(Boolean).join(" — ")
-                      return (
-                        <div key={i} className="content-card flex flex-col shadow-sm shadow-black">
-                          <div>
-                            <div className="flex items-center gap-4 mb-2">
-                              <span className="font-semibold text-xl">{displayDate}</span>
-                            </div>
-                            <h3 className="text-lg font-medium">{event.title}</h3>
-                            {venueLine && <p className="opacity-70 mt-1 text-sm">{venueLine}</p>}
-                          </div>
-                          {event.url && (
-                            <a href={event.url} target="_blank" rel="noreferrer" className="mono text-[10px] uppercase whitespace-nowrap">
-                              Tickets ↗
-                            </a>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                {events.map((event, i) => <EventCard key={i} event={event} />)}
               </div>
-            </article>
+            </div>
           </section>
         ) : null}
 

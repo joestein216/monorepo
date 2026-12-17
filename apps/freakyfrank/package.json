@@ -13,6 +13,7 @@
   "packageManager": "pnpm@11.9.0",
   "dependencies": {
     "@repo/database": "workspace:*",
+    "@repo/event-import": "workspace:*",
     "@repo/ui": "workspace:*",
     "@sanity/client": "^8.0.0",
     "@sanity/image-url": "^2.1.1",

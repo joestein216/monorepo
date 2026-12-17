@@ -19,7 +19,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ---
 
 ## Story Execution & Plan-First Workflow
-- **Review Before Coding:** For every story, inspect the relevant files and review downstream impacts on upcoming stories first. Surface any ambiguities, hidden coupling, or better architectural alternatives and **wait for explicit user confirmation** before modifying files.
+- **Review Before Coding:** For every story, inspect the relevant files and review downstream impacts on upcoming stories first. Surface material ambiguities, hidden coupling, or better architectural alternatives. Proceed within the user's authorized scope using best judgment; ask for clarification only when an unresolved decision materially affects that scope or outcome. Story review does not require a separate confirmation before editing.
 - **Maintain Documentation:** Update `apps/tastytechno/README.md` alongside any architectural, setup, environment variable, or workflow changes in each story.
 - **Portfolio / Case-Study Notes:** Capture architectural decisions, diagrams, and trade-offs for the `joestein.dev` Tasty Techno project doc when requested—do not publish "Making Of" pages inside the public `tastytechno` frontend.
 
